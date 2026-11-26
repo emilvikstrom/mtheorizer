@@ -97,7 +97,9 @@ function Cadences({ t }: { t: Tonality }) {
   const items = cadenceItems(t);
   if (items.length === 0) return null;
   const play = (chords: readonly ProgressionChord[]) =>
-    playNotes(planProgression(chords.map(({ chord }) => chordOnKeyboard(chord).map((x) => x.midi))));
+    playNotes(
+      planProgression(chords.map(({ chord }) => chordOnKeyboard(chord).map((x) => x.midi))),
+    );
   return (
     <section className="cadences" aria-labelledby="cadences-title">
       <h3 id="cadences-title" className="cadences__title">

@@ -445,7 +445,12 @@ function DominantArrowMark({
   const fromAngle = angleOf(arrow.from);
   const [bx, by] = polar(R_FALL, fromAngle);
   return (
-    <g className="circle__dominant" data-testid="dominant-arrow" data-from={arrow.from} data-to={arrow.to}>
+    <g
+      className="circle__dominant"
+      data-testid="dominant-arrow"
+      data-from={arrow.from}
+      data-to={arrow.to}
+    >
       <defs>
         <marker
           id="circle-dominant-arrowhead"

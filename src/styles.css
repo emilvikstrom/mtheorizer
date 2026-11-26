@@ -1841,6 +1841,14 @@ body {
   white-space: nowrap;
 }
 
+.tritone__reason {
+  margin: 0 0 0.75rem;
+}
+
+.tritone__reason-label {
+  font-weight: 600;
+}
+
 .tritone__actions {
   display: flex;
   gap: 0.5rem;

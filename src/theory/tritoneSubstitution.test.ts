@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { CHORD_QUALITY_IDS, buildChord, chordOnPitchClass } from "./chords";
 import { type Note, formatNote, note, pitchClass } from "./notes";
-import { hasTritoneSubstitute, isDominantSeventh, tritoneSubstitute } from "./tritoneSubstitution";
+import {
+  TRITONE_SUBSTITUTES,
+  hasTritoneSubstitute,
+  isDominantSeventh,
+  tritoneSubstitute,
+  tritoneSubstitutes,
+} from "./tritoneSubstitution";
 
 const names = (notes: readonly Note[]) => notes.map(formatNote).join("–");
 
@@ -88,6 +94,11 @@ const VARIANTS: Record<string, string> = {
   dominant7Flat9: "dominant7Flat9",
   dominant7Sharp9: "dominant7Sharp9",
   dominant7Sus4: "dominant7Sus4",
+  dominant11: "dominant11",
+  dominant9Sus4: "dominant9Sus4",
+  dominant13Sus4: "dominant13Sus4",
+  dominant7Flat13: "dominant9",
+  dominant7Sharp5Sharp9: "dominant13",
 };
 
 // Original and substitute symbols for each variant, from every root (pitch class 0–11).
@@ -208,5 +219,68 @@ describe("tritoneSubstitute for the dominant variants", () => {
         expect(a).toEqual(b);
       }
     }
+  });
+});
+
+describe("tritoneSubstitutes: every option", () => {
+  const ids = Object.keys(TRITONE_SUBSTITUTES) as (keyof typeof TRITONE_SUBSTITUTES)[];
+
+  it("covers the new types: 11, 9sus4, 13sus4, 7♭13 and 7♯5♯9", () => {
+    for (const id of [
+      "dominant11",
+      "dominant9Sus4",
+      "dominant13Sus4",
+      "dominant7Flat13",
+      "dominant7Sharp5Sharp9",
+    ] as const) {
+      expect(TRITONE_SUBSTITUTES[id]?.length).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(ids)(
+    "%s: each option is a tritone up, of its quality, sharing what it documents, from every root",
+    (id) => {
+      const options = TRITONE_SUBSTITUTES[id] ?? [];
+      for (let pc = 0; pc < 12; pc++) {
+        const chord = chordOnPitchClass(pc, id);
+        const results = tritoneSubstitutes(chord);
+        expect(results.map((r) => r.substitute.quality?.id)).toEqual(options.map((o) => o.quality));
+        results.forEach((result, i) => {
+          const documented = options[i]!;
+          expect(result.reason).toBe(documented.reason);
+          expect((pitchClass(result.substitute.root) - pc + 12) % 12).toBe(6);
+          const shared = new Set(result.shared.original.map(pitchClass));
+          expect(shared.size, `${result.original.symbol} → ${result.substitute.symbol}`).toBe(
+            documented.shares,
+          );
+          // Shared keys are the same keys either way, each spelled by its own chord.
+          expect(new Set(result.shared.substitute.map(pitchClass))).toEqual(shared);
+          // Unless suspended, the third and seventh are among them.
+          const third = chord.tones.find((t) => t.role === "third");
+          const seventh = chord.tones.find((t) => t.role === "seventh");
+          if (third && seventh) {
+            expect(shared.has(pitchClass(third.note))).toBe(true);
+            expect(shared.has(pitchClass(seventh.note))).toBe(true);
+          }
+        });
+      }
+    },
+  );
+
+  it("offers G13 → D♭13 and G7♭9 → D♭7♯11 as choices, with reasons", () => {
+    const g13 = tritoneSubstitutes(buildChord(note("G"), "dominant13")).map(
+      (r) => r.substitute.symbol,
+    );
+    expect(g13).toEqual(["D♭7♯11", "D♭13"]);
+    const g7b9 = tritoneSubstitutes(buildChord(note("G"), "dominant7Flat9")).map(
+      (r) => r.substitute.symbol,
+    );
+    expect(g7b9).toEqual(["C♯7♭9", "D♭7♯11"]);
+    const alt = tritoneSubstitutes(buildChord(note("G"), "dominant7Sharp5Sharp9"))[0];
+    expect(alt?.substitute.symbol).toBe("D♭13");
+    expect(names(alt?.shared.original ?? [])).toBe("B–D♯–F–A♯");
+    const flat13 = tritoneSubstitute(buildChord(note("G"), "dominant7Flat13"));
+    expect(flat13?.substitute.symbol).toBe("D♭9");
+    expect(names(flat13?.shared.original ?? [])).toBe("B–F–E♭");
   });
 });

@@ -199,7 +199,9 @@ describe("CircleOfFifthsView", () => {
       await user.click(screen.getByRole("button", { name: "Show V7/vi on the circle" }));
       expect(arrow()).toHaveAttribute("data-from", "4");
       expect(arrow()).toHaveAttribute("data-to", "0");
-      expect(screen.getByText(/4 steps counterclockwise, on the minor ring under C major/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/4 steps counterclockwise, on the minor ring under C major/),
+      ).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Show V7/vi on the circle" }));
       expect(arrow()).toBeNull();
     });
