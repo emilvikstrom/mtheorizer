@@ -173,8 +173,7 @@ describe("ProgressionView", () => {
     expect(screen.getByText("Cadences in C major")).toBeInTheDocument();
   });
 
-  it("shows the phrygian cadence for a phrygian progression", async () => {
-    const user = userEvent.setup();
+  it("shows the phrygian cadence for a phrygian progression", () => {
     render(<Harness startId="phrygianVamp" />);
     expect(cadenceList()[0]).toHaveTextContent("Phrygian♭II–i: D♭ → Cm");
   });

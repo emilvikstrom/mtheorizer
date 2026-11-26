@@ -96,7 +96,11 @@ const MODAL_CADENCES: Record<Exclude<TonalityId, "major">, readonly ModalCadence
       [7, 1],
       "♭VII–I: the major chord a whole step down resolves up to the tonic, the rock ending.",
     ),
-    cadence("Minor v", [5, 1], "v–I: the ♭7 makes the dominant minor, so it eases rather than pulls."),
+    cadence(
+      "Minor v",
+      [5, 1],
+      "v–I: the ♭7 makes the dominant minor, so it eases rather than pulls.",
+    ),
   ],
   locrian: [
     cadence(
@@ -124,11 +128,7 @@ const MODAL_CADENCES: Record<Exclude<TonalityId, "major">, readonly ModalCadence
   ],
   lydianDominant: [
     cadence("Lydian", [2, 1], "II–I: the major II with the ♯4 falls a step to the tonic."),
-    cadence(
-      "Minor v",
-      [5, 1],
-      "v–I: the ♭7 makes the dominant minor, so the ending is gentle.",
-    ),
+    cadence("Minor v", [5, 1], "v–I: the ♭7 makes the dominant minor, so the ending is gentle."),
   ],
   mixolydianFlat6: [
     cadence(
@@ -136,11 +136,7 @@ const MODAL_CADENCES: Record<Exclude<TonalityId, "major">, readonly ModalCadence
       [7, 1],
       "♭VII–I: the major chord a whole step down climbs to the tonic, as in mixolydian.",
     ),
-    cadence(
-      "Minor plagal",
-      [4, 1],
-      "iv–I: the ♭6 makes iv minor, a bittersweet Amen into major.",
-    ),
+    cadence("Minor plagal", [4, 1], "iv–I: the ♭6 makes iv minor, a bittersweet Amen into major."),
   ],
 };
 

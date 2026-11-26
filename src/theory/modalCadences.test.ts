@@ -14,7 +14,9 @@ const NOT_MAJOR = TONALITY_IDS.filter((id) => id !== "major");
 
 /** Every readable tonic of every tonality but major. */
 const TONALITIES = NOT_MAJOR.flatMap((id) =>
-  Array.from({ length: 12 }, (_, pc) => tonalitySpellings(pc, id).map((n) => tonality(n, id))).flat(),
+  Array.from({ length: 12 }, (_, pc) =>
+    tonalitySpellings(pc, id).map((n) => tonality(n, id)),
+  ).flat(),
 );
 
 describe("modalCadences", () => {
@@ -40,13 +42,17 @@ describe("modalCadences", () => {
     }
   });
 
-  it.each(["dorian", "phrygian", "lydian", "mixolydian", "phrygianDominant", "lydianDominant"] as const)(
-    "lets %s be heard: one of its cadences uses a chord with its colour note",
-    (id) => {
-      const colour = characteristic(id).chordDegrees;
-      expect(modalCadences(id).some((c) => c.degrees.some((d) => colour.includes(d)))).toBe(true);
-    },
-  );
+  it.each([
+    "dorian",
+    "phrygian",
+    "lydian",
+    "mixolydian",
+    "phrygianDominant",
+    "lydianDominant",
+  ] as const)("lets %s be heard: one of its cadences uses a chord with its colour note", (id) => {
+    const colour = characteristic(id).chordDegrees;
+    expect(modalCadences(id).some((c) => c.degrees.some((d) => colour.includes(d)))).toBe(true);
+  });
 
   it("spells the classic modal cadences on C", () => {
     const symbols = (id: (typeof NOT_MAJOR)[number], name: string, tonic = note("C")) =>
