@@ -10,6 +10,7 @@ import {
   compatibleKeys,
   fifthsFall,
   formatKey,
+  secondaryDominants,
 } from "../theory";
 import { CamelotJump } from "./CamelotJump";
 import { CircleOfFifths, type ClickAction, type RingCount } from "./CircleOfFifths";
@@ -57,6 +58,12 @@ export function CircleOfFifthsView({
   const camelot = camelotProp ?? ownCamelot;
   const setCamelot = onCamelot ?? setOwnCamelot;
   const minor = selected.mode === "minor";
+  // The secondary dominant drawn on the circle, by the degree it resolves to. A degree the key has
+  // no dominant for (after a change of mode) draws nothing.
+  const [dominant, setDominant] = useState<number | undefined>(undefined);
+  const shownDominant = secondaryDominants(selected).some((d) => d.target === dominant)
+    ? dominant
+    : undefined;
   const chain = fifthsFall(selected);
 
   // The chain stops sounding when the key changes, when it is hidden and when the view is left.
@@ -156,6 +163,7 @@ export function CircleOfFifthsView({
             clickAction={clickAction}
             fifthsFall={fall}
             camelot={camelot}
+            dominantTarget={shownDominant}
             onOpenChord={onOpenChord}
           />
           <figcaption className="circle-view__legend">
@@ -210,7 +218,13 @@ export function CircleOfFifthsView({
             )}
           </figcaption>
         </figure>
-        <KeyDetails value={selected} onChange={setSelected} onOpenChord={onOpenChord} />
+        <KeyDetails
+          value={selected}
+          onChange={setSelected}
+          onOpenChord={onOpenChord}
+          shownDominant={shownDominant}
+          onShowDominant={setDominant}
+        />
       </div>
       <ModeMap selected={selected} />
       <FifthCircleComma />

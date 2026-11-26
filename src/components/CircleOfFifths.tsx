@@ -20,6 +20,8 @@ import {
   keysAt,
   noteEquals,
   ringChords,
+  secondaryDominantArrow,
+  secondaryDominants,
 } from "../theory";
 
 /** How many rings to draw: major only, plus minor, plus diminished. */
@@ -409,6 +411,69 @@ function FifthsFall({ value }: { value: Key }) {
   );
 }
 
+/**
+ * A secondary dominant on the circle: its sector outlined with dots, a "V7/x" badge outside the
+ * rim, and an arrow running counterclockwise to the chord it resolves to, on that chord's ring.
+ * Outline, badge and arrow carry the meaning, not the colour.
+ */
+function DominantArrowMark({
+  value,
+  target,
+  radii,
+}: {
+  value: Key;
+  target: number;
+  radii: Partial<Record<Ring, Radii>>;
+}) {
+  const arrow = secondaryDominantArrow(value, target);
+  const dominant = secondaryDominants(value).find((d) => d.target === target);
+  const outer = radii.major;
+  if (!arrow || !dominant || !outer) return null;
+  // Without the minor ring a minor chord is shown by its relative major, as the keys are.
+  const toRadii = radii[arrow.toRing] ?? outer;
+  const rFrom = (outer[0] + outer[1]) / 2;
+  const rTo = (toRadii[0] + toRadii[1]) / 2;
+  const gap = 9;
+  const a0 = angleOf(arrow.from) - gap;
+  const sweep = arrow.steps * 30 - 2 * gap;
+  // A spiral from ring to ring, drawn as short straight pieces.
+  const pieces = 24;
+  const d = Array.from({ length: pieces + 1 }, (_, i) => {
+    const t = i / pieces;
+    return `${i === 0 ? "M" : "L"} ${point(rFrom + (rTo - rFrom) * t, a0 - sweep * t)}`;
+  }).join(" ");
+  const fromAngle = angleOf(arrow.from);
+  const [bx, by] = polar(R_FALL, fromAngle);
+  return (
+    <g className="circle__dominant" data-testid="dominant-arrow" data-from={arrow.from} data-to={arrow.to}>
+      <defs>
+        <marker
+          id="circle-dominant-arrowhead"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto"
+        >
+          <path d="M 0 0 L 10 5 L 0 10 z" className="circle__dominant-head" />
+        </marker>
+      </defs>
+      <path
+        className="circle__dominant-sector"
+        d={sectorPath(outer[0], outer[1], fromAngle - 15, fromAngle + 15)}
+      />
+      <path className="circle__dominant-arrow" d={d} markerEnd="url(#circle-dominant-arrowhead)" />
+      <g className="circle__dominant-badge">
+        <rect x={bx - 22} y={by - 9} width={44} height={18} rx={9} />
+        <text x={bx} y={by} textAnchor="middle" dominantBaseline="central">
+          {dominant.roman}
+        </text>
+      </g>
+    </g>
+  );
+}
+
 /** `degrees` folded into the range -180…180. */
 const mod12Degrees = (degrees: number) => ((((degrees + 180) % 360) + 360) % 360) - 180;
 
@@ -426,6 +491,8 @@ interface CircleOfFifthsProps {
   fifthsFall?: boolean;
   /** Number the keys 1A–12B (Camelot) and outline the keys that mix well with the selected one. Default: off. */
   camelot?: boolean;
+  /** Draw the secondary dominant aimed at this degree of the key, with an arrow to its target. */
+  dominantTarget?: number;
   onOpenChord?: (root: Note, quality: ChordQualityId) => void;
 }
 
@@ -447,6 +514,7 @@ export function CircleOfFifths({
   clickAction = "key",
   fifthsFall: showFall = false,
   camelot = false,
+  dominantTarget,
   onOpenChord,
 }: CircleOfFifthsProps) {
   const segments = useRef(new Map<string, SVGGElement>());
@@ -597,6 +665,12 @@ export function CircleOfFifths({
       {showFall && (
         <g aria-hidden="true">
           <FifthsFall value={value} />
+        </g>
+      )}
+
+      {dominantTarget !== undefined && (
+        <g aria-hidden="true">
+          <DominantArrowMark value={value} target={dominantTarget} radii={radii} />
         </g>
       )}
     </svg>

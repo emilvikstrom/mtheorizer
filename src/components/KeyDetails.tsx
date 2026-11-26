@@ -6,6 +6,7 @@ import {
   type Note,
   borrowedChords,
   camelotCode,
+  secondaryDominantArrow,
   secondaryDominants,
   circlePosition,
   diatonicTriads,
@@ -84,13 +85,23 @@ interface KeyDetailsProps {
   onChange: (key: Key) => void;
   /** Open a chord in the chord view. */
   onOpenChord: (root: Note, quality: ChordQualityId) => void;
+  /** The degree whose secondary dominant is drawn on the circle, if any. */
+  shownDominant?: number;
+  /** Draw a secondary dominant on the circle, or none. */
+  onShowDominant?: (target: number | undefined) => void;
 }
 
 /**
  * The selected key: its name and signature, then one topic at a time (its chords, nearby keys,
  * secondary dominants, borrowed chords, negative harmony), each with where to find it on the circle.
  */
-export function KeyDetails({ value, onChange, onOpenChord }: KeyDetailsProps) {
+export function KeyDetails({
+  value,
+  onChange,
+  onOpenChord,
+  shownDominant,
+  onShowDominant,
+}: KeyDetailsProps) {
   const [topic, setTopic] = useState<KeyTopic>("chords");
   const spellings = keysAt(circlePosition(value), value.mode);
   const { accidentals } = keySignature(value);
@@ -145,7 +156,10 @@ export function KeyDetails({ value, onChange, onOpenChord }: KeyDetailsProps) {
           value={topicId(topic)}
           onChange={(id) => {
             const next = TOPICS.find((t) => topicId(t.id) === id);
-            if (next) setTopic(next.id);
+            if (!next) return;
+            setTopic(next.id);
+            // The arrow belongs to the secondary dominants, so it goes when they do.
+            if (next.id !== "dominants") onShowDominant?.(undefined);
           }}
         />
       </div>
@@ -165,7 +179,12 @@ export function KeyDetails({ value, onChange, onOpenChord }: KeyDetailsProps) {
         ) : topic === "nearby" ? (
           <NearbyKeys value={value} onChange={onChange} onOpenChord={onOpenChord} />
         ) : topic === "dominants" ? (
-          <SecondaryDominants value={value} onOpenChord={onOpenChord} />
+          <SecondaryDominants
+            value={value}
+            onOpenChord={onOpenChord}
+            shown={shownDominant}
+            onShow={onShowDominant}
+          />
         ) : topic === "borrowed" ? (
           <BorrowedChords value={value} onOpenChord={onOpenChord} />
         ) : (
@@ -260,7 +279,26 @@ function NearbyKeys({
   );
 }
 
-function SecondaryDominants({ value, onOpenChord }: TopicProps) {
+/** In words what the arrow on the circle shows: "D7 sits at D and resolves one step counterclockwise to G". */
+function arrowText(value: Key, target: number): string | undefined {
+  const dominant = secondaryDominants(value).find((d) => d.target === target);
+  const arrow = secondaryDominantArrow(value, target);
+  const root = dominant?.notes[0];
+  if (!dominant || !arrow || !root) return undefined;
+  const where =
+    arrow.toRing === "major"
+      ? "one step counterclockwise, the next sector"
+      : `${arrow.steps} steps counterclockwise, on the minor ring under ${formatKey(keysAt(arrow.to, "major")[0] ?? value)}`;
+  return `${dominant.symbol} (${dominant.roman}) is outlined with dots at ${formatNote(root)}. Its root falls a fifth, so the arrow runs counterclockwise to ${dominant.targetSymbol}: ${where}.`;
+}
+
+function SecondaryDominants({
+  value,
+  onOpenChord,
+  shown,
+  onShow,
+}: TopicProps & { shown?: number; onShow?: (target: number | undefined) => void }) {
+  const text = shown === undefined ? undefined : arrowText(value, shown);
   return (
     <div className="key-details__section">
       <h3 className="key-details__heading">Secondary dominants</h3>
@@ -293,9 +331,25 @@ function SecondaryDominants({ value, onOpenChord }: TopicProps) {
                   : "in key"}
               </span>
             </button>
+            {onShow && (
+              <button
+                type="button"
+                className="toggle dominant-show"
+                aria-pressed={shown === dominant.target}
+                aria-label={`Show ${dominant.roman} on the circle`}
+                onClick={() => onShow(shown === dominant.target ? undefined : dominant.target)}
+              >
+                On circle
+              </button>
+            )}
           </li>
         ))}
       </ol>
+      {text && (
+        <p className="key-details__note" aria-live="polite">
+          {text}
+        </p>
+      )}
       <p className="key-details__note">
         For the diminished chords a half step below each chord, see Secondary leading-tone chords in
         Progressions.
