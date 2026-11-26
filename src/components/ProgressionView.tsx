@@ -4,11 +4,11 @@ import {
   type BuilderChord,
   CADENCES,
   CADENCE_IDS,
-  type Cadence,
   type ChordQualityId,
   type Note,
   PROGRESSIONS,
   PROGRESSION_TAGS,
+  type ProgressionChord,
   type ProgressionId,
   type ProgressionTag,
   TONALITY_DESCRIPTIONS,
@@ -16,6 +16,8 @@ import {
   type TonalityId,
   builderStepsFor,
   cadenceChords,
+  modalCadenceChords,
+  modalCadences,
   chordOnKeyboard,
   findProgressions,
   formatKey,
@@ -62,45 +64,67 @@ export interface ProgressionFilter {
 
 const NO_FILTER: ProgressionFilter = { tags: [] };
 
-/** The four cadences in the key of the shown progression, each with its own play button. */
-function Cadences({ k }: { k: Key }) {
-  const play = (cadence: Cadence) =>
-    playNotes(
-      planProgression(
-        cadenceChords(cadence, k).map(({ chord }) => chordOnKeyboard(chord).map((t) => t.midi)),
-      ),
-    );
+interface CadenceItem {
+  readonly name: string;
+  readonly chords: readonly ProgressionChord[];
+  readonly description: string;
+}
+
+/**
+ * The cadences of the shown progression's tonality, each with its own play button: the four
+ * classical ones in a major or minor key, and the modal ones (♭VII–i in dorian, ♭II–i in phrygian)
+ * for minor and every other tonality.
+ */
+function cadenceItems(t: Tonality): CadenceItem[] {
+  const k = tonalityKey(t);
+  const classical: CadenceItem[] = k
+    ? CADENCE_IDS.map((cid) => ({
+        name: CADENCES[cid].name,
+        chords: cadenceChords(CADENCES[cid], k),
+        description: CADENCES[cid].description,
+      }))
+    : [];
+  const modal = modalCadences(t.scale).map((c) => ({
+    name: c.name,
+    chords: modalCadenceChords(c, t),
+    description: c.description,
+  }));
+  return [...classical, ...modal];
+}
+
+function Cadences({ t }: { t: Tonality }) {
+  const name = formatTonality(t);
+  const items = cadenceItems(t);
+  if (items.length === 0) return null;
+  const play = (chords: readonly ProgressionChord[]) =>
+    playNotes(planProgression(chords.map(({ chord }) => chordOnKeyboard(chord).map((x) => x.midi))));
   return (
     <section className="cadences" aria-labelledby="cadences-title">
       <h3 id="cadences-title" className="cadences__title">
-        Cadences in {formatKey(k)}
+        Cadences in {name}
       </h3>
       <ul className="cadences__list">
-        {CADENCE_IDS.map((cid) => {
-          const cadence = CADENCES[cid];
-          const chords = cadenceChords(cadence, k);
-          return (
-            <li key={cid} className="cadence">
-              <p className="cadence__name">{cadence.name}</p>
-              <p className="cadence__chords">
-                {chords.map(({ step }) => step.roman).join("–")}
-                {": "}
-                {chords.map(({ chord }) => chord.symbol).join(" → ")}
-              </p>
-              <p className="cadence__description">{cadence.description}</p>
-              {audioSupported() && (
-                <button
-                  type="button"
-                  className="play__button"
-                  aria-label={`Play ${cadence.name.toLowerCase()} cadence in ${formatKey(k)}`}
-                  onClick={() => play(cadence)}
-                >
-                  ▶ Play
-                </button>
-              )}
-            </li>
-          );
-        })}
+        {items.map(({ name: cadenceName, chords, description }) => (
+          <li key={cadenceName} className="cadence">
+            <p className="cadence__name">{cadenceName}</p>
+            <p className="cadence__chords">
+              {chords.map(({ step }) => step.roman).join("–")}
+              {": "}
+              {chords.map(({ chord }) => chord.symbol).join(" → ")}
+            </p>
+            <p className="cadence__description">{description}</p>
+            {audioSupported() && (
+              <button
+                type="button"
+                className="play__button"
+                aria-label={`Play ${cadenceName.toLowerCase()} cadence in ${name}`}
+                onClick={() => play(chords)}
+              >
+                ▶ Play
+              </button>
+            )}
+          </li>
+        ))}
       </ul>
     </section>
   );
@@ -323,7 +347,7 @@ export function ProgressionView({
         )}
       </section>
 
-      {k && <Cadences k={k} />}
+      <Cadences t={t} />
 
       {k && (
         <section className="key-details chromatic-harmony" aria-labelledby="chromatic-harmony">

@@ -13,6 +13,7 @@ export * from "./identify";
 export * from "./intervals";
 export * from "./keyQuiz";
 export * from "./keys";
+export * from "./modalCadences";
 export * from "./modes";
 export * from "./negativeHarmony";
 export * from "./notes";
