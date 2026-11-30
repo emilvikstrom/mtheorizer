@@ -3542,3 +3542,46 @@ body {
   font-size: 0.85rem;
   color: var(--muted);
 }
+
+/* Voice leading on the piano, while the two chords play: the lines glow and thicken. */
+
+.voice-piano__play {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 6px;
+}
+
+.voice-piano__status {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.voice-piano--playing .voice-link line {
+  stroke: var(--sounding);
+  stroke-width: 5;
+}
+
+.voice-piano--playing .voice-link--stay line,
+.voice-piano--playing .voice-link--stay .voice-link__bar {
+  stroke-width: 7;
+}
+
+.voice-piano--playing .voice-link__arrowhead {
+  fill: var(--sounding);
+}
+
+.cadence__voices summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.cadence__voice-step {
+  margin-top: 0.5rem;
+}
+
+.cadence__voice-text {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+}

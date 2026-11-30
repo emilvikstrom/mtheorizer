@@ -345,6 +345,17 @@ describe("ProgressionView", () => {
     ]);
   });
 
+  it("shows how the voices move in each cadence, on two keyboards", () => {
+    render(<Harness />);
+    const authentic = cadenceList()[0];
+    if (!authentic) throw new Error("no cadence");
+    expect(within(authentic).getByText("Voice leading: G → C")).toBeInTheDocument();
+    expect(within(authentic).getByText(/^G → C: /)).toBeInTheDocument();
+    expect(
+      within(authentic).getByRole("img", { name: /^Voice leading from G to C: / }),
+    ).toBeInTheDocument();
+  });
+
   it("follows the tonic", async () => {
     const user = userEvent.setup();
     render(<Harness />);

@@ -19,6 +19,7 @@ import {
   modalCadenceChords,
   modalCadences,
   chordOnKeyboard,
+  describeVoiceLeading,
   findProgressions,
   formatKey,
   formatNote,
@@ -39,6 +40,7 @@ import { LeadingToneChords } from "./LeadingToneChords";
 import { SoundSettings } from "./SoundSettings";
 import { TonalityPicker, TonicPicker } from "./TonalityPicker";
 import { SmoothVoicing } from "./SmoothVoicing";
+import { VoiceLeadingPiano } from "./VoiceLeadingPiano";
 import { ProgressionNotation } from "./Staff";
 
 interface ProgressionViewProps {
@@ -119,6 +121,7 @@ function Cadences({ t }: { t: Tonality }) {
               {chords.map(({ chord }) => chord.symbol).join(" → ")}
             </p>
             <p className="cadence__description">{description}</p>
+            <CadenceVoiceLeading chords={chords} />
             {audioSupported() && (
               <button
                 type="button"
@@ -133,6 +136,28 @@ function Cadences({ t }: { t: Tonality }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/**
+ * How the voices move through a cadence, smoothly voiced: each pair of chords on two keyboards
+ * with a line for every voice, and a button to hear the pair.
+ */
+function CadenceVoiceLeading({ chords }: { chords: readonly ProgressionChord[] }) {
+  const names = chords.map(({ chord }) => chord.symbol);
+  const voiced = voiceProgression(chords.map(({ chord }) => chord));
+  return (
+    <details className="cadence__voices">
+      <summary>Voice leading: {names.join(" → ")}</summary>
+      {voiced.transitions.map((transition, i) => (
+        <div key={i} className="cadence__voice-step">
+          <p className="cadence__voice-text">
+            {names[i]} → {names[i + 1]}: {describeVoiceLeading(transition)}
+          </p>
+          <VoiceLeadingPiano leading={transition} names={[names[i] ?? "", names[i + 1] ?? ""]} />
+        </div>
+      ))}
+    </details>
   );
 }
 
