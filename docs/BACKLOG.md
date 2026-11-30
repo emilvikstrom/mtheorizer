@@ -25,77 +25,16 @@ Idéer i ungefärlig prioritetsordning inom varje grupp. Bryt ner och flytta upp
 
 ### M8 – Harmoni och progressioner (fördjupande teori)
 
-- [ ] **UI-05d** Pentatoniska skalor och bluesskalor som tonaliteter i progressionshjälpen och byggaren (utbrutet ur UI-05c): fem- och sextoniga skalor har inga terstaplade treklanger på varje steg, så ackorden blir sus-, kvart- och powerackord (C-dur-pentatonik: C6/9, Dsus4, Em7♯5 …). Tonaliteterna förutsätter i dag sju toner överallt (`tonalityTriads`, byggarens steg 1–7, `characteristic`, notsystemets förtecken)
-  - Acceptans: varje ny tonalitet har tabelltester på alla 12 grundtoner, ackorden namnges med `identifyChords`, och byggaren och färdiga följder fungerar med dem eller säger tydligt vad som saknas
-- [ ] **M8-03e** Halvförminskade ledtonsackord i fler vyer: valet °7/ø7 i tonartspanelen bärs inte i länken och påverkar inte sekundärdominanternas pilar eller följdbyggaren (M8-02b)
-  - Acceptans: valet ligger i länken till tonartsvyn och viiø7/x kan läggas till i följdbyggaren som `c=1,h5`
-- [ ] **M8-07c** Stämledning på pianot, uppföljning: visa stämledningen även i kadenserna och i följdbyggaren, och spela de två ackorden efter varandra medan linjerna lyser (X-17c)
-  - Acceptans: `VoiceLeadingPiano` återanvänds för kadenser och för två valda ackord i byggaren, och en knapp spelar övergången
-- [ ] **M8-08b** Markera ackordtonerna när en skala öppnas från ett ackord: skalan visas på pianot och gitarren med ackordets toner utmärkta (som grundton, ters, kvint …) bland skalans toner
-  - Acceptans: länken från "Scales that fit" bär ackordet (valfri parameter), skalvyn visar ackordtonerna med egen markering som inte bara bärs av färg, och markeringen försvinner när skalan eller tonarten byts. Kräver en tredje markeringsroll i `Piano` och `Fretboard`
-- [ ] **M8-09b** Pivotackord i följdbyggaren: när följdbyggaren (M8-02) finns ska ett pivotackord kunna läggas till därifrån, och pivotackord med septimor (G7 delas av C-dur och F-dur) visas bredvid treklangerna
-  - Acceptans: `pivotChords` har en variant för septimackord, tabelltestad på alla par av närliggande tonarter. Pivotackordet i `ModulationStep` kan skickas till följdbyggaren
-- [ ] **M8-10b** Symmetri i fler vyer: visa att hel–halv-skalan på C har samma tangenter som halv–hel-skalan på D, markera i identifieringen ("What chord is this?") att C°7, E♭°7, G♭°7 och A°7 är samma fyra tangenter, och visa de tre/fyra transpositionerna som grupper i kvintcirkeln
-  - Acceptans: bygger på `symmetry.ts`. Identifieringen listar alla grundtoner som ett symmetriskt ackord kan stavas på, och skalvyn länkar mellan hel–halv och halv–hel som samma tangenter, tabelltestat på alla 12 grundtoner
-- [ ] **M8-11b** Kromatiska ackord i klang och i ackordföljder: spela det neapolitanska och de övermåttliga sextackorden med basen lägst (omvändningen) och visa dem på pianot, och lägg till ♭II6 → V och Ger+6 → I⁶₄ → V som kadenser i progressionsvyn
-  - Acceptans: bygger på `chromaticChords`. Pianot visar basen som lägsta ton, och kadenserna är tabelltestade på alla 12 grundtoner med rätt stavning (F♯ och inte G♭)
-- [ ] **M8-12b** Tonnetz: kedjor av P, L och R som ackordföljd, och ett markerat område för en tonart
-  - Acceptans: spelar eller visar kedjor av transformationer, till exempel PL-cykeln (C, Cm, A♭, G♯m, E, Em) som en ackordföljd med stämledning (M8-07), och markerar ett valt ackords toner på pianot bredvid nätet. Nätet kan också visa en tonart (de sju diatoniska treklangerna) som ett markerat område
-- [ ] **M8-13b** Negativ harmoni, fler konventioner: välj axel (mellan grundton och kvint, vid grundtonen eller runt ackordets egen grundton), spegla hela ackordföljder och spela originalet och spegelbilden efter varandra
-  - Acceptans: axeln är ett val i vyn och påverkar listan och länken; en ackordföljd från progressionsvyn kan speglas i ett svep med stämledning (M8-07) mellan ackorden; tabelltest för varje axel på alla 12 grundtoner
-
-### M9 – Öva
-
-- [ ] **M9-02b** Lyssningsövning med fler sätt att höra: spela tonerna i följd (arpeggio) som ledtråd, sus2/sus4 och sextackord på högre nivåer, och en logg över de kvaliteter man blandar ihop (till exempel m7 och m7♭5)
-  - Acceptans: bygger på `listeningDeck` och `gradeListening`. Förväxlingar sparas i localStorage och kan väljas som egen nivå
-- [ ] **M9-01b** Stavningsövning med tid och svårighet: tidtagning per fråga, omvändningar och tonföljd (spela tonerna i ordning från grundtonen) och en logg över de ackord och skalor som gick fel, som man kan repetera
-  - Acceptans: byggs på `gradeSpelling` och `spellingDeck`. Felsvar sparas i localStorage och kan väljas som en egen frågegrupp. Tangentbordsstyrning (piltangenter på pianot) provas med skärmläsare (X-14)
-- [ ] **M9-03d** Förteckensövning: loggen över felsvarade tonarter räknar bara rätt eller fel per tonart. Visa hur många gånger varje tonart gått fel och när, välj att öva de värsta först, och låt "öva om" ligga i länken (`missed=1`) så att den kan delas. Skärmläsartest av de gråade knapparna (X-14)
-  - Acceptans: antalet fel per tonart sparas och visas, och länken bär valet "bara felsvarade" utan att fröet slutar ge samma frågor
-
-### UI – Städning av gränssnittet, fortsättning
-
-- [ ] **UI-04b** Kvintcirkeln visar ämnet: när "Secondary dominants" eller "Borrowed chords" är valt i tonartspanelen markeras ackorden på cirkeln (pilar mot målackorden, parallelltonartens block streckat), och valt ämne ligger i länken (`#/circle/C/major?topic=dominants`)
-  - Acceptans: markeringen bärs inte bara av färg och är tabelltestad för alla 24 tonarter; hör ihop med M8-03b
-- [ ] **UI-02b** Inställningssidan, fortsättning: förhandsvisning av halsen med stämningen på inställningssidan, ljud- och temainställningarna samlade där, och banjo med den korta femte strängen (börjar vid femte bandet)
-  - Acceptans: halsen ritas av samma `Fretboard` som i ackordvyn; banjons femte sträng kan inte tryckas under femte bandet, testat i `positionsOnNeck` och greppsökningen
-- [ ] **UI-03b** Skalsökning från pianot och gitarrhalsen: välj tonerna genom att trycka på tangenter eller band (som i "What chord is this?"), och välj tonika uttryckligen i stället för "första valda tonen"
-  - Acceptans: samma `scalesContaining`, länken bär tonikan, och MIDI-inmatningen fungerar även här
-
-### X – Tvärgående förbättringar
-
-Gränssnitt:
-
-- [ ] **X-12c** Jämförelsen i länken och på halsen: skalan i "Compare with a scale" följer inte med i länken (`#/C/major7?...`) och visas bara på pianot, och halsen i jämförelsen visar det grepp som står närmast i stället för att välja två grepp som delar så många toner som möjligt
-  - Acceptans: ett `vsScale`-fält i ackordvägen (tonika och skala) med tur-och-retur-tester för alla 12 tonikor, och skalan på gitarrhalsen med ackordets toner märkta (samma prick som i X-12b)
-- [ ] **X-14** Tillgänglighet: genomgång med tangentbord och skärmläsare. Textsammanfattning av varje diagram ("C major: C, E, G"), synliga fokusmarkeringar, markeringar som inte bara bärs av färg, respekt för `prefers-reduced-motion`
-  - Acceptans: automatiska tillgänglighetstester (axe) körs i testsviten för alla flikar, och inga brott mot AA återstår. Axe i jsdom kan inte mäta kontrast, så kontrasten kontrolleras i Playwright (X-21) eller för hand
-- [ ] **X-15** Mobilanpassning: spelknapparna fastnar i botten av skärmen, träffytor minst 44 px, och halsen går att bläddra med svepning
-  - Acceptans: kontrollerat i 375 px bredd i både stående och liggande läge. Inga horisontella scrollbars utom på gitarrhalsen
-- [ ] **X-16** Språk och notnamn: gränssnittet på svenska och engelska, och val av notnamn (B / H som i Sverige och Tyskland, där B♭ heter B; solfège do–re–mi; Nashville-nummer)
-  - Acceptans: all gränssnittstext ligger i översättningsfiler, och språk och notnamn ligger i länken och minns. Notnamnen är en visningsfråga över de stavade tonerna, inte en ändring i teorin (H för B, B för B♭, His för B♯). Regeln i CLAUDE.md om engelsk gränssnittstext uppdateras
-
-Ljud och in/ut:
-
-
-Instrument och kvalitet:
-
-- [ ] **G-06b** Banjo (femsträngad, öppen G: gDGBD): den femte strängen är en kort drönarsträng som börjar vid fjärde bandet, så den behöver ett första band per sträng i `OpenString` och i halsritningen
-  - Acceptans: instrumentet ligger i länken (`on=banjo`), greppsökningen använder inga band under strängens första band, och tabelltest för några ackord
-- [ ] **X-20b** PWA, uppföljning: Playwright-test (X-21) som laddar den byggda imagen, går offline, laddar om och ser att alla flikar fungerar. Det finns ingen "ny version finns"-ruta än: en ny version tas i bruk vid nästa sidladdning efter att den hämtats, och `CACHE_VERSION` i `public/sw.js` ska höjas när själva service workern ändras.
-- [ ] **X-17c** Tonerna lyser även i de andra vyerna som spelar upp ljud: ackordjämförelsen (X-12), ackordföljderna, Tonnetz och lyssningsövningen. Lyssningsövningen ska inte lysa upp pianot före svaret
-  - Acceptans: `useSounding()` och `sounding`-propen på `Piano` och `Fretboard` används där ackord spelas. Tonerna i en ackordföljd följer det ackord som spelas. Inga nya markeringar behövs
-- [ ] **X-17d** Gitarren lyser upp exakta grepp: i dag matchas en punkt på halsen mot den klingande tonens tonklass, så alla oktaver av tonen lyser. Spela gitarrens eget grepp (strängarnas faktiska tonhöjder) i stället för pianots läge och ring in just de punkterna
-- [ ] **X-18b** MIDI: ljud i tangenterna (spela upp tonerna medan man spelar), sustainpedal (CC 64) och val av ingång när flera keyboard är anslutna
-  - Acceptans: spelade toner låter via ljudmotorn med anslagsstyrka, pedalen håller kvar tonerna tills den släpps, och en väljare listar ingångarna
-- [ ] **X-21b** Fler skärmbilder och prov i e2e: mörkt tema och 375 px, varje flik, gitarrhalsen och notsystemet, samt kontrastmätning med axe i riktig webbläsare (X-14) och Firefox/WebKit som fler projekt
-  - Acceptans: baselines för varje flik i ljust och mörkt tema, axe utan AA-brott i Playwright, och tester som inte beror på slumpade frågor (övningsfliken kräver ett fast `seed`)
-- [ ] **X-13b** Basklav i praktiken: pianots läge börjar på C4, så notsystemet ritar bara diskantklaven. Låt användaren välja oktav (eller visa ackordets bas en oktav ner) så att basklaven och storsystemet kommer till användning
-  - Acceptans: oktavvalet styr både pianot och notsystemet. Ackord och skalor som sträcker sig över mellersta C visas på storsystem med klaverna ihop. `placeOnStaff` och komponenten klarar redan basklav (tabelltestat), så det som saknas är läget
-- [ ] **X-13c** Notskrift på fler ställen: jämförelsen (X-12), kadenserna och tonartens diatoniska ackord. (Ackordföljderna gjordes i M8-02c.)
-  - Acceptans: `Staff` eller `ProgressionStaff` återanvänds, och förtecknen följer tonartens förtecken
+- [ ] **UI-05d** Pentatoniska skalor och bluesskalor som tonaliteter i progressionshjälpen och byggaren (utbrutet ur UI-05c): fem- och sextoniga skalor har inga terstaplade treklanger på varje steg, så ackorden blir sus-, kvart- och powerackord. Vilka ackord som ryms på varje ton finns nu (`scaleToneChords`, UI-05d1). Tonaliteterna förutsätter i dag sju toner överallt (`tonalityTriads`, byggarens steg 1–7, `characteristic`, notsystemets förtecken), så nästa steg är att välja hur en pentatonisk tonalitet ska ha steg: ett ackord per skalton ur `scaleToneChords`, eller dur- och molltonarten den ryms i
+  - Acceptans: varje ny tonalitet har tabelltester på alla 12 grundtoner, och byggaren och färdiga följder fungerar med dem eller säger tydligt vad som saknas
+- [ ] **M8-07d** Spela hela kadensen eller följden genom stämledningspianona: varje par lyser i tur och ordning, och "Play progression" med "Smooth voicing" på tänder parens linjer medan ackorden byts
+  - Acceptans: samma `usePlayPair` (eller en utvidgning) används, och bara det par som klingar lyser
 
 ## Klart
+
+- [x] **M8-07c** Stämledning på pianot i kadenserna, och uppspelning medan linjerna lyser (2026-11-30): varje kadens i progressionsvyn har en utfällbar "Voice leading: G → C" med kadensen mjukt röstförd på notsystemet (`ProgressionStaff`, tonartens förtecken via `tonalitySignature`) och varje ackordpar på två tangentbord med en mening om rörelsen. Varje stämledningspiano (`VoiceLeadingPiano`, också i "Smooth voicing" för färdiga följder och i byggaren, som redan hade det sedan M8-02b) har knappen "▶ Play G → C": första ackordet klingar och det övre tangentbordet lyser (streckad kant och en stapel, som på huvudpianot), sedan det andra och det undre, och linjerna lyser och blir tjockare under tiden. En rad med "Playing G" säger samma sak för skärmläsare. Ljuset följer de toner som faktiskt klingar (`useSounding`), så det slocknar när ljudet stoppas någon annanstans. Varje figur har nu sin egen pilspets (id från `useId`), så flera på samma sida krockar inte. Testat med falsk tid: rätt rad lyser i rätt ordning, allt slocknar vid stopp, och en mollkadens skrivs utan förtecken bredvid noterna. Hela följden genom pianona ligger som M8-07d
+- [x] **M8-03e** Halvförminskade ledtonsackord i länken och i följdbyggaren (2026-11-30): sekundära ledtonsackord ligger sedan UI-städningen under "Chromatic chords" i progressionsvyn, inte i tonartspanelen, så valet °7/ø7 ligger i progressionslänken: `#/progression/C/pop?lt=half` (`ProgressionRoute.leading`), även tillsammans med filtret, och följer med när filtret ändras. Byggaren har raden "Secondary leading-tone chords" med en egen väljare °7/ø7: vii°7/x före varje dur- och mollackord utom tonikan, och med ø7 viiø7/x före durackorden (mollackorden behåller °7, som i tonartspanelen). I länken skrivs de `l7/5` (vii°7/V) och `h7/5` (viiø7/V), inte `h5` som acceptansen föreslog, så att målet skrivs som för sekundärdominanterna (`v5/5`). `BuilderChord` har `from: "leading"` och `half`, `leadingToneChord(t, degree, half)` bygger ett, och i följden står "leading-tone chord of G". Förslagen efter ett ledtonsackord är målet (ett halvtonsteg upp) och tonikan. Tabelltestat mot `secondaryLeadingToneChords` för alla stavningar av dur och moll i båda varianterna, och i alla tonaliteter: roten ett halvt tonsteg och en bokstav under målet. Pilar på kvintcirkeln blev inte av: ledtonsackorden leder med halvtonsteg, inte kvinter, och visas inte vid cirkeln
+- [x] **UI-05d1** Ackord som passar i pentatoniska skalor och bluesskalor (2026-11-30, utbrutet ur UI-05d): "Chords that fit" i skalvyn visade inget för skalor utan sju toner. Nu listar den för varje ton i skalan de ackord vars toner alla ligger i skalan (`scaleToneChords` i `chordScales.ts`, bland treklanger, sus, power-, sext-, septim- och add9-ackord): C-dur-pentatonik ger C, Csus2, C5, C6, Cadd9 och C6/9 på C, Dsus2, Dsus4, D5 och D7sus4 på D, inget på E ("No chord fits on E"), Gsus2, Gsus4 och G5 på G och Am, Asus4, A5, Am7 och A7sus4 på A. Gäller även heltonsskalan, de förminskade skalorna och bebop. Ett klick öppnar ackordet. Tabelltestat för varje sådan skala på alla 12 grundtoner: exakt de ackord som ryms, samma på varje tonika
 
 - [x] **M8-05c** Fler tritonussubstitutioner och val av substitut (2026-11-26): `TRITONE_SUBSTITUTES` i `tritoneSubstitution.ts` listar för varje dominantackord ett eller flera substitut, det vanliga först, var och ett med ett skäl och antalet gemensamma tangenter. Nytt: 11 → 11, 9sus4 → 9sus4, 13sus4 → 13sus4, 7♭13 → 9 (G7♭13 → D♭9: ♭13 blir nian) och 7♯5♯9 → 13 (G7♯5♯9 → D♭13: ♯5 och ♯9 blir nian och tretton, fyra gemensamma). Andra val: G13 → D♭13, G7♭9 → D♭7♯11, G9 → D♭7♯11, G7♯9 → D♭13, G7 → D♭9, G7♭13 → D♭7 och G7♯5♯9 → D♭9. `tritoneSubstitutes(chord)` ger alla, och `tritoneSubstitute` det första som förut. Sektionen "Tritone substitute" har en väljare "Substitute" när det finns flera och visar skälet ("Why D♭13: …"). "Open …" öppnar nu substitutets egen ackordtyp; förut behöll den originalets, så G13 öppnade D♭13 i stället för D♭7♯11. Tabelltestat på alla 12 grundtoner för varje ackordtyp och varje val: grundton en tritonus upp, rätt kvalitet, antalet gemensamma tangenter som dokumenterat och ters och septima bland dem (utom för sus)
 - [x] **M8-03b** Pil på kvintcirkeln för sekundärdominanter (2026-11-26): under "Secondary dominants" i tonartspanelen har varje dominant knappen "On circle" (`aria-pressed`). Cirkeln ritar då dominantens sektor med prickad kant, en etikett ("V7/V") utanför kanten och en pil moturs till målackordet på dess egen ring: ett steg till ett durmål (D7 → G), fyra steg till ett mollmål, som ligger på mollringen under sin relativa durtonart (E7 → Am under C). `secondaryDominantArrow(key, target)` i `keys.ts` ger positionerna. En mening under listan säger samma sak i ord. Pilen följer med när tonarten byts, försvinner när ämnet byts och ritas inte för ett steg som den nya tonarten saknar dominant till. Tabelltestat för alla fem sekundärdominanter i alla stavningar av dur och moll: alltid moturs, ett steg eller fyra, och målets grundton alltid en kvint under. Ämnet i länken och markering för lånade ackord ligger kvar i UI-04b

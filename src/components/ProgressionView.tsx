@@ -33,6 +33,7 @@ import {
   tonalityKey,
   tonalityLabel,
   tonalityScale,
+  tonalitySignature,
   voiceProgression,
 } from "../theory";
 import { ChromaticChords } from "./ChromaticChords";
@@ -41,7 +42,7 @@ import { SoundSettings } from "./SoundSettings";
 import { TonalityPicker, TonicPicker } from "./TonalityPicker";
 import { SmoothVoicing } from "./SmoothVoicing";
 import { VoiceLeadingPiano } from "./VoiceLeadingPiano";
-import { ProgressionNotation } from "./Staff";
+import { ProgressionNotation, ProgressionStaff } from "./Staff";
 
 interface ProgressionViewProps {
   tonic: Note;
@@ -121,7 +122,7 @@ function Cadences({ t }: { t: Tonality }) {
               {chords.map(({ chord }) => chord.symbol).join(" → ")}
             </p>
             <p className="cadence__description">{description}</p>
-            <CadenceVoiceLeading chords={chords} />
+            <CadenceVoiceLeading t={t} name={cadenceName} chords={chords} />
             {audioSupported() && (
               <button
                 type="button"
@@ -140,15 +141,38 @@ function Cadences({ t }: { t: Tonality }) {
 }
 
 /**
- * How the voices move through a cadence, smoothly voiced: each pair of chords on two keyboards
- * with a line for every voice, and a button to hear the pair.
+ * How the voices move through a cadence, smoothly voiced: the chords on the staff in the key's
+ * signature, then each pair of chords on two keyboards with a line for every voice and a button
+ * to hear the pair.
  */
-function CadenceVoiceLeading({ chords }: { chords: readonly ProgressionChord[] }) {
+function CadenceVoiceLeading({
+  t,
+  name,
+  chords,
+}: {
+  t: Tonality;
+  name: string;
+  chords: readonly ProgressionChord[];
+}) {
   const names = chords.map(({ chord }) => chord.symbol);
   const voiced = voiceProgression(chords.map(({ chord }) => chord));
+  const bars = chords.map(({ chord }, i) => ({
+    symbol: chord.symbol,
+    tones:
+      voiced.voicings[i]?.map((tone) => ({
+        note: tone.note,
+        midi: tone.midi,
+        isRoot: tone.role === "root",
+      })) ?? [],
+  }));
   return (
     <details className="cadence__voices">
       <summary>Voice leading: {names.join(" → ")}</summary>
+      <ProgressionStaff
+        bars={bars}
+        signature={tonalitySignature(t)}
+        name={`${name} cadence in ${formatTonality(t)}, smoothly voiced`}
+      />
       {voiced.transitions.map((transition, i) => (
         <div key={i} className="cadence__voice-step">
           <p className="cadence__voice-text">
