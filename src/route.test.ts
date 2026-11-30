@@ -501,6 +501,26 @@ describe("progression links", () => {
     }
   });
 
+  it("keeps the half-diminished leading-tone chords, alone and with a filter", () => {
+    const half = {
+      page: "progression" as const,
+      tonic: note("E", -1),
+      id: "pop" as const,
+      leading: "halfDiminished" as const,
+    };
+    expect(formatRoute(half)).toBe("#/progression/Eb/pop?lt=half");
+    expect(parseRouteStrict(formatRoute(half))).toEqual(half);
+    const filtered = { ...half, tags: ["jazz" as const], only: "dorian" as const };
+    expect(formatRoute(filtered)).toBe("#/progression/Eb/pop?tags=jazz&in=dorian&lt=half");
+    expect(parseRouteStrict(formatRoute(filtered))).toEqual(filtered);
+    // Anything else is the default, fully diminished.
+    expect(parseRoute("#/progression/C/pop?lt=full")).toEqual({
+      page: "progression",
+      tonic: note("C"),
+      id: "pop",
+    });
+  });
+
   it("ignores keywords and tonalities it does not know", () => {
     expect(parseRoute("#/progression/C/pop?tags=jazz,banana&in=klingon")).toEqual({
       page: "progression",

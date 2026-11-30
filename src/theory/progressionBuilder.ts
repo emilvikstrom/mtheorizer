@@ -1,5 +1,5 @@
 import { buildChord } from "./chords";
-import { PERFECT_FIFTH, transpose } from "./intervals";
+import { MAJOR_SEVENTH, PERFECT_FIFTH, transpose } from "./intervals";
 import { borrowedChords, formatKey, parallelKey } from "./keys";
 import { type Note, pitchClass } from "./notes";
 import type { Progression, ProgressionChord } from "./progressions";
@@ -21,24 +21,30 @@ import {
  * and [1, 4] is Dm–G in D dorian.
  *
  * Besides the tonality's own chords, an entry can be borrowed from the parallel key (♭VI and ♭VII
- * from C minor in C major, the major IV in C minor) or be a secondary dominant (V7/ii, D7 → G).
+ * from C minor in C major, the major IV in C minor), be a secondary dominant (V7/ii, D7 → G) or a
+ * secondary leading-tone chord (vii°7/V, F♯°7 → G).
  */
 
 export type BuilderSize = "triad" | "seventh";
 
 /** Where a chord comes from, when not from the tonality itself. */
-export type BuilderSource = "borrowed" | "secondary";
+export type BuilderSource = "borrowed" | "secondary" | "leading";
 
 export interface BuilderChord {
   /**
    * Scale degree (1–7): of the tonality, of the parallel key for a borrowed chord, and of the
-   * chord it resolves to for a secondary dominant (2 for V7/ii).
+   * chord it resolves to for a secondary dominant or leading-tone chord (2 for V7/ii).
    */
   readonly degree: number;
-  /** A secondary dominant is always a dominant seventh. */
+  /** Secondary dominants and leading-tone chords are always seventh chords. */
   readonly size: BuilderSize;
   /** Absent for the tonality's own chords. */
   readonly from?: BuilderSource;
+  /**
+   * A leading-tone chord that is half-diminished (viiø7/V, F♯m7♭5 → G) rather than fully
+   * diminished. Only before a major chord, as in the key panel's ø7 choice.
+   */
+  readonly half?: true;
 }
 
 /** The longest progression the builder holds (the 12-bar blues fits, with room for a turnaround). */
@@ -76,8 +82,23 @@ export function fitsBuilder(t: Tonality, item: BuilderChord): boolean {
   if (!Number.isInteger(item.degree) || item.degree < 1 || item.degree > 7) return false;
   if (item.from === "borrowed") return borrowedDegrees(t).includes(item.degree);
   if (item.from === "secondary") return secondaryTargets(t).includes(item.degree);
-  return true;
+  if (item.from === "leading") {
+    if (!secondaryTargets(t).includes(item.degree)) return false;
+    return !item.half || tonalityTriads(t)[item.degree - 1]?.quality === "major";
+  }
+  return !item.half;
 }
+
+/**
+ * The secondary leading-tone chord on `degree` in `t`: vii°7 before every major or minor chord but
+ * the tonic, or viiø7 before a major one when `half` is set.
+ */
+export const leadingToneChord = (t: Tonality, degree: number, half = false): BuilderChord => ({
+  degree,
+  size: "seventh",
+  from: "leading",
+  ...(half && tonalityTriads(t)[degree - 1]?.quality === "major" ? { half: true as const } : {}),
+});
 
 /** The chords of `items` that `t` has, so a progression can move to another tonality. */
 export const fitBuilderChords = (
@@ -114,6 +135,25 @@ export function builderChord(t: Tonality, item: BuilderChord): ProgressionChord 
       chord: buildChord(root, "dominant7"),
     };
   }
+  if (item.from === "leading") {
+    const target = tonalityTriads(t)[item.degree - 1];
+    const targetRoot = target?.notes[0];
+    if (!target || !targetRoot) throw new Error(`No scale degree ${item.degree}`);
+    // A major seventh up spells the leading tone a letter below the target: F♯ for G, never G♭.
+    const root = transpose(targetRoot, MAJOR_SEVENTH);
+    const quality = item.half ? "halfDiminished7" : "diminished7";
+    const degree = ((item.degree + 5) % 7) + 1;
+    const alter = alterOf(t, degree, root);
+    return {
+      step: {
+        degree,
+        ...(alter ? { alter } : {}),
+        quality,
+        roman: `vii${item.half ? "ø" : "°"}7/${target.roman}`,
+      },
+      chord: buildChord(root, quality),
+    };
+  }
   const source = item.from === "borrowed" ? parallelTonality(t) : t;
   const found =
     source &&
@@ -142,6 +182,10 @@ export function builderSourceText(t: Tonality, item: BuilderChord): string | und
     const target = tonalityTriads(t)[item.degree - 1];
     return target ? `secondary dominant of ${target.symbol}` : undefined;
   }
+  if (item.from === "leading") {
+    const target = tonalityTriads(t)[item.degree - 1];
+    return target ? `leading-tone chord of ${target.symbol}` : undefined;
+  }
   if (item.from === "borrowed") {
     const k = tonalityKey(t);
     return k ? `borrowed from ${formatKey(parallelKey(k))}` : undefined;
@@ -151,14 +195,15 @@ export function builderSourceText(t: Tonality, item: BuilderChord): string | und
 
 /**
  * What could follow `last` in `t` (up to four chords of the tonality, each with its reason). After
- * a secondary dominant comes the chord it points at, a fifth down; after a borrowed chord, the
- * tonality's own chord a fifth below it, if there is one, and the tonic.
+ * a secondary dominant comes the chord it points at, a fifth down, and after a leading-tone chord
+ * the chord it points at, a half step up; after a borrowed chord, the tonality's own chord a fifth
+ * below it, if there is one, and the tonic.
  */
 export function builderIdeas(t: Tonality, last: BuilderChord | undefined): NextChord[] {
   if (!last || !last.from) return nextChords(t, last?.degree);
-  if (last.from === "secondary") {
+  if (last.from === "secondary" || last.from === "leading") {
     return [
-      { degree: last.degree, reason: "fifthDown" },
+      { degree: last.degree, reason: last.from === "secondary" ? "fifthDown" : "resolve" },
       { degree: 1, reason: "home" },
     ];
   }
@@ -236,15 +281,18 @@ export function moveBuilderChord(
 
 /**
  * "1,5,6,4" or, with seventh chords, "2s,5s,1s": a digit and an `s` for the seventh chord. A
- * borrowed chord has a `b` before it (`b6`, `b7s`) and a secondary dominant is `v5/` and the
- * degree it points at (`v5/2` for V7/ii).
+ * borrowed chord has a `b` before it (`b6`, `b7s`), a secondary dominant is `v5/` and the degree
+ * it points at (`v5/2` for V7/ii), and a secondary leading-tone chord `l7/` (vii°7) or `h7/`
+ * (viiø7) and its target (`l7/5` for vii°7/V).
  */
 export const formatBuilderChords = (items: readonly BuilderChord[]): string =>
   items
     .map((c) =>
       c.from === "secondary"
         ? `v5/${c.degree}`
-        : `${c.from === "borrowed" ? "b" : ""}${c.degree}${c.size === "seventh" ? "s" : ""}`,
+        : c.from === "leading"
+          ? `${c.half ? "h" : "l"}7/${c.degree}`
+          : `${c.from === "borrowed" ? "b" : ""}${c.degree}${c.size === "seventh" ? "s" : ""}`,
     )
     .join(",");
 
@@ -261,6 +309,16 @@ export function parseBuilderChords(text: string): readonly BuilderChord[] | unde
     const secondary = /^v5\/([2-7])$/.exec(part);
     if (secondary) {
       items.push({ degree: Number(secondary[1]), size: "seventh", from: "secondary" });
+      continue;
+    }
+    const leading = /^([lh])7\/([2-7])$/.exec(part);
+    if (leading) {
+      items.push({
+        degree: Number(leading[2]),
+        size: "seventh",
+        from: "leading",
+        ...(leading[1] === "h" ? { half: true as const } : {}),
+      });
       continue;
     }
     const m = /^(b?)([1-7])(s?)$/.exec(part);

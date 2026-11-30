@@ -24,6 +24,7 @@ import {
   formatNote,
   formatTonality,
   type Key,
+  type LeadingToneVariant,
   progressionChords,
   progressionTonalityOn,
   retune,
@@ -54,6 +55,9 @@ interface ProgressionViewProps {
    */
   filter?: ProgressionFilter;
   onFilter?: (filter: ProgressionFilter) => void;
+  /** °7 or ø7 for the secondary leading-tone chords, when the link holds it. */
+  leading?: LeadingToneVariant;
+  onLeading?: (variant: LeadingToneVariant) => void;
 }
 
 /** Keywords (all must match) and a tonality to narrow the ready-made progressions down. */
@@ -225,6 +229,8 @@ export function ProgressionView({
   onOpenChord,
   filter: filterProp,
   onFilter,
+  leading,
+  onLeading,
 }: ProgressionViewProps) {
   const [ownFilter, setOwnFilter] = useState<ProgressionFilter>(NO_FILTER);
   const filter = filterProp ?? ownFilter;
@@ -360,7 +366,11 @@ export function ProgressionView({
             Chords from outside the key that lead into one of its chords by a half step. Use them to
             colour a progression. Click one to open it.
           </p>
-          <LeadingToneChords value={k} onOpenChord={onOpenChord} />
+          <LeadingToneChords
+            value={k}
+            onOpenChord={onOpenChord}
+            {...(onLeading ? { variant: leading, onVariant: onLeading } : {})}
+          />
           <ChromaticChords value={k} onOpenChord={onOpenChord} />
         </section>
       )}

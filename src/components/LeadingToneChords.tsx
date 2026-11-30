@@ -12,14 +12,24 @@ import {
 interface LeadingToneChordsProps {
   value: Key;
   onOpenChord: (root: Note, quality: ChordQualityId) => void;
+  /** °7 or ø7, when the link holds it. Without `onVariant` the section keeps the choice itself. */
+  variant?: LeadingToneVariant;
+  onVariant?: (variant: LeadingToneVariant) => void;
 }
 
 /**
  * The diminished seventh a half step below each chord of the key. They lead by half steps, not
  * by fifths, so they live with the progressions rather than on the circle of fifths.
  */
-export function LeadingToneChords({ value, onOpenChord }: LeadingToneChordsProps) {
-  const [leadingVariant, setLeadingVariant] = useState<LeadingToneVariant>("diminished");
+export function LeadingToneChords({
+  value,
+  onOpenChord,
+  variant,
+  onVariant,
+}: LeadingToneChordsProps) {
+  const [ownVariant, setOwnVariant] = useState<LeadingToneVariant>("diminished");
+  const leadingVariant = onVariant ? (variant ?? "diminished") : ownVariant;
+  const setLeadingVariant = onVariant ?? setOwnVariant;
   return (
     <div className="key-details__section">
       <h3 className="key-details__heading">Secondary leading-tone chords</h3>
