@@ -2056,6 +2056,20 @@ body {
   white-space: nowrap;
 }
 
+.fit__chords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fit__none {
+  color: var(--muted);
+  font-style: italic;
+}
+
 @media (max-width: 480px) {
   .fit {
     padding: 0.75rem;
