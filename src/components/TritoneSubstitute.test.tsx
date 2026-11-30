@@ -24,6 +24,7 @@ describe("TritoneSubstitute", () => {
     await userEvent.click(screen.getByRole("button", { name: "Open D♭7" }));
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(formatNote(onOpen.mock.calls[0]?.[0])).toBe("D♭");
+    expect(onOpen.mock.calls[0]?.[1]).toBe("dominant7");
   });
 
   it("offers to play both chords one after the other when Web Audio exists", () => {
@@ -69,5 +70,34 @@ describe("TritoneSubstitute", () => {
     const text = screen.getByText(/can stand in for G7sus4/);
     expect(text).toHaveTextContent("C♯7sus4");
     expect(text).toHaveTextContent("no key in common");
+  });
+
+  it("lets you choose another substitute, explains it, and opens it with its own quality", async () => {
+    const onOpen = vi.fn();
+    render(<TritoneSubstitute chord={buildChord(note("G"), "dominant13")} onOpen={onOpen} />);
+    expect(screen.getByRole("radio", { name: "D♭7♯11" })).toBeChecked();
+    expect(screen.getByText(/Why D♭7♯11:/).parentElement).toHaveTextContent("♯11");
+    await userEvent.click(screen.getByRole("radio", { name: "D♭13" }));
+    expect(screen.getByText(/can stand in for G13/)).toHaveTextContent("D♭13");
+    expect(screen.getByText(/Why D♭13:/).parentElement).toHaveTextContent("Same chord type");
+    await userEvent.click(screen.getByRole("button", { name: "Open D♭13" }));
+    expect(formatNote(onOpen.mock.calls[0]?.[0])).toBe("D♭");
+    expect(onOpen.mock.calls[0]?.[1]).toBe("dominant13");
+  });
+
+  it("shows no choice when a chord has a single substitute", () => {
+    render(<TritoneSubstitute chord={buildChord(note("G"), "dominant11")} onOpen={() => {}} />);
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getByText(/can stand in for G11/)).toHaveTextContent("D♭11");
+  });
+
+  it("covers the altered chords: G7♯5♯9 → D♭13 with four shared keys", () => {
+    render(
+      <TritoneSubstitute
+        chord={buildChord(note("G"), "dominant7Sharp5Sharp9")}
+        onOpen={() => {}}
+      />,
+    );
+    expect(screen.getByText(/can stand in for G7♯5♯9/)).toHaveTextContent("B–D♯–F–A♯");
   });
 });

@@ -175,6 +175,55 @@ describe("CircleOfFifthsView", () => {
       );
       expect(opened).toHaveBeenLastCalledWith(note("D"), "dominant7");
     });
+
+    const arrow = () => document.querySelector<SVGGElement>('[data-testid="dominant-arrow"]');
+
+    it("draws an arrow from D7 one step counterclockwise to G, and says so in words", async () => {
+      const user = await showTopic("Secondary dominants");
+      expect(arrow()).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Show V7/V on the circle" }));
+      expect(screen.getByRole("button", { name: "Show V7/V on the circle" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(arrow()).toHaveAttribute("data-from", "2");
+      expect(arrow()).toHaveAttribute("data-to", "1");
+      expect(arrow()?.querySelector(".circle__dominant-badge")).toHaveTextContent("V7/V");
+      expect(
+        screen.getByText(/D7 \(V7\/V\) is outlined with dots at D\..*counterclockwise to G/),
+      ).toBeInTheDocument();
+    });
+
+    it("draws E7 to Am on the minor ring under C, and hides the arrow when pressed again", async () => {
+      const user = await showTopic("Secondary dominants");
+      await user.click(screen.getByRole("button", { name: "Show V7/vi on the circle" }));
+      expect(arrow()).toHaveAttribute("data-from", "4");
+      expect(arrow()).toHaveAttribute("data-to", "0");
+      expect(
+        screen.getByText(/4 steps counterclockwise, on the minor ring under C major/),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Show V7/vi on the circle" }));
+      expect(arrow()).toBeNull();
+    });
+
+    it("moves the arrow with the key and removes it with the topic", async () => {
+      const user = await showTopic("Secondary dominants");
+      await user.click(screen.getByRole("button", { name: "Show V7/V on the circle" }));
+      await user.click(screen.getByRole("radio", { name: "G major" }));
+      // A7 → D in G major.
+      expect(arrow()).toHaveAttribute("data-from", "3");
+      expect(arrow()).toHaveAttribute("data-to", "2");
+      await user.click(screen.getByRole("tab", { name: "Borrowed chords" }));
+      expect(arrow()).toBeNull();
+    });
+
+    it("draws nothing for a degree the new key has no dominant for", async () => {
+      const user = await showTopic("Secondary dominants");
+      // V7/ii in C major; in A minor ii° has no secondary dominant.
+      await user.click(screen.getByRole("button", { name: "Show V7/ii on the circle" }));
+      await user.click(screen.getByRole("radio", { name: "A minor" }));
+      expect(arrow()).toBeNull();
+    });
   });
 
   describe("the key panel", () => {

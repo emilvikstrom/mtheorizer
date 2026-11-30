@@ -325,6 +325,37 @@ export function secondaryDominants(k: Key): SecondaryDominant[] {
     });
 }
 
+/**
+ * Where a secondary dominant and the chord it resolves to sit on the circle of fifths, for an
+ * arrow between them. The dominant is a major chord, so it sits on the outer ring at its root's
+ * position; a minor target sits on the minor ring beside its relative major. The root always falls
+ * a fifth, so the arrow always runs counterclockwise: one step to a major target (D7 → G), four
+ * to a minor one (E7 → Am, which shares C's position).
+ */
+export interface DominantArrow {
+  /** Circle position of the dominant (0 = C major / A minor). */
+  readonly from: number;
+  /** Circle position of the target chord. */
+  readonly to: number;
+  /** The ring the target sits on. */
+  readonly toRing: KeyMode;
+  /** Steps counterclockwise from `from` to `to`: 1 or 4. */
+  readonly steps: number;
+}
+
+/** The arrow for the secondary dominant of `k` aimed at degree `target`, or undefined when there is none. */
+export function secondaryDominantArrow(k: Key, target: number): DominantArrow | undefined {
+  const dominant = secondaryDominants(k).find((d) => d.target === target);
+  const triad = diatonicTriads(k).find((t) => t.degree === target);
+  const root = dominant?.notes[0];
+  const targetRoot = triad?.notes[0];
+  if (!dominant || !triad || !root || !targetRoot) return undefined;
+  const toRing: KeyMode = triad.quality === "minor" ? "minor" : "major";
+  const from = circlePosition(key(root, "major"));
+  const to = circlePosition(key(targetRoot, toRing));
+  return { from, to, toRing, steps: mod12(from - to) };
+}
+
 /** Which seventh chord a secondary leading-tone chord is: fully (°7) or half (ø7) diminished. */
 export type LeadingToneVariant = "diminished" | "halfDiminished";
 

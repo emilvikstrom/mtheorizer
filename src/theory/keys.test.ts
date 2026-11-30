@@ -20,6 +20,7 @@ import {
   parallelKey,
   ringChords,
   relativeKey,
+  secondaryDominantArrow,
   secondaryDominants,
   secondaryLeadingToneChords,
   subdominantKey,
@@ -875,4 +876,38 @@ describe("fifthsFall", () => {
       }
     },
   );
+});
+
+describe("secondaryDominantArrow", () => {
+  it("runs from D7 one step counterclockwise to G, and from E7 four steps to Am, in C major", () => {
+    const c = k("C");
+    expect(secondaryDominantArrow(c, 5)).toEqual({ from: 2, to: 1, toRing: "major", steps: 1 });
+    expect(secondaryDominantArrow(c, 6)).toEqual({ from: 4, to: 0, toRing: "minor", steps: 4 });
+    expect(secondaryDominantArrow(c, 1)).toBeUndefined();
+    expect(secondaryDominantArrow(c, 7)).toBeUndefined();
+  });
+
+  it("has an arrow for all five secondary dominants of every key, always counterclockwise", () => {
+    for (let position = 0; position < 12; position++) {
+      for (const mode of ["major", "minor"] as const) {
+        for (const x of keysAt(position, mode)) {
+          const dominants = secondaryDominants(x);
+          expect(dominants).toHaveLength(5);
+          for (const d of dominants) {
+            const arrow = secondaryDominantArrow(x, d.target);
+            expect(arrow, `${formatKey(x)} ${d.roman}`).toBeDefined();
+            if (!arrow) continue;
+            // The dominant sits where its own major key does.
+            expect(arrow.from).toBe(circlePosition(key(d.notes[0]!, "major")));
+            // A major target is one step counterclockwise, a minor one four (under its relative major).
+            expect(arrow.steps).toBe(arrow.toRing === "major" ? 1 : 4);
+            expect(mod12(arrow.from - arrow.steps)).toBe(arrow.to);
+            // Its root is a fifth below the dominant's: one step counterclockwise as a major key.
+            const targetRoot = diatonicTriads(x).find((t) => t.degree === d.target)!.notes[0]!;
+            expect(mod12(arrow.from - circlePosition(key(targetRoot, "major")))).toBe(1);
+          }
+        }
+      }
+    }
+  });
 });

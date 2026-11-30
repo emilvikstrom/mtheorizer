@@ -63,6 +63,9 @@ const chords = () =>
     .getAllByRole("listitem")
     .map((item) => item.textContent);
 
+const cadenceList = () =>
+  within(screen.getByRole("region", { name: /^Cadences in/ })).getAllByRole("listitem");
+
 describe("ProgressionView", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -156,14 +159,23 @@ describe("ProgressionView", () => {
     expect(list().length).toBeGreaterThan(30);
   });
 
-  it("hides cadences and chromatic chords for a mode, which are about major and minor keys", async () => {
+  it("shows a mode's own cadences, and hides chromatic chords, which are about keys", async () => {
     const user = userEvent.setup();
     render(<Harness startId="dorianVamp" />);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("i7–IV7 in C dorian");
     expect(chords()).toEqual(["i7Cm7", "IV7F7"]);
-    expect(screen.queryByText(/Cadences in/)).toBeNull();
+    expect(screen.getByRole("region", { name: "Cadences in C dorian" })).toBeInTheDocument();
+    expect(cadenceList().map((item) => item.textContent)).toEqual([
+      expect.stringContaining("Dorian plagalIV–i: F → Cm"),
+      expect.stringContaining("Subtonic♭VII–i: B♭ → Cm"),
+    ]);
     await user.click(screen.getByRole("button", { name: /^Pop progression:/ }));
     expect(screen.getByText("Cadences in C major")).toBeInTheDocument();
+  });
+
+  it("shows the phrygian cadence for a phrygian progression", () => {
+    render(<Harness startId="phrygianVamp" />);
+    expect(cadenceList()[0]).toHaveTextContent("Phrygian♭II–i: D♭ → Cm");
   });
 
   it("opens the builder with the progression's chords when they all belong to the tonality", async () => {
@@ -306,9 +318,6 @@ describe("ProgressionView", () => {
     expect(screen.queryByRole("button", { name: /^Play / })).not.toBeInTheDocument();
   });
 
-  const cadenceList = () =>
-    within(screen.getByRole("region", { name: /^Cadences in/ })).getAllByRole("listitem");
-
   it("shows the four cadences in the key of the progression", () => {
     render(<Harness />);
     expect(screen.getByRole("region", { name: "Cadences in C major" })).toBeInTheDocument();
@@ -330,6 +339,9 @@ describe("ProgressionView", () => {
       expect.stringContaining("Plagaliv–i: Fm → Cm"),
       expect.stringContaining("Halfi–V: Cm → G"),
       expect.stringContaining("DeceptiveV–♭VI: G → A♭"),
+      // The modal endings of natural minor follow the classical ones.
+      expect.stringContaining("Aeolian♭VI–♭VII–i: A♭ → B♭ → Cm"),
+      expect.stringContaining("Minor vv–i: Gm → Cm"),
     ]);
   });
 
