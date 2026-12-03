@@ -225,7 +225,6 @@ export function Tonnetz({
             `tonnetz__triangle--${cell.mode}`,
             cell.selected ? "tonnetz__triangle--selected" : "",
             cell.by ? "tonnetz__triangle--neighbor" : "",
-            marked && inKeyArea(marked, cell.triad) ? "tonnetz__triangle--area" : "",
             steps.length > 0 ? "tonnetz__triangle--chain" : "",
             player.index !== undefined && steps.includes(player.index + 1)
               ? "tonnetz__triangle--playing"
@@ -241,16 +240,14 @@ export function Tonnetz({
                 y={cell.by ? cy - 2 : cy + 4}
                 textAnchor="middle"
               >
-                {triadName(cell.triad)}
+                {steps.length > 0 ? (
+                  <tspan className="tonnetz__step">{steps.join(",")} </tspan>
+                ) : null}
+                <tspan>{triadName(cell.triad)}</tspan>
               </text>
               {cell.by ? (
                 <text className="tonnetz__move" x={cx} y={cy + 13} textAnchor="middle">
                   {cell.by}
-                </text>
-              ) : null}
-              {steps.length > 0 ? (
-                <text className="tonnetz__step" x={cx} y={cy - 12} textAnchor="middle">
-                  {steps.join(",")}
                 </text>
               ) : null}
             </>
@@ -275,6 +272,19 @@ export function Tonnetz({
             </g>
           );
         })}
+        {/* Over the triangles, so that no neighbour covers an edge. */}
+        {marked
+          ? cells
+              .filter((cell) => inKeyArea(marked, cell.triad))
+              .map((cell) => (
+                <polygon
+                  key={`area-${cell.mode}-${cell.at.i}-${cell.at.j}`}
+                  className="tonnetz__area-edge"
+                  data-chord={triadName(cell.triad)}
+                  points={polygon(triangleAt(cell.at, cell.mode))}
+                />
+              ))
+          : null}
         {lines.map(([first, , last]) => (
           <line
             key={`${first.i}-${first.j}`}

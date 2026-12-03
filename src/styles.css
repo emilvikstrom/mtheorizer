@@ -3774,7 +3774,9 @@ body {
 }
 
 /* Tonnetz: the area of a key, and a chain of moves. */
-.tonnetz__triangle--area polygon {
+.tonnetz__area-edge {
+  fill: none;
+  pointer-events: none;
   stroke: var(--text);
   stroke-width: 2.5;
   stroke-dasharray: 6 3;

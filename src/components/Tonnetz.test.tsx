@@ -164,8 +164,8 @@ describe("Tonnetz", () => {
     const { container } = render(<WithChain />);
     const marked = () =>
       new Set(
-        [...container.querySelectorAll(".tonnetz__triangle--area .tonnetz__chord")].map(
-          (el) => el.textContent,
+        [...container.querySelectorAll<SVGElement>(".tonnetz__area-edge")].map(
+          (el) => el.dataset.chord,
         ),
       );
     expect(marked().size).toBe(0);
