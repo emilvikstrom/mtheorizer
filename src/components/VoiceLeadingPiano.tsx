@@ -23,6 +23,9 @@ import { type PairPhase, usePlayChain } from "./usePlayChain";
 /** Space between the two keyboards, where the lines run. */
 const GAP = 90;
 
+/** The widest a drawing gets, in screen pixels per unit. Without it two octaves fill the page. */
+const KEY_SCALE = 1.2;
+
 interface VoiceLeadingPianoProps {
   leading: VoiceLeading;
   /** The two chords, e.g. "C" and "Am", for the description. */
@@ -146,6 +149,8 @@ export function VoiceLeadingPiano({ leading, names, phase: outer }: VoiceLeading
         role="img"
         aria-label={description}
         viewBox={`${span.x - 1} -1 ${span.width + 2} ${bottomY + WHITE_HEIGHT + 2}`}
+        // Keys about as wide as on the ordinary piano, however few octaves the two chords span.
+        style={{ maxWidth: `${Math.round((span.width + 2) * KEY_SCALE)}px` }}
       >
         <title>{description}</title>
         <defs>
