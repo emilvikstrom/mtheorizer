@@ -204,9 +204,18 @@ export function voiceProgression(chords: readonly Chord[]): VoicedProgression {
     chosen[i] = k;
     k = from[i]?.[k] ?? 0;
   }
-  const voicings = candidates.map((options, i) => options[chosen[i] ?? 0] ?? []);
-  const transitions = voicings.slice(1).map((voicing, i) => link(voicings[i] ?? [], voicing));
-  return { voicings, transitions, total: transitions.reduce((sum, t) => sum + t.total, 0) };
+  return linkVoicings(candidates.map((options, i) => options[chosen[i] ?? 0] ?? []));
+}
+
+/** How chords that are already voiced move into each other, without choosing other voicings. */
+export function linkVoicings(voicings: readonly (readonly VoicedTone[])[]): VoicedProgression {
+  const sorted = voicings.map(byPitch);
+  const transitions = sorted.slice(1).map((voicing, i) => link(sorted[i] ?? [], voicing));
+  return {
+    voicings: sorted,
+    transitions,
+    total: transitions.reduce((sum, t) => sum + t.total, 0),
+  };
 }
 
 /** A tone's name for the reader, e.g. "E♭". */

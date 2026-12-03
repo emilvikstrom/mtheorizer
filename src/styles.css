@@ -3758,3 +3758,17 @@ body {
   font-size: 0.85rem;
   font-weight: 600;
 }
+
+/* A chromatic chord on the piano, bass lowest. */
+.chromatic__piano summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.chromatic__piano .piano {
+  max-width: 34rem;
+  margin-bottom: 8px;
+}
