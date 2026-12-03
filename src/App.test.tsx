@@ -591,6 +591,32 @@ describe("App", () => {
     expect(window.location.hash).toBe("#/progression/C/pop?in=dorian");
   });
 
+  it("keeps the half-diminished leading-tone chords in the link, with the filter", async () => {
+    const user = userEvent.setup();
+    window.location.hash = "#/progression/C/pop?tags=jazz";
+    render(<App />);
+    const kind = within(screen.getByRole("group", { name: "Leading-tone chord type" }));
+    await user.click(kind.getByRole("button", { name: "Half-diminished ø7" }));
+    expect(window.location.hash).toBe("#/progression/C/pop?tags=jazz&lt=half");
+    const chords = within(screen.getByRole("list", { name: "Secondary leading-tone chords" }));
+    expect(chords.getByText("viiø7/V")).toBeInTheDocument();
+    // Filtering keeps the choice.
+    await user.click(screen.getByRole("radio", { name: "Dorian" }));
+    expect(window.location.hash).toBe("#/progression/C/pop?tags=jazz&in=dorian&lt=half");
+    await user.click(kind.getByRole("button", { name: "Diminished °7" }));
+    expect(window.location.hash).toBe("#/progression/C/pop?tags=jazz&in=dorian");
+  });
+
+  it("opens a link with the half-diminished leading-tone chords chosen", () => {
+    window.location.hash = "#/progression/C/pop?lt=half";
+    render(<App />);
+    const kind = within(screen.getByRole("group", { name: "Leading-tone chord type" }));
+    expect(kind.getByRole("button", { name: "Half-diminished ø7" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   it("opens a shared progression link with its filter in place", () => {
     window.location.hash = "#/progression/C/pop?tags=jazz,banana&in=major";
     render(<App />);
@@ -742,12 +768,16 @@ describe("App", () => {
       expect(chordNotes()).toEqual(["A", "C", "E", "G"]);
     });
 
-    it("leaves the section out for scales with fewer than seven tones", async () => {
+    it("lists the chords on each note of a pentatonic scale, and opens one", async () => {
       const user = userEvent.setup();
       render(<App />);
       await user.click(screen.getByRole("tab", { name: "Scales" }));
       await user.click(screen.getByRole("radio", { name: "Major pentatonic" }));
-      expect(screen.queryByRole("heading", { name: "Chords that fit" })).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Chords that fit" })).toBeInTheDocument();
+      expect(screen.getByText("No chord fits on E")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "C6/9" }));
+      expect(window.location.hash).toMatch(/^#\/C\//);
+      expect(chordNotes()).toEqual(["C", "E", "G", "A", "D"]);
     });
   });
 

@@ -9,6 +9,7 @@ import {
   formatNote,
   scaleChordSymbol,
   scaleLabel,
+  scaleToneChords,
   scalesForChord,
 } from "../theory";
 
@@ -54,20 +55,22 @@ interface ChordsThatFitProps {
 }
 
 /**
- * The triad and the seventh chord on every degree of a seven-note scale, built from the scale's
- * own tones. Renders nothing for the pentatonic and blues scales.
+ * The chords of a scale, each opening in the chord view. A seven-note scale gives the triad and the
+ * seventh chord on every degree, by stacking thirds from its own tones. Any other scale (pentatonic,
+ * blues, whole-tone, diminished) lists the chords on each note whose tones all lie in the scale:
+ * sus, power and sixth chords as much as triads.
  */
 export function ChordsThatFit({ scale, onOpen }: ChordsThatFitProps) {
   const chords = chordsInScale(scale);
-  if (chords.length === 0) return null;
+  const scaleName = scale.name.replace(/ scale$/, "");
+  if (chords.length === 0) return <ChordsOnEachNote scale={scale} onOpen={onOpen} />;
   return (
     <section className="fit" aria-labelledby="chords-fit-title">
       <h3 id="chords-fit-title" className="fit__title">
         Chords that fit
       </h3>
       <p className="fit__text">
-        The chords you get by stacking thirds on each note of the{" "}
-        {scale.name.replace(/ scale$/, "")} scale.
+        The chords you get by stacking thirds on each note of the {scaleName} scale.
       </p>
       <table className="fit__table">
         <thead>
@@ -96,6 +99,59 @@ export function ChordsThatFit({ scale, onOpen }: ChordsThatFitProps) {
                   )}
                 </td>
               ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+/** The chords inside a scale that does not have seven notes, note by note. */
+function ChordsOnEachNote({ scale, onOpen }: ChordsThatFitProps) {
+  const rows = scaleToneChords(scale);
+  const scaleName = scale.name.replace(/ scale$/, "");
+  return (
+    <section className="fit" aria-labelledby="chords-fit-title">
+      <h3 id="chords-fit-title" className="fit__title">
+        Chords that fit
+      </h3>
+      <p className="fit__text">
+        The {scaleName} scale does not have seven notes, so these are not the usual stacked thirds.
+        They are the chords on each note that use only notes of the scale.
+      </p>
+      <table className="fit__table">
+        <thead>
+          <tr>
+            <th scope="col">Step</th>
+            <th scope="col">Note</th>
+            <th scope="col">Chords</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.degree}>
+              <th scope="row">{row.degree}</th>
+              <td>{formatNote(row.root)}</td>
+              <td>
+                {row.qualities.length === 0 ? (
+                  <span className="fit__none">No chord fits on {formatNote(row.root)}</span>
+                ) : (
+                  <ul className="fit__chords" aria-label={`Chords on ${formatNote(row.root)}`}>
+                    {row.qualities.map((id) => (
+                      <li key={id}>
+                        <button
+                          type="button"
+                          className="play__button fit__chord"
+                          onClick={() => onOpen(row.root, id)}
+                        >
+                          {scaleChordSymbol(row.root, id)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

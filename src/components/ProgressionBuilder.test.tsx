@@ -200,6 +200,43 @@ describe("ProgressionBuilder", () => {
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("I–♭VI–V7/V–V");
   });
 
+  it("adds secondary leading-tone chords, °7 or ø7 before a major chord", async () => {
+    const onChange = setup([triad(1)]);
+    const list = () => screen.getByRole("list", { name: "Secondary leading-tone chords" });
+    const symbols = () =>
+      within(list())
+        .getAllByRole("button")
+        .map((b) => b.querySelector(".triad__symbol")?.textContent);
+    expect(symbols()).toEqual(["C♯°7", "D♯°7", "E°7", "F♯°7", "G♯°7"]);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add F♯°7 (vii°7/V), leads up a half step to G" }),
+    );
+    expect(onChange).toHaveBeenLastCalledWith(c, [
+      triad(1),
+      { degree: 5, size: "seventh", from: "leading" },
+    ]);
+    await userEvent.click(screen.getByRole("radio", { name: "Half-diminished ø7" }));
+    // Only the chords before F and G change: Dm, Em and Am keep their °7.
+    expect(symbols()).toEqual(["C♯°7", "D♯°7", "Em7♭5", "F♯m7♭5", "G♯°7"]);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add F♯m7♭5 (viiø7/V), leads up a half step to G" }),
+    );
+    expect(onChange).toHaveBeenLastCalledWith(c, [
+      triad(1),
+      { degree: 5, size: "seventh", from: "leading", half: true },
+    ]);
+  });
+
+  it("names a leading-tone chord in the list and suggests where it goes", () => {
+    setup([triad(1), { degree: 2, size: "seventh", from: "leading" }]);
+    const items = within(
+      screen.getByRole("list", { name: "Chords of your progression" }),
+    ).getAllByRole("listitem");
+    expect(items[1]).toHaveTextContent("vii°7/ii");
+    expect(items[1]).toHaveTextContent("C♯ E G B♭ · leading-tone chord of Dm");
+    expect(screen.getByRole("button", { name: "Add Dm (ii) next" })).toBeInTheDocument();
+  });
+
   it("suggests the target after a secondary dominant", () => {
     setup([triad(1), { degree: 6, size: "seventh", from: "secondary" }]);
     expect(screen.getByRole("heading", { name: "What could come after E7?" })).toBeInTheDocument();

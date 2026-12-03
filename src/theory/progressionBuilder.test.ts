@@ -9,7 +9,9 @@ import {
   fitBuilderChords,
   fitsBuilder,
   isReadableTonic,
+  leadingToneChord,
   secondaryDominants,
+  secondaryLeadingToneChords,
   secondaryTargets,
   MAX_BUILDER_CHORDS,
   addBuilderChord,
@@ -47,6 +49,12 @@ const secondary = (degree: number): BuilderChord => ({
   degree,
   size: "seventh",
   from: "secondary",
+});
+const leading = (degree: number, half = false): BuilderChord => ({
+  degree,
+  size: "seventh",
+  from: "leading",
+  ...(half ? { half: true as const } : {}),
 });
 
 /** Every key of the circle in both modes (all spellings), as the builder offers them. */
@@ -238,6 +246,13 @@ describe("text form", () => {
       "v5/2s",
       "v5",
       "v/2",
+      "l7/1",
+      "l7/8",
+      "h7/1",
+      "l5/2",
+      "l7/2s",
+      "L7/2",
+      "x7/2",
     ]) {
       expect(parseBuilderChords(text), text).toBeUndefined();
     }
@@ -251,6 +266,85 @@ describe("text form", () => {
     expect(parseBuilderChords(Array(MAX_BUILDER_CHORDS).fill("1").join(","))).toHaveLength(
       MAX_BUILDER_CHORDS,
     );
+  });
+});
+
+describe("secondary leading-tone chords", () => {
+  it("gives vii°7 before each chord of C major, and viiø7 before the major ones", () => {
+    const c = tonality(note("C"), "major");
+    const full = builderChords(
+      c,
+      [2, 3, 4, 5, 6].map((d) => leading(d)),
+    );
+    expect(full.map((x) => x.chord.symbol)).toEqual(["C♯°7", "D♯°7", "E°7", "F♯°7", "G♯°7"]);
+    expect(full.map((x) => x.step.roman)).toEqual([
+      "vii°7/ii",
+      "vii°7/iii",
+      "vii°7/IV",
+      "vii°7/V",
+      "vii°7/vi",
+    ]);
+    const half = builderChord(c, leading(5, true));
+    expect(half.chord.symbol).toBe("F♯m7♭5");
+    expect(half.step).toEqual({
+      degree: 4,
+      alter: 1,
+      quality: "halfDiminished7",
+      roman: "viiø7/V",
+    });
+    expect(builderSourceText(c, leading(5))).toBe("leading-tone chord of G");
+  });
+
+  it("has ø7 only before a major chord", () => {
+    const c = tonality(note("C"), "major");
+    expect(fitsBuilder(c, leading(5, true))).toBe(true);
+    expect(fitsBuilder(c, leading(2, true))).toBe(false);
+    expect(fitsBuilder(c, leading(1))).toBe(false);
+    expect(fitsBuilder(c, { degree: 2, size: "triad", half: true })).toBe(false);
+    expect(leadingToneChord(c, 5, true)).toEqual(leading(5, true));
+    expect(leadingToneChord(c, 6, true)).toEqual(leading(6));
+  });
+
+  it("writes them as l7/ and h7/ with their target", () => {
+    const list = [triad(1), leading(5), leading(4, true), triad(5)];
+    expect(formatBuilderChords(list)).toBe("1,l7/5,h7/4,5");
+    expect(parseBuilderChords("1,l7/5,h7/4,5")).toEqual(list);
+  });
+
+  it.each(KEYS)("matches the key's secondary leading-tone chords in $tonic.letter $mode", (t) => {
+    const k = key(t.tonic, t.mode);
+    for (const variant of ["diminished", "halfDiminished"] as const) {
+      for (const lt of secondaryLeadingToneChords(k, variant)) {
+        const item = leadingToneChord(t, lt.target, variant === "halfDiminished");
+        expect(fitsBuilder(t, item)).toBe(true);
+        const built = builderChord(t, item);
+        expect(built.chord.symbol).toBe(lt.symbol);
+        expect(built.chord.tones.map((x) => formatNote(x.note))).toEqual(lt.notes.map(formatNote));
+        // The key panel writes minor-key romans against minor (vii°7/III), the builder against
+        // major (vii°7/♭III), so only the chord in front is compared.
+        expect(built.step.roman.split("/")[0]).toBe(lt.roman.split("/")[0]);
+        expect(built.step.quality).toBe(lt.quality);
+      }
+    }
+  });
+
+  it.each(TONALITIES)("leading-tone chords sit a half step below in $tonic.letter $scale", (t) => {
+    for (const target of secondaryTargets(t)) {
+      const built = builderChord(t, leading(target)).chord;
+      const goal = builderChord(t, triad(target)).chord.root;
+      expect((pitchClass(goal) - pitchClass(built.root) + 12) % 12).toBe(1);
+      // A letter below the target, so the leading tone rises to it.
+      const letters = "CDEFGAB";
+      expect((letters.indexOf(goal.letter) - letters.indexOf(built.root.letter) + 7) % 7).toBe(1);
+    }
+  });
+
+  it("suggests the chord it leads to, and then the tonic", () => {
+    const c = tonality(note("C"), "major");
+    expect(builderIdeas(c, leading(6))).toEqual([
+      { degree: 6, reason: "resolve" },
+      { degree: 1, reason: "home" },
+    ]);
   });
 });
 

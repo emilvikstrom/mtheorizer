@@ -19,11 +19,13 @@ import {
   modalCadenceChords,
   modalCadences,
   chordOnKeyboard,
+  describeVoiceLeading,
   findProgressions,
   formatKey,
   formatNote,
   formatTonality,
   type Key,
+  type LeadingToneVariant,
   progressionChords,
   progressionTonalityOn,
   retune,
@@ -31,6 +33,7 @@ import {
   tonalityKey,
   tonalityLabel,
   tonalityScale,
+  tonalitySignature,
   voiceProgression,
 } from "../theory";
 import { ChromaticChords } from "./ChromaticChords";
@@ -38,7 +41,8 @@ import { LeadingToneChords } from "./LeadingToneChords";
 import { SoundSettings } from "./SoundSettings";
 import { TonalityPicker, TonicPicker } from "./TonalityPicker";
 import { SmoothVoicing } from "./SmoothVoicing";
-import { ProgressionNotation } from "./Staff";
+import { VoiceLeadingPiano } from "./VoiceLeadingPiano";
+import { ProgressionNotation, ProgressionStaff } from "./Staff";
 
 interface ProgressionViewProps {
   tonic: Note;
@@ -54,6 +58,9 @@ interface ProgressionViewProps {
    */
   filter?: ProgressionFilter;
   onFilter?: (filter: ProgressionFilter) => void;
+  /** °7 or ø7 for the secondary leading-tone chords, when the link holds it. */
+  leading?: LeadingToneVariant;
+  onLeading?: (variant: LeadingToneVariant) => void;
 }
 
 /** Keywords (all must match) and a tonality to narrow the ready-made progressions down. */
@@ -115,6 +122,7 @@ function Cadences({ t }: { t: Tonality }) {
               {chords.map(({ chord }) => chord.symbol).join(" → ")}
             </p>
             <p className="cadence__description">{description}</p>
+            <CadenceVoiceLeading t={t} name={cadenceName} chords={chords} />
             {audioSupported() && (
               <button
                 type="button"
@@ -129,6 +137,51 @@ function Cadences({ t }: { t: Tonality }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/**
+ * How the voices move through a cadence, smoothly voiced: the chords on the staff in the key's
+ * signature, then each pair of chords on two keyboards with a line for every voice and a button
+ * to hear the pair.
+ */
+function CadenceVoiceLeading({
+  t,
+  name,
+  chords,
+}: {
+  t: Tonality;
+  name: string;
+  chords: readonly ProgressionChord[];
+}) {
+  const names = chords.map(({ chord }) => chord.symbol);
+  const voiced = voiceProgression(chords.map(({ chord }) => chord));
+  const bars = chords.map(({ chord }, i) => ({
+    symbol: chord.symbol,
+    tones:
+      voiced.voicings[i]?.map((tone) => ({
+        note: tone.note,
+        midi: tone.midi,
+        isRoot: tone.role === "root",
+      })) ?? [],
+  }));
+  return (
+    <details className="cadence__voices">
+      <summary>Voice leading: {names.join(" → ")}</summary>
+      <ProgressionStaff
+        bars={bars}
+        signature={tonalitySignature(t)}
+        name={`${name} cadence in ${formatTonality(t)}, smoothly voiced`}
+      />
+      {voiced.transitions.map((transition, i) => (
+        <div key={i} className="cadence__voice-step">
+          <p className="cadence__voice-text">
+            {names[i]} → {names[i + 1]}: {describeVoiceLeading(transition)}
+          </p>
+          <VoiceLeadingPiano leading={transition} names={[names[i] ?? "", names[i + 1] ?? ""]} />
+        </div>
+      ))}
+    </details>
   );
 }
 
@@ -225,6 +278,8 @@ export function ProgressionView({
   onOpenChord,
   filter: filterProp,
   onFilter,
+  leading,
+  onLeading,
 }: ProgressionViewProps) {
   const [ownFilter, setOwnFilter] = useState<ProgressionFilter>(NO_FILTER);
   const filter = filterProp ?? ownFilter;
@@ -360,7 +415,11 @@ export function ProgressionView({
             Chords from outside the key that lead into one of its chords by a half step. Use them to
             colour a progression. Click one to open it.
           </p>
-          <LeadingToneChords value={k} onOpenChord={onOpenChord} />
+          <LeadingToneChords
+            value={k}
+            onOpenChord={onOpenChord}
+            {...(onLeading ? { variant: leading, onVariant: onLeading } : {})}
+          />
           <ChromaticChords value={k} onOpenChord={onOpenChord} />
         </section>
       )}

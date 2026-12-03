@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   CHORD_SCALES,
+  SCALE_TONE_QUALITIES,
   chordsInScale,
   scaleChordSymbol,
   scaleFitsChord,
+  scaleToneChords,
   scalesForChord,
 } from "./chordScales";
 import { chordFromSpec } from "./chordNaming";
@@ -171,5 +173,64 @@ describe("the chords in a scale", () => {
   it("is empty for scales that do not have seven tones", () => {
     expect(chordsInScale(scaleOnPitchClass(0, "majorPentatonic"))).toEqual([]);
     expect(chordsInScale(scaleOnPitchClass(9, "minorBlues"))).toEqual([]);
+  });
+});
+
+describe("chords on the notes of a pentatonic or blues scale", () => {
+  const symbols = (scaleId: ScaleId, pc: number) =>
+    scaleToneChords(scaleOnPitchClass(pc, scaleId)).map((c) =>
+      c.qualities.map((q) => buildChord(c.root, q).symbol),
+    );
+
+  it("finds the chords of C major pentatonic, none on E", () => {
+    expect(symbols("majorPentatonic", 0)).toEqual([
+      ["C", "Csus2", "C5", "C6", "Cadd9", "C6/9"],
+      ["Dsus2", "Dsus4", "D5", "D7sus4"],
+      [],
+      ["Gsus2", "Gsus4", "G5"],
+      ["Am", "Asus4", "A5", "Am7", "A7sus4"],
+    ]);
+  });
+
+  it("finds the minor and half-diminished chords on the tonic of A minor blues", () => {
+    expect(symbols("minorBlues", 9)[0]).toEqual([
+      "Am",
+      "A°",
+      "Asus4",
+      "A5",
+      "Am7",
+      "Am7♭5",
+      "A7sus4",
+    ]);
+  });
+
+  const OTHER_SIZES = (Object.keys(SCALES) as ScaleId[]).filter(
+    (id) => SCALES[id].degrees.length !== 7,
+  );
+
+  it.each(OTHER_SIZES)("lists exactly the chords inside %s, the same on every tonic", (scaleId) => {
+    const onC = scaleToneChords(scaleOnPitchClass(0, scaleId)).map((c) => c.qualities);
+    for (const pc of PITCH_CLASSES) {
+      const scale = scaleOnPitchClass(pc, scaleId);
+      const inScale = new Set(scale.tones.map((t) => pitchClass(t.note)));
+      const found = scaleToneChords(scale);
+      expect(found.map((c) => c.qualities)).toEqual(onC);
+      found.forEach((c, i) => {
+        expect(c.degree).toBe(i + 1);
+        expect(c.root).toEqual(scale.tones[i]?.note);
+        for (const q of SCALE_TONE_QUALITIES) {
+          const inside = buildChord(c.root, q).tones.every((t) => inScale.has(pitchClass(t.note)));
+          expect(c.qualities.includes(q), `${formatNote(c.root)} ${q}`).toBe(inside);
+        }
+      });
+    }
+  });
+
+  it("finds a chord on the tonic of every pentatonic and blues scale", () => {
+    for (const scaleId of OTHER_SIZES) {
+      expect(scaleToneChords(scaleOnPitchClass(0, scaleId))[0]?.qualities.length).toBeGreaterThan(
+        0,
+      );
+    }
   });
 });

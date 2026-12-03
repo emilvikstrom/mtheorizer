@@ -126,3 +126,55 @@ export function chordsInScale(scale: SpelledScale): ScaleChord[] {
 export function scaleChordSymbol(root: Note, id: ChordQualityId): string {
   return buildChord(root, id).symbol;
 }
+
+/** The chords, smallest first, that `scaleToneChords` looks for on each note of a scale. */
+export const SCALE_TONE_QUALITIES: readonly ChordQualityId[] = [
+  "major",
+  "minor",
+  "diminished",
+  "augmented",
+  "sus2",
+  "sus4",
+  "power",
+  "major6",
+  "minor6",
+  "major7",
+  "dominant7",
+  "minor7",
+  "minorMajor7",
+  "halfDiminished7",
+  "diminished7",
+  "augmented7",
+  "dominant7Flat5",
+  "dominant7Sus4",
+  "add9",
+  "minorAdd9",
+  "sixNine",
+  "minorSixNine",
+];
+
+/** The chords on one note of a scale whose tones all lie in the scale. */
+export interface ScaleToneChords {
+  /** Scale degree of the root, 1 = tonic. */
+  readonly degree: number;
+  readonly root: Note;
+  /** In the order of `SCALE_TONE_QUALITIES`; empty when no chord fits on this note. */
+  readonly qualities: readonly ChordQualityId[];
+}
+
+/**
+ * For a scale that does not have seven notes (the pentatonic and blues scales, the
+ * whole-tone, diminished and bebop scales), the chords on each of its notes whose tones are all in
+ * the scale. C major pentatonic (C D E G A) gives C, Csus2, C5, C6, Cadd9 and C6/9 on C, but no
+ * triad on E, since neither G♯ nor B is in it. Seven-note scales use `chordsInScale` instead.
+ */
+export function scaleToneChords(scale: SpelledScale): ScaleToneChords[] {
+  const pcs = new Set(scale.tones.map((t) => pitchClass(t.note)));
+  return scale.tones.map((tone, i) => ({
+    degree: i + 1,
+    root: tone.note,
+    qualities: SCALE_TONE_QUALITIES.filter((id) =>
+      buildChord(tone.note, id).tones.every((t) => pcs.has(pitchClass(t.note))),
+    ),
+  }));
+}

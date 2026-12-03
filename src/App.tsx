@@ -220,6 +220,7 @@ export function App() {
                 page: "progression",
                 tonic: route.tonic,
                 id: route.id,
+                ...(route.leading ? { leading: route.leading } : {}),
               };
               navigate(
                 {
@@ -230,6 +231,20 @@ export function App() {
                 { replace: true },
               );
             }}
+            leading={route.leading ?? "diminished"}
+            onLeading={(variant) =>
+              navigate(
+                {
+                  page: "progression",
+                  tonic: route.tonic,
+                  id: route.id,
+                  ...(route.tags ? { tags: route.tags } : {}),
+                  ...(route.only ? { only: route.only } : {}),
+                  ...(variant === "halfDiminished" ? { leading: variant } : {}),
+                },
+                { replace: true },
+              )
+            }
             onBuild={(tonality, steps) => navigate({ page: "build", tonality, steps })}
             onOpenChord={(root, quality) =>
               navigate({

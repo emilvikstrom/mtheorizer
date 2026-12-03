@@ -18,8 +18,10 @@ import {
   characteristic,
   chordOnKeyboard,
   fitBuilderChords,
+  formatBuilderChords,
   formatNote,
   formatTonality,
+  leadingToneChord,
   moveBuilderChord,
   parallelTonality,
   removeBuilderChord,
@@ -48,6 +50,11 @@ interface ProgressionBuilderProps {
   onBack: () => void;
 }
 
+const LEADING_KINDS: readonly { value: "full" | "half"; label: string }[] = [
+  { value: "full", label: "Diminished °7" },
+  { value: "half", label: "Half-diminished ø7" },
+];
+
 const SIZES: readonly { value: BuilderSize; label: string }[] = [
   { value: "triad", label: "Triads" },
   { value: "seventh", label: "Sevenths" },
@@ -57,8 +64,9 @@ const SIZES: readonly { value: BuilderSize; label: string }[] = [
  * Builds a progression from a tonality's own chords: pick a major or minor key or a mode, add its
  * chords, then move or remove them. The chords that carry the mode's colour are marked, and a row
  * of suggestions offers chords that follow well after the last one. Chords borrowed from the
- * parallel key and secondary dominants can be added too, and "Smooth voicing" plays the chords in
- * the inversions that move the least.
+ * parallel key, secondary dominants and secondary leading-tone chords (°7 or, before a major
+ * chord, ø7) can be added too, and "Smooth voicing" plays the chords in the inversions that move
+ * the least.
  */
 export function ProgressionBuilder({
   value,
@@ -68,6 +76,7 @@ export function ProgressionBuilder({
   onBack,
 }: ProgressionBuilderProps) {
   const [size, setSize] = useState<BuilderSize>("triad");
+  const [leadingKind, setLeadingKind] = useState<"full" | "half">("full");
   const [loop, setLoop] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [smooth, setSmooth] = useState(false);
@@ -90,6 +99,10 @@ export function ProgressionBuilder({
     degree,
     ...builderChord(value, { degree, size: "seventh", from: "secondary" }),
   }));
+  const leadingTones = secondaryTargets(value).map((degree) => {
+    const item = leadingToneChord(value, degree, leadingKind === "half");
+    return { item, ...builderChord(value, item) };
+  });
   const voiced = smooth ? voiceProgression(chords.map(({ chord }) => chord)) : undefined;
 
   const halt = () => {
@@ -261,6 +274,45 @@ export function ProgressionBuilder({
               </ul>
             </>
           )}
+          {leadingTones.length > 0 && (
+            <>
+              <h3 className="builder__group">Secondary leading-tone chords</h3>
+              <OptionPicker
+                legend="Leading-tone chord type"
+                name="builder-leading"
+                options={LEADING_KINDS}
+                value={leadingKind}
+                onChange={setLeadingKind}
+              />
+              <ul className="builder__choices" aria-label="Secondary leading-tone chords">
+                {leadingTones.map(({ item, step, chord }) => {
+                  const target = tonalityTriads(value)[item.degree - 1]?.symbol ?? "";
+                  return (
+                    <li key={item.degree}>
+                      <button
+                        type="button"
+                        className="triad triad--leading"
+                        disabled={full}
+                        aria-label={`Add ${chord.symbol} (${step.roman}), leads up a half step to ${target}`}
+                        onClick={() => change(addBuilderChord(steps, item))}
+                      >
+                        <span className="triad__roman">{step.roman}</span>
+                        <span className="triad__symbol">{chord.symbol}</span>
+                        <span className="triad__function" aria-hidden="true">
+                          → {target}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {leadingKind === "half" && (
+                <p className="builder__hint">
+                  Half-diminished before the major chords; the minor ones keep °7.
+                </p>
+              )}
+            </>
+          )}
           {colour.chordDegrees.length > 0 && (
             <p className="builder__hint">
               Chords marked “colour” hold {colour.labels.join(" or ")}, the note that sets{" "}
@@ -311,10 +363,7 @@ export function ProgressionBuilder({
               const label = `${chord.symbol}, chord ${i + 1} of ${steps.length}`;
               const source = builderSourceText(value, item);
               return (
-                <li
-                  key={`${i}-${item.from ?? ""}${item.degree}-${item.size}`}
-                  className="builder__item"
-                >
+                <li key={`${i}-${formatBuilderChords([item])}`} className="builder__item">
                   <span className="builder__number" aria-hidden="true">
                     {i + 1}
                   </span>

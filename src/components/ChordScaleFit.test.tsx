@@ -59,10 +59,24 @@ describe("ChordsThatFit", () => {
     expect(onOpen.mock.calls[0]?.[1]).toBe("minor7");
   });
 
-  it("renders nothing for the pentatonic and blues scales", () => {
-    const { container } = render(
-      <ChordsThatFit scale={scaleOnPitchClass(0, "majorPentatonic")} onOpen={() => {}} />,
-    );
-    expect(container).toBeEmptyDOMElement();
+  it("lists the chords on each note of a pentatonic scale, and says when none fits", async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    render(<ChordsThatFit scale={scaleOnPitchClass(0, "majorPentatonic")} onOpen={onOpen} />);
+    const onC = screen.getByRole("list", { name: "Chords on C" });
+    expect(
+      within(onC)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["C", "Csus2", "C5", "C6", "Cadd9", "C6/9"]);
+    expect(screen.getByText("No chord fits on E")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "A7sus4" }));
+    expect(onOpen).toHaveBeenCalledWith(note("A"), "dominant7Sus4");
+  });
+
+  it("lists the chords of a blues scale on its blue note too", () => {
+    render(<ChordsThatFit scale={scaleOnPitchClass(9, "minorBlues")} onOpen={() => {}} />);
+    expect(screen.getAllByRole("row")).toHaveLength(7);
+    expect(screen.getByRole("list", { name: "Chords on A" })).toBeInTheDocument();
   });
 });

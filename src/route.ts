@@ -76,6 +76,7 @@ export type { GuitarOptions } from "./neck";
  *   #/circle/A/minor?camelot=1     the same with the Camelot wheel (8A) shown
  *   #/progression/Ab/pop           the I–V–vi–IV progression in A♭ major
  *   #/progression/C/pop?tags=jazz,sad&in=dorian  the same, with the finder's keywords and tonality
+ *   #/progression/C/pop?lt=half    with the half-diminished (ø7) secondary leading-tone chords
  *   #/build/C/major?c=1,5,6s,4     a progression built from the key's chords (`s` = seventh chord)
  *   #/build/D/dorian?c=1,4         the same from any tonality (`minor` is natural minor)
  *   #/build/C/major?c=1,b6,v5/2    with a chord borrowed from the parallel key (`b`) and a
@@ -156,6 +157,8 @@ export interface ProgressionRoute {
   readonly id: ProgressionId;
   readonly tags?: readonly ProgressionTag[];
   readonly only?: TonalityId;
+  /** The secondary leading-tone chords are shown half-diminished (ø7) before major chords. */
+  readonly leading?: "halfDiminished";
 }
 
 /**
@@ -422,6 +425,7 @@ export function formatRoute(route: Route): string {
       const tags = sortProgressionTags(route.tags ?? []);
       if (tags.length > 0) filter.push(`tags=${tags.join(",")}`);
       if (route.only) filter.push(`in=${route.only}`);
+      if (route.leading) filter.push("lt=half");
       return `#/progression/${formatRouteNote(route.tonic)}/${route.id}${filter.length > 0 ? `?${filter.join("&")}` : ""}`;
     }
     case "build": {
@@ -717,6 +721,7 @@ function parseLink(
           id,
           ...(tags.length > 0 ? { tags } : {}),
           ...(only !== null && isTonalityId(only) ? { only } : {}),
+          ...(query.get("lt") === "half" ? { leading: "halfDiminished" as const } : {}),
         };
       }
     }

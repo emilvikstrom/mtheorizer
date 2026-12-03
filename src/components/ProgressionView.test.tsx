@@ -345,6 +345,37 @@ describe("ProgressionView", () => {
     ]);
   });
 
+  it("shows how the voices move in each cadence, on two keyboards", () => {
+    render(<Harness />);
+    const authentic = cadenceList()[0];
+    if (!authentic) throw new Error("no cadence");
+    expect(within(authentic).getByText("Voice leading: G → C")).toBeInTheDocument();
+    expect(within(authentic).getByText(/^G → C: /)).toBeInTheDocument();
+    expect(
+      within(authentic).getByRole("img", { name: /^Voice leading from G to C: / }),
+    ).toBeInTheDocument();
+    expect(
+      within(authentic).getByRole("img", {
+        name: /^Staff notation of Authentic cadence in C major, smoothly voiced: /,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("writes a minor cadence on the staff in the key's own signature", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: /^Aeolian loop:/ }));
+    const aeolian = cadenceList()[4];
+    if (!aeolian) throw new Error("no cadence");
+    // C minor: three flats, so A♭ and B♭ need no accidental beside the note.
+    const staff = within(aeolian).getByRole("img", { name: /^Staff notation of Aeolian cadence/ });
+    const signs = staff.querySelectorAll(".staff__signature").length;
+    expect(signs).toBeGreaterThanOrEqual(3);
+    expect(signs % 3).toBe(0);
+    expect(staff.querySelectorAll(".staff__accidental")).toHaveLength(0);
+    expect(within(aeolian).getAllByRole("img", { name: /^Voice leading from / })).toHaveLength(2);
+  });
+
   it("follows the tonic", async () => {
     const user = userEvent.setup();
     render(<Harness />);
