@@ -38,9 +38,17 @@ describe("SameKeys", () => {
   it("names the keys of C°7 after all four roots", async () => {
     const onOpen = vi.fn();
     render(<SameKeys matches={identifyChords([0, 3, 6, 9], { bass: 0 })} onOpen={onOpen} />);
-    expect(screen.getByText(/^C°7 = D♯°7 = F♯°7 = A°7: these 4 keys/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^C°7 = D♯°7 = F♯°7 = A°7: the same 4 keys have 4 names/),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "A°7 (A–C–E♭–G♭)" }));
     expect(onOpen.mock.calls[0]?.[0].chord.symbol).toBe("A°7");
+  });
+
+  it("gives C7♭5 two names, not one for each key", () => {
+    render(<SameKeys matches={identifyChords([0, 4, 6, 10], { bass: 0 })} onOpen={() => {}} />);
+    expect(screen.getByText(/C7♭5 = .*: the same 4 keys have 2 names/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(2);
   });
 
   it("says nothing about a major triad", () => {

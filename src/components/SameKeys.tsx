@@ -7,8 +7,8 @@ interface SameKeysProps {
 }
 
 /**
- * For keys that divide the octave into equal parts (a diminished seventh, an augmented triad):
- * every root the chord can be named after. The keys alone cannot say which one is meant. Renders
+ * For keys in a pattern that repeats inside the octave (a diminished seventh, an augmented triad, a
+ * 7♭5): every root the chord can be named after. The keys alone cannot say which one is meant. Renders
  * nothing for other chords.
  */
 export function SameKeys({ matches, onOpen }: SameKeysProps) {
@@ -18,9 +18,9 @@ export function SameKeys({ matches, onOpen }: SameKeysProps) {
   return (
     <section className="same" aria-label="Names for the same keys">
       <p className="same__text">
-        {same.map((m) => m.chord.symbol).join(" = ")}: these {first.chord.tones.length} keys are
-        spread evenly over the octave, so any of them can be the root. Only the music around the
-        chord tells which name is right.
+        {same.map((m) => m.chord.symbol).join(" = ")}: the same {first.chord.tones.length} keys have{" "}
+        {same.length} names, because their pattern repeats inside the octave. Only the music around
+        the chord tells which name is right.
       </p>
       <ul className="same__list">
         {same.map((m) => (
