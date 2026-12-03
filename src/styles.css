@@ -3608,3 +3608,52 @@ body {
   display: grid;
   gap: 0.25rem;
 }
+
+/* A chord's tones marked among a scale's: a square badge, so colour is not the only sign. */
+
+.key[data-mark] .key__mark rect,
+.fret-dot rect.fret-dot__mark-badge {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.5px;
+  stroke-dasharray: none;
+}
+
+.key__mark {
+  pointer-events: none;
+}
+
+.key__mark text,
+.fret-dot text.fret-dot__mark-label {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fret-dot text.fret-dot__mark-label {
+  font-size: 10px;
+}
+
+.fret-dot rect.fret-dot__mark-frame {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2px;
+}
+
+.legend--over::before {
+  border: 2px solid var(--text);
+  border-radius: 2px;
+  background: var(--surface);
+}
+
+.scale-mark {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scale-mark__text {
+  flex: 1 1 16rem;
+  margin: 0;
+}

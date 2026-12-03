@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useSyncExternalStore } from "react";
 import { type KeyboardTone, formatNote, midiOf } from "../theory";
 import { type ToneDisplay, toneLabel } from "../toneLabels";
+import { type ToneMarks, marksText } from "../toneMarks";
 import { ToneLegend } from "./ToneLegend";
 
 /** The keyboard always shows at least C4–B5; it grows by whole octaves for wider chords. */
@@ -82,6 +83,7 @@ function PianoKey({
   display,
   shared,
   sounding,
+  mark,
   onToggle,
 }: {
   shape: KeyShape;
@@ -91,6 +93,8 @@ function PianoKey({
   shared: boolean;
   /** The key's tone is sounding now: a dashed outline and a bar under the key, besides the colour. */
   sounding: boolean;
+  /** What the key's tone is in the chord marked over the scale: a square badge, besides the colour. */
+  mark?: string;
   onToggle?: (midi: number) => void;
 }) {
   const width = shape.black ? BLACK_WIDTH : WHITE_WIDTH;
@@ -117,6 +121,7 @@ function PianoKey({
       data-bass={tone?.isBass ? "true" : undefined}
       data-shared={shared ? "true" : undefined}
       data-sounding={sounding ? "true" : undefined}
+      data-mark={mark}
       {...(onToggle
         ? {
             role: "button",
@@ -143,6 +148,16 @@ function PianoKey({
           height={5}
           rx={2}
         />
+      )}
+      {mark !== undefined && (
+        <g className="key__mark" aria-hidden="true">
+          <rect x={centre - 11} y={shape.black ? 34 : 108} width={22} height={20} rx={2} />
+          {display !== "none" && (
+            <text x={centre} y={shape.black ? 49 : 123} textAnchor="middle">
+              {mark}
+            </text>
+          )}
+        </g>
       )}
       {label !== undefined ? (
         <text
@@ -185,6 +200,8 @@ interface PianoProps {
   shared?: ReadonlySet<number>;
   /** MIDI numbers that sound right now (see `useSounding`): the highlighted keys among them are marked. */
   sounding?: ReadonlySet<number>;
+  /** A chord whose tones get a badge among the highlighted keys. */
+  marks?: ToneMarks;
 }
 
 /** A keyboard from C4 to at least B5, wide enough for all of `tones`, with `tones` highlighted. */
@@ -196,6 +213,7 @@ export function Piano({
   display = "names",
   shared,
   sounding,
+  marks,
 }: PianoProps) {
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
   const midis = tones.map((tone) => tone.midi);
@@ -210,11 +228,13 @@ export function Piano({
       ? visibleSpan(keys, tones)
       : { x: 0, width: whiteKeys.length * WHITE_WIDTH };
   const toneAt = new Map(tones.map((tone) => [tone.midi, tone]));
+  const markOf = (midi: number) => (toneAt.has(midi) ? marks?.labels.get(midi % 12) : undefined);
   // With the names hidden, the description does not give them away either.
-  const description =
+  const shows =
     display === "none"
       ? `Piano keyboard showing ${name}, tone labels hidden`
       : `Piano keyboard showing ${name}: ${tones.map((tone) => formatNote(tone.note)).join(", ")}`;
+  const description = `${shows}${marksText(marks, display === "none")}`;
 
   return (
     <figure className="piano">
@@ -233,6 +253,7 @@ export function Piano({
             display={display}
             shared={isShared(toneAt.get(shape.midi), shared)}
             sounding={isSounding(toneAt.get(shape.midi), sounding)}
+            mark={markOf(shape.midi)}
             onToggle={onToggleKey}
           />
         ))}
@@ -244,6 +265,7 @@ export function Piano({
             display={display}
             shared={isShared(toneAt.get(shape.midi), shared)}
             sounding={isSounding(toneAt.get(shape.midi), sounding)}
+            mark={markOf(shape.midi)}
             onToggle={onToggleKey}
           />
         ))}
@@ -252,6 +274,7 @@ export function Piano({
         {...legend}
         bass={tones.some((tone) => tone.isBass)}
         shared={tones.some((tone) => isShared(tone, shared))}
+        over={marks && marks.labels.size > 0 ? marks.chord : undefined}
       />
     </figure>
   );

@@ -70,6 +70,7 @@ export type { GuitarOptions } from "./neck";
  *   #/C/minor?with=7,9&on=piano    chord built from a base chord and qualities (Cm9)
  *   #/Cs/minor?with=7&on=guitar    C♯ minor seventh on the guitar
  *   #/A/scale/naturalMinor?on=piano  scale
+ *   #/C/scale/lydian?on=piano&over=C-major&overw=7  the scale with the tones of C7 marked
  *   #/C/major?on=piano&vs=A-minor  C major compared with A minor (`vs=Root-base`, qualities in `vsw`)
  *   #/C/major?on=piano&show=intervals  chord with intervals (R 3 5) on the keys; also names, steps, none
  *   #/circle/Bb/major              circle of fifths with B♭ major selected
@@ -135,6 +136,8 @@ export interface ScaleRoute extends GuitarOptions, DisplayOptions {
   readonly root: Note;
   readonly scaleId: ScaleId;
   readonly instrument: Instrument;
+  /** A chord whose tones are marked among the scale's. Left out when none is. */
+  readonly over?: ChordVs;
 }
 
 export type LookupRoute = ChordRoute | ScaleRoute;
@@ -393,11 +396,11 @@ function formatChordSpec(spec: ChordSpec): { path: string; params: string } {
  * The link as it was written before the chord builder, which named the whole
  * chord (`dominant7`). Only chords that have such a name can be written this way.
  */
-/** `&vs=Eb-minor&vsw=7`: the compared chord, or nothing. */
-function formatVs(vs: ChordVs | undefined): string {
+/** `&vs=Eb-minor&vsw=7`: another chord (`vs` compared with, `over` marked in a scale), or nothing. */
+function formatVs(vs: ChordVs | undefined, param: "vs" | "over" = "vs"): string {
   if (!vs) return "";
   const { base, qualities } = normalizeSpec(vs.spec);
-  return `&vs=${formatRouteNote(vs.root)}-${base}${qualities.length > 0 ? `&vsw=${qualities.join(",")}` : ""}`;
+  return `&${param}=${formatRouteNote(vs.root)}-${base}${qualities.length > 0 ? `&${param}w=${qualities.join(",")}` : ""}`;
 }
 
 export function formatLegacyChordRoute(route: ChordRoute): string | undefined {
@@ -417,7 +420,7 @@ export function formatRoute(route: Route): string {
       return `#/${formatRouteNote(route.root)}/${path}?${params}on=${route.instrument}${inversion}${formatVs(route.vs)}${formatGuitarOptions(route)}`;
     }
     case "scale":
-      return `#/${formatRouteNote(route.root)}/scale/${route.scaleId}?on=${route.instrument}${formatGuitarOptions(route)}`;
+      return `#/${formatRouteNote(route.root)}/scale/${route.scaleId}?on=${route.instrument}${formatVs(route.over, "over")}${formatGuitarOptions(route)}`;
     case "circle":
       return `#/circle/${formatRouteNote(route.key.tonic)}/${route.key.mode}${route.camelot ? "?camelot=1" : ""}`;
     case "progression": {
@@ -749,9 +752,17 @@ function parseLink(
 
   if (parts[1] === "scale") {
     const scaleId = parts[2];
-    return scaleId !== undefined && has(SCALES, scaleId)
-      ? { page: "scale", root, scaleId: scaleId as ScaleId, instrument, ...options, ...display }
-      : fallback;
+    if (scaleId === undefined || !has(SCALES, scaleId)) return fallback;
+    const over = parseVs(query.get("over"), query.get("overw"));
+    return {
+      page: "scale",
+      root,
+      scaleId: scaleId as ScaleId,
+      instrument,
+      ...(over ? { over } : {}),
+      ...options,
+      ...display,
+    };
   }
 
   const spec = parseChordSpec(parts[1], query.get("with"));

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type ChordRoute,
   type Route,
+  type ScaleRoute,
   defaultChordRoute,
   defaultCircleRoute,
   defaultProgressionRoute,
@@ -10,6 +11,7 @@ import {
   parseRoute,
   parseRouteStrict,
 } from "./route";
+import { hashOf } from "./saved";
 import {
   CHORD_QUALITY_IDS,
   CIRCLE_OF_FIFTHS,
@@ -39,6 +41,7 @@ import {
   normalizeSpec,
   noteEquals,
   note,
+  preferredTonicSpelling,
   specOf,
   tuningFor,
 } from "./theory";
@@ -438,6 +441,41 @@ describe("compare links", () => {
     expect((parseRoute("#/C/major?vs=A") as ChordRoute).vs).toBeUndefined();
     expect((parseRoute("#/C/major?vs=A-nonsense") as ChordRoute).vs).toBeUndefined();
     expect(parseRoute("#/C/major?vs=A-minor")).toMatchObject({ vs: minorA });
+  });
+});
+
+describe("a chord marked in a scale", () => {
+  it("goes into the scale's link and back, on every root", () => {
+    for (const pc of PITCH_CLASSES) {
+      const root = preferredTonicSpelling(pc, SCALES.mixolydian);
+      const route: Route = {
+        page: "scale",
+        root,
+        scaleId: "mixolydian",
+        instrument: "piano",
+        over: { root, spec: { base: "major", qualities: ["7"] } },
+      };
+      expect(parseRouteStrict(formatRoute(route))).toEqual(route);
+    }
+    expect(formatRoute(parseRoute("#/C/scale/lydian?on=piano&over=C-major&overw=maj7"))).toBe(
+      "#/C/scale/lydian?on=piano&over=C-major&overw=maj7",
+    );
+  });
+
+  it("is left out when it names no chord", () => {
+    for (const over of ["H-major", "C", "C-nonsense", ""]) {
+      expect(parseRoute(`#/C/scale/lydian?on=piano&over=${over}`)).toEqual({
+        page: "scale",
+        root: note("C"),
+        scaleId: "lydian",
+        instrument: "piano",
+      });
+    }
+  });
+
+  it("is not part of a saved scale", () => {
+    const route = parseRoute("#/C/scale/lydian?on=piano&over=C-major&overw=maj7") as ScaleRoute;
+    expect(hashOf(route)).toBe("#/C/scale/lydian?on=piano");
   });
 });
 

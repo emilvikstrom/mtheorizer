@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CHORD_SCALES,
   SCALE_TONE_QUALITIES,
+  chordInScale,
   chordsInScale,
   scaleChordSymbol,
   scaleFitsChord,
@@ -12,7 +13,7 @@ import { chordFromSpec } from "./chordNaming";
 import { CHORD_QUALITY_IDS, type ChordQualityId, buildChord, chordOnPitchClass } from "./chords";
 import { type ChordSpec } from "./chordSpec";
 import { formatNote, note, pitchClass } from "./notes";
-import { SCALES, type ScaleId, scaleOnPitchClass } from "./scales";
+import { SCALES, type ScaleId, scaleOnPitchClass, spellScale } from "./scales";
 
 const PITCH_CLASSES = Array.from({ length: 12 }, (_, pc) => pc);
 
@@ -232,5 +233,30 @@ describe("chords on the notes of a pentatonic or blues scale", () => {
         0,
       );
     }
+  });
+});
+
+describe("the tones of a chord in a scale", () => {
+  it.each(CHORD_QUALITY_IDS)("finds every tone %s needs in each scale that fits it", (quality) => {
+    for (const pc of PITCH_CLASSES) {
+      const chord = chordOnPitchClass(pc, quality);
+      for (const scaleId of scalesForChord(chord)) {
+        const { inside, outside } = chordInScale(chord, spellScale(chord.root, scaleId));
+        expect(inside.length + outside.length).toBe(chord.tones.length);
+        // Only a tone that may be left out can be missing.
+        for (const tone of outside) {
+          expect(tone.optional, `${chord.symbol} ${scaleId} ${tone.role}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("says that C altered lacks the fifth of C7", () => {
+    const { inside, outside } = chordInScale(
+      buildChord(note("C"), "dominant7"),
+      spellScale(note("C"), "altered"),
+    );
+    expect(inside.map((t) => formatNote(t.note))).toEqual(["C", "E", "B♭"]);
+    expect(outside.map((t) => formatNote(t.note))).toEqual(["G"]);
   });
 });

@@ -30,6 +30,7 @@ import {
 } from "../route";
 import { storedNeck } from "../neck";
 import type { ToneDisplay } from "../toneLabels";
+import { type ToneMarks, toneList, toneMarks } from "../toneMarks";
 import { ScaleInfo } from "./ScaleInfo";
 import { ScalePicker } from "./ScalePicker";
 import {
@@ -49,6 +50,7 @@ import {
   presetFor,
   chordFromSpec,
   chordHighlights,
+  chordInScale,
   inversionCount,
   inversionName,
   inversionSymbol,
@@ -171,8 +173,18 @@ interface LookupProps {
   onChange: (route: LookupRoute) => void;
 }
 
+/** `next` without the chord marked over the scale, when it is no longer the same scale. */
+function dropStaleMark(from: LookupRoute, next: LookupRoute): LookupRoute {
+  if (next.page !== "scale" || !next.over || from.page !== "scale") return next;
+  if (noteEquals(from.root, next.root) && from.scaleId === next.scaleId) return next;
+  const rest = { ...next };
+  delete rest.over;
+  return rest;
+}
+
 /** Look up a chord or a scale and see it on the piano or the guitar neck. */
-export function Lookup({ route, onChange }: LookupProps) {
+export function Lookup({ route, onChange: onRoute }: LookupProps) {
+  const onChange = (next: LookupRoute) => onRoute(dropStaleMark(route, next));
   const { root, instrument } = route;
   const pc = pitchClass(root);
 
@@ -309,6 +321,7 @@ export function Lookup({ route, onChange }: LookupProps) {
               root,
               scaleId,
               instrument,
+              over: { root, spec: route.spec },
               ...guitarOptions(route),
               ...displayOptions(route),
             })
@@ -319,6 +332,22 @@ export function Lookup({ route, onChange }: LookupProps) {
           route={route}
           display={shown}
           onOpenRoot={(newRoot) => onChange({ ...route, root: newRoot })}
+          onClearMark={() => {
+            const rest = { ...route };
+            delete rest.over;
+            onChange(rest);
+          }}
+          onOpenOver={({ root: chordRoot, spec }) =>
+            onChange({
+              page: "chord",
+              root: chordRoot,
+              spec,
+              inversion: 0,
+              instrument,
+              ...guitarOptions(route),
+              ...displayOptions(route),
+            })
+          }
           onOpenChord={(chordRoot, quality) =>
             onChange({
               page: "chord",
@@ -349,6 +378,8 @@ interface InstrumentViewProps {
   tuning: Tuning;
   left: boolean;
   display: ToneDisplay;
+  /** A chord whose tones are marked among the scale's. */
+  marks?: ToneMarks;
 }
 
 function InstrumentView({
@@ -361,12 +392,20 @@ function InstrumentView({
   tuning,
   left,
   display,
+  marks,
 }: InstrumentViewProps) {
   const sounding = useSounding();
   // Choosing another chord or scale ends the sound of the old one, so nothing stays lit.
   useEffect(() => stopPlayback, [name]);
   return instrument === "piano" ? (
-    <Piano tones={keys} name={name} legend={legend} display={display} sounding={sounding} />
+    <Piano
+      tones={keys}
+      name={name}
+      legend={legend}
+      display={display}
+      sounding={sounding}
+      marks={marks}
+    />
   ) : (
     <Fretboard
       views={neck.views}
@@ -378,6 +417,7 @@ function InstrumentView({
       left={left}
       display={display}
       sounding={sounding}
+      marks={marks}
     />
   );
 }
@@ -483,13 +523,21 @@ function ScaleView({
   display,
   onOpenRoot,
   onOpenChord,
+  onClearMark,
+  onOpenOver,
 }: {
   route: ScaleRoute;
   display: ToneDisplay;
   onOpenRoot: (root: Note) => void;
   onOpenChord: (root: Note, quality: ChordQualityId) => void;
+  onClearMark: () => void;
+  /** Go back to the marked chord. */
+  onOpenOver: (chord: ChordVs) => void;
 }) {
   const scale = spellScale(route.root, route.scaleId);
+  const { over } = route;
+  const chord = over && chordFromSpec(over.root, over.spec);
+  const found = chord && chordInScale(chord, scale);
   const tones = scaleHighlights(scale);
   const keys = scaleOnKeyboard(scale);
   const tuning = tuningFor(
@@ -512,7 +560,29 @@ function ScaleView({
         tuning={tuning}
         left={route.left === true}
         display={display}
+        marks={chord && found && toneMarks(chord, found.inside)}
       />
+      {over && chord && found && (
+        <div className="scale-mark" role="group" aria-label={`Tones of ${chord.symbol}`}>
+          <p className="scale-mark__text">
+            {display === "none"
+              ? `The tones of ${chord.symbol} are marked with squares.`
+              : found.inside.length > 0
+                ? `Marked with squares, the tones of ${chord.symbol}: ${toneList(found.inside)}.`
+                : `No tone of ${chord.symbol} is in this scale.`}
+            {display !== "none" &&
+              found.inside.length > 0 &&
+              found.outside.length > 0 &&
+              ` Not in the scale: ${toneList(found.outside)}.`}
+          </p>
+          <button type="button" className="play__button" onClick={() => onOpenOver(over)}>
+            Back to {chord.symbol}
+          </button>
+          <button type="button" className="play__button" onClick={onClearMark}>
+            Stop marking
+          </button>
+        </div>
+      )}
       <Notation
         tones={keys}
         kind="scale"

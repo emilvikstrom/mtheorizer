@@ -750,11 +750,69 @@ describe("App", () => {
       expect(screen.getByRole("heading", { name: "Scales that fit" })).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "C Lydian dominant" }));
-      expect(window.location.hash).toBe("#/C/scale/lydianDominant?on=piano");
+      expect(window.location.hash).toBe("#/C/scale/lydianDominant?on=piano&over=C-major&overw=7");
       expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
         "C lydian dominant scale",
       );
       expect(scaleNotes()).toEqual(["C", "D", "E", "F♯", "G", "A", "B♭"]);
+    });
+
+    it("marks the chord's tones in the scale until the scale or the tonic changes", async () => {
+      const user = userEvent.setup();
+      window.location.hash = "#/C/major?with=7&on=piano";
+      const { container } = render(<App />);
+      const marks = () =>
+        [...container.querySelectorAll(".piano .key[data-mark]")].map((k) =>
+          k.getAttribute("data-mark"),
+        );
+      const open = () => user.click(screen.getByRole("button", { name: "C Mixolydian" }));
+
+      await open();
+      // The keyboard shows the tonic at both ends.
+      expect(marks()).toHaveLength(5);
+      expect([...new Set(marks())].sort()).toEqual(["3", "5", "R", "♭7"]);
+      const text = /Marked with squares, the tones of C7: C \(R\), E \(3\), G \(5\), B♭ \(♭7\)\./;
+      expect(screen.getByText(text)).toBeInTheDocument();
+
+      // What the keys say and the instrument do not matter to the marks.
+      await user.click(screen.getByRole("radio", { name: "Intervals" }));
+      expect(marks()).toHaveLength(5);
+      await user.click(screen.getByRole("radio", { name: "Fretboard" }));
+      expect(container.querySelectorAll(".fret-dot[data-mark]").length).toBeGreaterThan(0);
+      await user.click(screen.getByRole("radio", { name: "Piano" }));
+
+      // Another scale, another tonic, or the button: the marks go.
+      await user.click(screen.getByRole("radio", { name: /^Lydian$/ }));
+      expect(marks()).toEqual([]);
+      expect(window.location.hash).not.toContain("over");
+      window.history.back();
+      await screen.findByText(text);
+      await user.click(screen.getByRole("radio", { name: "D" }));
+      expect(marks()).toEqual([]);
+      window.history.back();
+      await screen.findByText(text);
+      await user.click(screen.getByRole("button", { name: "Stop marking" }));
+      expect(marks()).toEqual([]);
+    });
+
+    it("goes back from the scale to the marked chord", async () => {
+      const user = userEvent.setup();
+      window.location.hash = "#/C/scale/altered?on=piano&over=C-major&overw=7";
+      render(<App />);
+      expect(screen.getByText(/Not in the scale: G \(5\)\./)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Back to C7" }));
+      expect(window.location.hash).toBe("#/C/major?with=7&on=piano");
+    });
+
+    it("gives nothing away with the labels hidden", () => {
+      window.location.hash = "#/C/scale/mixolydian?on=piano&over=C-major&overw=7&show=none";
+      const { container } = render(<App />);
+      expect(container.querySelectorAll(".piano .key__mark")).toHaveLength(5);
+      expect(container.querySelectorAll(".piano .key__mark text")).toHaveLength(0);
+      expect(screen.getByText("The tones of C7 are marked with squares.")).toBeInTheDocument();
+      expect(
+        screen.getByRole("img", { name: /tone labels hidden\. Tones of C7 are marked$/ }),
+      ).toBeInTheDocument();
     });
 
     it("opens a chord built on a degree of the scale", async () => {
