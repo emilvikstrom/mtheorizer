@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  type BuilderChord,
   type ChordQualityId,
   type HarmonicFunction,
   type Key,
@@ -89,6 +90,8 @@ interface KeyDetailsProps {
   shownDominant?: number;
   /** Draw a secondary dominant on the circle, or none. */
   onShowDominant?: (target: number | undefined) => void;
+  /** Add a chord of a key to the progression in the builder. */
+  onBuild?: (key: Key, chord: BuilderChord) => void;
 }
 
 /**
@@ -101,6 +104,7 @@ export function KeyDetails({
   onOpenChord,
   shownDominant,
   onShowDominant,
+  onBuild,
 }: KeyDetailsProps) {
   const [topic, setTopic] = useState<KeyTopic>("chords");
   const spellings = keysAt(circlePosition(value), value.mode);
@@ -177,7 +181,12 @@ export function KeyDetails({
         {topic === "chords" ? (
           <KeyChords value={value} onOpenChord={onOpenChord} />
         ) : topic === "nearby" ? (
-          <NearbyKeys value={value} onChange={onChange} onOpenChord={onOpenChord} />
+          <NearbyKeys
+            value={value}
+            onChange={onChange}
+            onOpenChord={onOpenChord}
+            onBuild={onBuild}
+          />
         ) : topic === "dominants" ? (
           <SecondaryDominants
             value={value}
@@ -254,7 +263,8 @@ function NearbyKeys({
   value,
   onChange,
   onOpenChord,
-}: TopicProps & { onChange: (key: Key) => void }) {
+  onBuild,
+}: TopicProps & Pick<KeyDetailsProps, "onChange" | "onBuild">) {
   const related: [string, Key][] = [
     [value.mode === "major" ? "Relative minor" : "Relative major", relativeKey(value)],
     ["Dominant", dominantKey(value)],
@@ -274,7 +284,7 @@ function NearbyKeys({
           ))}
         </div>
       </div>
-      <PivotChords value={value} onOpenChord={onOpenChord} />
+      <PivotChords value={value} onOpenChord={onOpenChord} onBuild={onBuild} />
     </>
   );
 }

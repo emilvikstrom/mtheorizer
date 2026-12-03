@@ -34,6 +34,8 @@ let current: ReadonlySet<number> = EMPTY;
 const counts = new Map<number, number>();
 const timers = new Set<ReturnType<typeof setTimeout>>();
 const listeners = new Set<() => void>();
+/** Goes up every time the sound is cut off. */
+let round = 0;
 
 function publish(): void {
   current = counts.size === 0 ? EMPTY : new Set(counts.keys());
@@ -69,6 +71,7 @@ export function clearSounding(): void {
   for (const timer of timers) clearTimeout(timer);
   timers.clear();
   counts.clear();
+  round += 1;
   publish();
 }
 
@@ -76,6 +79,9 @@ function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/** A number that changes when the sound is cut off, to tell one play from what comes after it. */
+export const soundingRound = (): number => round;
 
 /** The MIDI numbers that are sounding right now. */
 export function currentSounding(): ReadonlySet<number> {

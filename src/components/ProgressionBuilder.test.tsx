@@ -237,6 +237,32 @@ describe("ProgressionBuilder", () => {
     expect(screen.getByRole("button", { name: "Add Dm (ii) next" })).toBeInTheDocument();
   });
 
+  it("offers the chords shared with another key, as triads or sevenths", async () => {
+    const onChange = setup([triad(1)]);
+    const list = () => screen.getByRole("list", { name: /^Pivot chords shared with/ });
+    const names = () =>
+      within(list())
+        .getAllByRole("button")
+        .map((b) => b.querySelector(".triad__symbol")?.textContent);
+    expect(names()).toEqual(["C", "Em", "G", "Am"]);
+    await userEvent.click(screen.getByRole("button", { name: "Add Am (vi), also ii in G major" }));
+    expect(onChange).toHaveBeenLastCalledWith(c, [triad(1), triad(6)]);
+    await userEvent.click(screen.getByRole("radio", { name: "Sevenths" }));
+    expect(names()).toEqual(["Cmaj7", "Em7", "Am7"]);
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Shared with" }),
+      "F♯ major",
+    );
+    expect(
+      screen.getByText("C major and F♯ major have no seventh chords in common."),
+    ).toBeInTheDocument();
+  });
+
+  it("has no pivot chords in a mode", () => {
+    setup([triad(1)], vi.fn(), tonality(note("D"), "dorian"));
+    expect(screen.queryByRole("heading", { name: "Pivot chords" })).toBeNull();
+  });
+
   it("suggests the target after a secondary dominant", () => {
     setup([triad(1), { degree: 6, size: "seventh", from: "secondary" }]);
     expect(screen.getByRole("heading", { name: "What could come after E7?" })).toBeInTheDocument();

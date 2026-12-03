@@ -12,6 +12,7 @@ import {
   omittedTones,
 } from "../theory";
 import { type ToneDisplay, toneLabel } from "../toneLabels";
+import { type ToneMarks, marksText } from "../toneMarks";
 import { ToneLegend } from "./ToneLegend";
 
 const NAME_COLUMN = 24; // string names
@@ -79,6 +80,7 @@ function ToneDot({
   display,
   sounding,
   shared,
+  mark,
 }: {
   position: NeckTone;
   x: number;
@@ -88,6 +90,8 @@ function ToneDot({
   sounding: boolean;
   /** A common tone of two compared chords: a small mark on the dot, besides the colour. */
   shared: boolean;
+  /** What the tone is in the chord marked over the scale: a square frame and a badge. */
+  mark?: string;
 }) {
   const y = stringY(position.string);
   const label = toneLabel(display, position);
@@ -101,6 +105,7 @@ function ToneDot({
         data-role={position.role}
         data-sounding={sounding ? "true" : undefined}
         data-shared={shared ? "true" : undefined}
+        data-mark={mark}
       >
         {sounding && <circle className="fret-dot__sounding" cx={x} cy={y} r={DOT_RADIUS + 5} />}
         <circle cx={x} cy={y} r={DOT_RADIUS} />
@@ -113,6 +118,39 @@ function ToneDot({
         >
           {label}
         </text>
+        {mark !== undefined && (
+          <g className="fret-dot__mark" aria-hidden="true">
+            <rect
+              className="fret-dot__mark-frame"
+              x={x - DOT_RADIUS - 2}
+              y={y - DOT_RADIUS - 2}
+              width={2 * DOT_RADIUS + 4}
+              height={2 * DOT_RADIUS + 4}
+              rx={2}
+            />
+            {display !== "none" && (
+              <>
+                <rect
+                  className="fret-dot__mark-badge"
+                  x={x + DOT_RADIUS - 2}
+                  y={y - DOT_RADIUS - 3}
+                  width={20}
+                  height={14}
+                  rx={2}
+                />
+                <text
+                  className="fret-dot__mark-label"
+                  x={x + DOT_RADIUS + 8}
+                  y={y - DOT_RADIUS + 4}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {mark}
+                </text>
+              </>
+            )}
+          </g>
+        )}
         {shared && (
           <circle
             className="fret-dot__shared"
@@ -147,6 +185,7 @@ function NeckDiagram({
   display,
   sounding,
   shared,
+  marks,
 }: {
   view: NeckView;
   description: string;
@@ -155,6 +194,7 @@ function NeckDiagram({
   display: ToneDisplay;
   sounding?: ReadonlySet<number>;
   shared?: ReadonlySet<number>;
+  marks?: ToneMarks;
 }) {
   // The notes sounding come from the keyboard's voicing, so they match a dot by its pitch class.
   const soundingClasses = new Set([...(sounding ?? [])].map((midi) => midi % 12));
@@ -310,6 +350,7 @@ function NeckDiagram({
           display={display}
           sounding={soundingClasses.has(position.midi % 12)}
           shared={shared?.has(position.midi % 12) === true}
+          mark={marks?.labels.get(position.midi % 12)}
           key={`${position.string}-${position.fret}`}
           position={position}
           finger={view.fingering?.fingerOn.get(position.string)}
@@ -340,6 +381,8 @@ interface FretboardProps {
   sounding?: ReadonlySet<number>;
   /** Pitch classes (0–11) shared with another chord: the positions with these get a mark. */
   shared?: ReadonlySet<number>;
+  /** A chord whose tones get a frame and a badge among the marked positions. */
+  marks?: ToneMarks;
 }
 
 /** A few frets of a guitar neck at a time, with arrows to step along it. */
@@ -354,6 +397,7 @@ export function Fretboard({
   display = "names",
   sounding,
   shared,
+  marks,
 }: FretboardProps) {
   // Remember where on the neck the player is rather than an index, so changing
   // the chord keeps the hand in the same area.
@@ -388,7 +432,7 @@ export function Fretboard({
   const instrument = STRING_INSTRUMENTS[tuning.instrument].label;
   const inTuning =
     tuning.instrument === "guitar" && tuning.id !== "standard" ? ` in ${tuning.label} tuning` : "";
-  const description = `${left ? `Left-handed ${instrument.toLowerCase()}` : instrument} neck showing ${name}${inTuning}, ${status.toLowerCase()}, ${where.toLowerCase()}: ${detail}${fingers}${without ? `. ${without}` : ""}`;
+  const description = `${left ? `Left-handed ${instrument.toLowerCase()}` : instrument} neck showing ${name}${inTuning}, ${status.toLowerCase()}, ${where.toLowerCase()}: ${detail}${fingers}${without ? `. ${without}` : ""}${marksText(marks, display === "none")}`;
   const step = (delta: number) => {
     const next = views[index + delta];
     if (next) setWanted({ fret: next.firstFret, key: viewKey(next) });
@@ -428,9 +472,14 @@ export function Fretboard({
         display={display}
         sounding={sounding}
         shared={shared}
+        marks={marks}
       />
       {without && <p className="fretboard__omitted">{without}</p>}
-      <ToneLegend {...legend} shared={shared !== undefined && shared.size > 0} />
+      <ToneLegend
+        {...legend}
+        shared={shared !== undefined && shared.size > 0}
+        over={marks && marks.labels.size > 0 ? marks.chord : undefined}
+      />
     </figure>
   );
 }

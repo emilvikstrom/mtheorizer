@@ -1,4 +1,4 @@
-import { type Chord, type ChordQualityId, buildChord } from "./chords";
+import { type Chord, type ChordQualityId, type ChordTone, buildChord } from "./chords";
 import { type Note, mod12, note, pitchClass } from "./notes";
 import { SCALES, type ScaleId, type SpelledScale } from "./scales";
 
@@ -177,4 +177,21 @@ export function scaleToneChords(scale: SpelledScale): ScaleToneChords[] {
       buildChord(tone.note, id).tones.every((t) => pcs.has(pitchClass(t.note))),
     ),
   }));
+}
+
+/** The tones of a chord, split by whether a scale holds them. */
+export interface ChordInScale {
+  readonly inside: readonly ChordTone[];
+  /** Tones the scale lacks: the perfect fifth of C7 over C altered. */
+  readonly outside: readonly ChordTone[];
+}
+
+/** Which tones of `chord` lie in `scale`, compared by key, so the spelling does not matter. */
+export function chordInScale(chord: Chord, scale: SpelledScale): ChordInScale {
+  const pcs = new Set(scale.tones.map((t) => pitchClass(t.note)));
+  const holds = (tone: ChordTone) => pcs.has(pitchClass(tone.note));
+  return {
+    inside: chord.tones.filter(holds),
+    outside: chord.tones.filter((tone) => !holds(tone)),
+  };
 }

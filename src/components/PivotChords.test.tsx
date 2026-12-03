@@ -31,6 +31,32 @@ describe("PivotChords", () => {
     expect(screen.getByText(/Pick a different key/)).toBeInTheDocument();
   });
 
+  it("lists the seventh chords in common beside the triads, and opens one", async () => {
+    const onOpenChord = vi.fn();
+    render(<PivotChords value={cMajor} onOpenChord={onOpenChord} />);
+    const list = screen.getByRole("list", { name: "Pivot seventh chords, C major to G major" });
+    expect(
+      within(list)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Imaj7 → IVmaj7Cmaj7", "iii7 → vi7Em7", "vi7 → ii7Am7"]);
+    await userEvent.click(within(list).getByRole("button", { name: /Open Em7 in Chords/ }));
+    expect(onOpenChord).toHaveBeenCalledWith(note("E"), "minor7");
+  });
+
+  it("sends a triad or a seventh chord to the builder, in the key the step leaves", async () => {
+    const onBuild = vi.fn();
+    render(<PivotChords value={cMajor} onOpenChord={() => {}} onBuild={onBuild} />);
+    const add = (name: string) =>
+      userEvent.click(
+        screen.getByRole("button", { name: `Add ${name} to the progression in C major` }),
+      );
+    await add("Am");
+    expect(onBuild).toHaveBeenLastCalledWith(cMajor, { degree: 6, size: "triad" });
+    await add("Am7");
+    expect(onBuild).toHaveBeenLastCalledWith(cMajor, { degree: 6, size: "seventh" });
+  });
+
   it("opens a pivot chord in the chord view", async () => {
     const onOpenChord = vi.fn();
     render(<PivotChords value={cMajor} onOpenChord={onOpenChord} />);
