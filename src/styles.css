@@ -3657,3 +3657,9 @@ body {
   flex: 1 1 16rem;
   margin: 0;
 }
+
+.pivots__kind {
+  margin: 0.75rem 0 0.35rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}

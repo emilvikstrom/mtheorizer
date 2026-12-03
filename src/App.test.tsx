@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { navigate, parseRoute } from "./route";
 
 const notesIn = (listName: string) =>
   within(screen.getByRole("list", { name: listName }))
@@ -628,6 +629,26 @@ describe("App", () => {
       .map((b) => b.getAttribute("aria-label") ?? "");
     expect(names.length).toBeGreaterThan(0);
     expect(names.every((n) => n.endsWith(", major"))).toBe(true);
+  });
+
+  it("sends a pivot chord to the builder, after the progression in the same key", async () => {
+    const user = userEvent.setup();
+    const send = async (hash: string, name: string) => {
+      act(() => navigate(parseRoute(hash)));
+      await user.click(screen.getByRole("tab", { name: "Nearby keys" }));
+      await user.click(screen.getByRole("button", { name }));
+    };
+    window.location.hash = "#/circle/C/major";
+    render(<App />);
+    // Nothing is built yet: start from the tonic.
+    await send("#/circle/C/major", "Add Am to the progression in C major");
+    expect(window.location.hash).toBe("#/build/C/major?c=1,6");
+    // The same key goes on from there.
+    await send("#/circle/C/major", "Add Em7 to the progression in C major");
+    expect(window.location.hash).toBe("#/build/C/major?c=1,6,3s");
+    // Another key starts over.
+    await send("#/circle/A/minor", "Add C to the progression in A minor");
+    expect(window.location.hash).toBe("#/build/A/minor?c=1,3");
   });
 
   it("keeps the Camelot wheel in the circle link while keys change", async () => {

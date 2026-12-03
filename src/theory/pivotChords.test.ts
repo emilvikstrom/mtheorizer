@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { type Key, circlePosition, diatonicTriads, formatKey, key, keysAt } from "./keys";
+import {
+  type Key,
+  circlePosition,
+  diatonicSevenths,
+  diatonicTriads,
+  formatKey,
+  key,
+  keysAt,
+} from "./keys";
 import { note, pitchClass } from "./notes";
-import { circleDistance, modulationPath, pivotChords } from "./pivotChords";
+import { circleDistance, modulationPath, pivotChords, pivotSevenths } from "./pivotChords";
 
 const C = note("C");
 const G = note("G");
@@ -81,6 +89,66 @@ describe("pivotChords", () => {
       return to ? pivotChords(from, to).length : -1;
     });
     expect(counts).toEqual([7, 4, 2, 0, 0, 0, 0]);
+  });
+});
+
+describe("pivotSevenths", () => {
+  const sevenths = (from: Key, to: Key) =>
+    pivotSevenths(from, to).map(
+      (p) => `${p.seventh.symbol} ${p.seventh.roman}→${p.inTarget.roman}`,
+    );
+
+  it("C major and G major share Cmaj7, Em7 and Am7, but not G7", () => {
+    expect(sevenths(key(C, "major"), key(G, "major"))).toEqual([
+      "Cmaj7 Imaj7→IVmaj7",
+      "Em7 iii7→vi7",
+      "Am7 vi7→ii7",
+    ]);
+  });
+
+  it("finds G7 in C major and A minor, and in no other key", () => {
+    const keys = (["major", "minor"] as const).flatMap((mode) =>
+      Array.from({ length: 12 }, (_, position) => keysAt(position, mode)[0]).filter(
+        (k): k is Key => k !== undefined,
+      ),
+    );
+    const holding = keys.filter((k) =>
+      pivotSevenths(key(C, "major"), k).some((p) => p.seventh.symbol === "G7"),
+    );
+    expect(holding.map(formatKey)).toEqual(["C major", "A minor"]);
+  });
+
+  it.each(["major", "minor"] as const)(
+    "every neighbour on the circle shares three, and relative keys all seven (%s)",
+    (mode) => {
+      for (let position = 0; position < 12; position++) {
+        const [relative] = keysAt(position, mode === "major" ? "minor" : "major");
+        for (const from of keysAt(position, mode)) {
+          for (const side of [position + 1, position + 11]) {
+            const [next] = keysAt(side % 12, mode);
+            if (!next || !relative) throw new Error("missing key");
+            const label = `${formatKey(from)} → ${formatKey(next)}`;
+            const shared = pivotSevenths(from, next);
+            expect(shared, label).toHaveLength(3);
+            expect(pivotSevenths(from, relative)).toHaveLength(7);
+            for (const { seventh, inTarget } of shared) {
+              // The same keys on the piano, and a triad that is shared too.
+              const pcs = (x: typeof seventh) => x.notes.map(pitchClass);
+              expect(pcs(seventh), label).toEqual(pcs(inTarget));
+              expect(seventh.quality).toBe(inTarget.quality);
+              expect(diatonicSevenths(from)).toContainEqual(seventh);
+              expect(pivotChords(from, next).map((p) => p.triad.degree)).toContain(seventh.degree);
+            }
+          }
+        }
+      }
+    },
+  );
+
+  it("comes with every step of a route", () => {
+    for (const step of modulationPath(key(C, "major"), key(note("A"), "major"))) {
+      expect(step.sevenths).toEqual(pivotSevenths(step.from, step.to));
+    }
   });
 });
 

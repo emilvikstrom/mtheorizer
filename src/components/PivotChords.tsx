@@ -1,7 +1,11 @@
 import { useState } from "react";
 import {
+  type BuilderChord,
+  type BuilderSize,
   type ChordQualityId,
+  type DiatonicSeventh,
   type Key,
+  type ModulationStep,
   type Note,
   circleDistance,
   dominantKey,
@@ -18,6 +22,8 @@ const ALL_KEYS: Key[] = (["major", "minor"] as const).flatMap((mode) =>
 interface PivotChordsProps {
   value: Key;
   onOpenChord: (root: Note, quality: ChordQualityId) => void;
+  /** Add a chord of the key to the progression in the builder. */
+  onBuild?: (key: Key, chord: BuilderChord) => void;
 }
 
 function distanceText(from: Key, to: Key, between: number): string {
@@ -29,7 +35,7 @@ function distanceText(from: Key, to: Key, between: number): string {
 }
 
 /** Pick a second key and see the chords the two share, with a route along the circle. */
-export function PivotChords({ value, onOpenChord }: PivotChordsProps) {
+export function PivotChords({ value, onOpenChord, onBuild }: PivotChordsProps) {
   const [target, setTarget] = useState<Key>(() => dominantKey(value));
   const same = keyEquals(value, target);
   const path = modulationPath(value, target);
@@ -39,7 +45,8 @@ export function PivotChords({ value, onOpenChord }: PivotChordsProps) {
       <h3 className="key-details__heading">Modulating to another key</h3>
       <p className="key-details__text">
         A pivot chord belongs to both keys, so it can be heard in {formatKey(value)} and then
-        reinterpreted in the new key. Click one to open it.
+        reinterpreted in the new key. Click one to open it
+        {onBuild && ", or add it to your progression in the builder"}.
       </p>
       <label className="pivots__pick">
         <span className="related__label">Modulate to</span>
@@ -75,29 +82,30 @@ export function PivotChords({ value, onOpenChord }: PivotChordsProps) {
                 {step.pivots.length === 0 ? (
                   <p className="key-details__note">No chord in common</p>
                 ) : (
-                  <ul
-                    className="triads"
-                    aria-label={`Pivot chords, ${formatKey(step.from)} to ${formatKey(step.to)}`}
-                  >
-                    {step.pivots.map(({ triad, inTarget }) => (
-                      <li key={triad.symbol}>
-                        <button
-                          type="button"
-                          className={`triad triad--${triad.quality}`}
-                          aria-label={`Open ${triad.symbol} in Chords, ${triad.roman} in ${formatKey(step.from)} and ${inTarget.roman} in ${formatKey(step.to)}`}
-                          onClick={() => {
-                            const root = triad.notes[0];
-                            if (root) onOpenChord(root, triad.quality);
-                          }}
-                        >
-                          <span className="triad__roman">
-                            {triad.roman} → {inTarget.roman}
-                          </span>
-                          <span className="triad__symbol">{triad.symbol}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  <PivotList
+                    step={step}
+                    kind="Pivot chords"
+                    size="triad"
+                    chords={step.pivots.map(({ triad, inTarget }) => ({ chord: triad, inTarget }))}
+                    onOpenChord={onOpenChord}
+                    onBuild={onBuild}
+                  />
+                )}
+                {step.sevenths.length > 0 && (
+                  <>
+                    <p className="pivots__kind">Seventh chords in common</p>
+                    <PivotList
+                      step={step}
+                      kind="Pivot seventh chords"
+                      size="seventh"
+                      chords={step.sevenths.map(({ seventh, inTarget }) => ({
+                        chord: seventh,
+                        inTarget,
+                      }))}
+                      onOpenChord={onOpenChord}
+                      onBuild={onBuild}
+                    />
+                  </>
                 )}
               </li>
             ))}
@@ -105,5 +113,54 @@ export function PivotChords({ value, onOpenChord }: PivotChordsProps) {
         </>
       )}
     </div>
+  );
+}
+
+interface PivotListProps extends Pick<PivotChordsProps, "onOpenChord" | "onBuild"> {
+  step: ModulationStep;
+  /** The start of the list's name. */
+  kind: string;
+  size: BuilderSize;
+  chords: readonly {
+    readonly chord: Pick<DiatonicSeventh, "degree" | "roman" | "symbol" | "quality" | "notes">;
+    readonly inTarget: { readonly roman: string };
+  }[];
+}
+
+/** The chords two neighbouring keys share, each with its step number in both. */
+function PivotList({ step, kind, size, chords, onOpenChord, onBuild }: PivotListProps) {
+  const from = formatKey(step.from);
+  const to = formatKey(step.to);
+  return (
+    <ul className="triads" aria-label={`${kind}, ${from} to ${to}`}>
+      {chords.map(({ chord, inTarget }) => (
+        <li key={chord.symbol}>
+          <button
+            type="button"
+            className={`triad triad--${chord.quality}`}
+            aria-label={`Open ${chord.symbol} in Chords, ${chord.roman} in ${from} and ${inTarget.roman} in ${to}`}
+            onClick={() => {
+              const root = chord.notes[0];
+              if (root) onOpenChord(root, chord.quality);
+            }}
+          >
+            <span className="triad__roman">
+              {chord.roman} → {inTarget.roman}
+            </span>
+            <span className="triad__symbol">{chord.symbol}</span>
+          </button>
+          {onBuild && (
+            <button
+              type="button"
+              className="toggle dominant-show"
+              aria-label={`Add ${chord.symbol} to the progression in ${from}`}
+              onClick={() => onBuild(step.from, { degree: chord.degree, size })}
+            >
+              + Builder
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

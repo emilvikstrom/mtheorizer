@@ -6,6 +6,7 @@ import {
   type ChordQualityId,
   MAX_BUILDER_CHORDS,
   NEXT_REASONS,
+  type Key,
   type Note,
   type ProgressionChord,
   TONALITY_DESCRIPTIONS,
@@ -19,7 +20,14 @@ import {
   characteristic,
   chordOnKeyboard,
   describeVoiceLeading,
+  dominantKey,
   fitBuilderChords,
+  formatKey,
+  keyEquals,
+  keysAt,
+  pivotChords,
+  pivotSevenths,
+  tonalityKey,
   formatBuilderChords,
   formatNote,
   formatTonality,
@@ -94,6 +102,7 @@ export function ProgressionBuilder({
   const name = formatTonality(value);
   const ideas = builderIdeas(value, steps.at(-1));
   const parallel = parallelTonality(value);
+  const homeKey = tonalityKey(value);
   const borrowable = parallel
     ? (size === "seventh" ? tonalitySevenths(parallel) : tonalityTriads(parallel)).filter((c) =>
         borrowedDegrees(value).includes(c.degree),
@@ -317,6 +326,15 @@ export function ProgressionBuilder({
               )}
             </>
           )}
+          {homeKey && (
+            <PivotPalette
+              key={formatKey(homeKey)}
+              home={homeKey}
+              size={size}
+              disabled={full}
+              onAdd={(degree) => add(degree)}
+            />
+          )}
           {colour.chordDegrees.length > 0 && (
             <p className="builder__hint">
               Chords marked “colour” hold {colour.labels.join(" or ")}, the note that sets{" "}
@@ -472,6 +490,78 @@ export function ProgressionBuilder({
         )}
       </section>
     </div>
+  );
+}
+
+/** Every key of the circle, in both modes and all spellings. */
+const ALL_KEYS: readonly Key[] = (["major", "minor"] as const).flatMap((mode) =>
+  Array.from({ length: 12 }, (_, position) => keysAt(position, mode)).flat(),
+);
+
+/** The chords the key shares with another one: a way out of the key, as a chord to add. */
+function PivotPalette({
+  home,
+  size,
+  disabled,
+  onAdd,
+}: {
+  home: Key;
+  size: BuilderSize;
+  disabled: boolean;
+  onAdd: (degree: number) => void;
+}) {
+  const [target, setTarget] = useState<Key>(() => dominantKey(home));
+  const to = formatKey(target);
+  const shared =
+    size === "seventh"
+      ? pivotSevenths(home, target).map((p) => ({ chord: p.seventh, roman: p.inTarget.roman }))
+      : pivotChords(home, target).map((p) => ({ chord: p.triad, roman: p.inTarget.roman }));
+  const noun = size === "seventh" ? "seventh chords" : "triads";
+  return (
+    <>
+      <h3 className="builder__group">Pivot chords</h3>
+      <label className="pivots__pick">
+        <span className="related__label">Shared with</span>
+        <select
+          className="pivots__select"
+          value={to}
+          onChange={(event) => {
+            const next = ALL_KEYS.find((k) => formatKey(k) === event.target.value);
+            if (next) setTarget(next);
+          }}
+        >
+          {ALL_KEYS.filter((k) => !keyEquals(k, home)).map((k) => (
+            <option key={formatKey(k)} value={formatKey(k)}>
+              {formatKey(k)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {shared.length === 0 ? (
+        <p className="builder__hint">
+          {formatKey(home)} and {to} have no {noun} in common.
+        </p>
+      ) : (
+        <ul className="builder__choices" aria-label={`Pivot chords shared with ${to}`}>
+          {shared.map(({ chord, roman }) => (
+            <li key={chord.degree}>
+              <button
+                type="button"
+                className="triad"
+                disabled={disabled}
+                aria-label={`Add ${chord.symbol} (${chord.roman}), also ${roman} in ${to}`}
+                onClick={() => onAdd(chord.degree)}
+              >
+                <span className="triad__roman">
+                  {chord.roman} → {roman}
+                </span>
+                <span className="triad__symbol">{chord.symbol}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 

@@ -14,6 +14,7 @@ import { ThemeSwitch } from "./components/ThemeSwitch";
 import { Tonnetz } from "./components/Tonnetz";
 import { rememberNeck, storedNeck } from "./neck";
 import {
+  type BuildRoute,
   type ChordRoute,
   type CircleRoute,
   type IdentifyRoute,
@@ -35,7 +36,15 @@ import {
   useRoute,
   withNeck,
 } from "./route";
-import { matchInversion, specOf } from "./theory";
+import {
+  type BuilderChord,
+  type Key,
+  addBuilderChord,
+  keyTonality,
+  matchInversion,
+  noteEquals,
+  specOf,
+} from "./theory";
 
 type Tab =
   | "chords"
@@ -82,12 +91,14 @@ export function App() {
   const lastScale = useRef<ScaleRoute | undefined>(undefined);
   const lastCircle = useRef<CircleRoute | undefined>(undefined);
   const lastProgression = useRef<ProgressionRoute | undefined>(undefined);
+  const lastBuild = useRef<BuildRoute | undefined>(undefined);
   const lastTonnetz = useRef<TonnetzRoute | undefined>(undefined);
   const lastIdentify = useRef<IdentifyRoute | undefined>(undefined);
   const lastFinder = useRef<ScaleFinderRoute | undefined>(undefined);
   useEffect(() => {
     if (route.page === "circle") lastCircle.current = route;
     else if (route.page === "progression") lastProgression.current = route;
+    else if (route.page === "build") lastBuild.current = route;
     else if (route.page === "tonnetz") lastTonnetz.current = route;
     else if (route.page === "identify") lastIdentify.current = route;
     else if (route.page === "scaleFinder") lastFinder.current = route;
@@ -139,6 +150,20 @@ export function App() {
                         : defaultChordRoute(storedInstrument()),
           );
 
+  // A chord sent to the builder goes at the end of the progression there, if it is in the same
+  // key. Otherwise it starts a new one, from the tonic.
+  const addToBuilder = (k: Key, chord: BuilderChord) => {
+    const home = keyTonality(k);
+    const last = lastBuild.current;
+    const same =
+      last !== undefined &&
+      last.steps.length > 0 &&
+      last.tonality.scale === home.scale &&
+      noteEquals(last.tonality.tonic, home.tonic);
+    const start: readonly BuilderChord[] = same ? last.steps : [{ degree: 1, size: "triad" }];
+    navigate({ page: "build", tonality: home, steps: addBuilderChord(start, chord) });
+  };
+
   // The scales tab looks a scale up, or finds the scales that hold some notes.
   const scaleMode = (
     <OptionPicker
@@ -180,6 +205,7 @@ export function App() {
             onCamelot={(on) =>
               navigate({ page: "circle", key: route.key, ...(on ? { camelot: true } : {}) })
             }
+            onBuild={addToBuilder}
             onOpenChord={(root, quality) =>
               navigate({
                 page: "chord",

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { audioSupported, planProgression, playNotes, stopPlayback } from "../audio/playback";
 import {
+  type BuilderChord,
   type ChordQualityId,
   type ChordSize,
   type Key,
@@ -39,12 +40,15 @@ export function CircleOfFifthsView({
   value: selected,
   onChange: setSelected,
   onOpenChord,
+  onBuild,
   camelot: camelotProp,
   onCamelot,
 }: {
   value: Key;
   onChange: (key: Key) => void;
   onOpenChord: (root: Note, quality: ChordQualityId) => void;
+  /** Add a chord of a key to the progression in the builder. */
+  onBuild?: (key: Key, chord: BuilderChord) => void;
   /** Whether the Camelot wheel is shown, when the link holds it; otherwise the view keeps it. */
   camelot?: boolean;
   onCamelot?: (on: boolean) => void;
@@ -224,6 +228,7 @@ export function CircleOfFifthsView({
           onOpenChord={onOpenChord}
           shownDominant={shownDominant}
           onShowDominant={setDominant}
+          onBuild={onBuild}
         />
       </div>
       <ModeMap selected={selected} />
