@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { formatNote, mod12, note, noteEquals, pitchClass, transpose } from "./index";
 import { MAJOR_THIRD, PERFECT_FIFTH } from "./intervals";
+import { diatonicTriads, key, keysAt } from "./keys";
 import {
   type LatticePoint,
   TRANSFORMATIONS,
   type Triad,
   type TriadMode,
+  MAX_CHAIN,
+  chainCloses,
+  chainPoints,
+  cycleSteps,
+  diminishedLine,
   fifthsPosition,
+  inKeyArea,
+  keyArea,
   neighborPoint,
   noteAtFifths,
   noteAtPoint,
@@ -224,6 +232,105 @@ describe("the lattice", () => {
           expect(pitchClass(noteAtPoint(root, there))).toBe(pitchClass(expected.root));
         }
       }
+    },
+  );
+});
+
+describe("chains", () => {
+  const triadName = (t: Triad) => formatNote(t.root) + (t.mode === "minor" ? "m" : "");
+  const start: Triad = { root: note("C"), mode: "major" };
+
+  it("walks the PL cycle from C, spelled the simple way", () => {
+    expect(transformationPath(start, cycleSteps("PL")).map(triadName)).toEqual([
+      "C",
+      "Cm",
+      "A♭",
+      "G♯m",
+      "E",
+      "Em",
+      "C",
+    ]);
+  });
+
+  it.each([
+    ["PL", 6],
+    ["PR", 8],
+    ["LR", 24],
+  ] as const)("%s comes back after %i moves, from every triad", (id, length) => {
+    const steps = cycleSteps(id);
+    expect(steps).toHaveLength(length);
+    expect(steps.length).toBeLessThanOrEqual(MAX_CHAIN);
+    for (const mode of ["major", "minor"] as const) {
+      for (const root of ROOTS) {
+        const triad: Triad = { root, mode };
+        expect(chainCloses(triad, steps)).toBe(true);
+        expect(chainCloses(triad, steps.slice(0, -1))).toBe(false);
+        // No triad is visited twice on the way.
+        const seen = transformationPath(triad, steps)
+          .slice(0, -1)
+          .map((t) => `${pitchClass(t.root)}${t.mode}`);
+        expect(new Set(seen).size).toBe(length);
+      }
+    }
+  });
+
+  it("does not count an empty chain as closed", () => {
+    expect(chainCloses(start, [])).toBe(false);
+  });
+
+  it("follows the chain on the lattice: every point holds the triad's root", () => {
+    for (const mode of ["major", "minor"] as const) {
+      for (const root of ROOTS) {
+        const triad: Triad = { root, mode };
+        const steps = cycleSteps("PR");
+        const path = transformationPath(triad, steps);
+        chainPoints({ i: 0, j: 0 }, mode, steps).forEach((point, n) => {
+          expect(pitchClass(noteAtPoint(root, point))).toBe(pitchClass(path[n]!.root));
+        });
+      }
+    }
+  });
+});
+
+describe("keyArea", () => {
+  it("has six triangles in C major, and B D F on a line", () => {
+    const area = keyArea(key(note("C"), "major"));
+    expect(area.triads.map((t) => formatNote(t.root) + t.mode[2])).toEqual([
+      "Cj",
+      "Dn",
+      "En",
+      "Fj",
+      "Gj",
+      "An",
+    ]);
+    expect(area.diminished.map(formatNote)).toEqual(["B", "D", "F"]);
+  });
+
+  const ALL_KEYS = (["major", "minor"] as const).flatMap((mode) =>
+    Array.from({ length: 12 }, (_, position) => keysAt(position, mode)).flat(),
+  );
+  it.each(ALL_KEYS.map((k) => [`${formatNote(k.tonic)} ${k.mode}`, k] as const))(
+    "holds the seven diatonic triads of %s",
+    (_name, k) => {
+      const area = keyArea(k);
+      expect(area.triads).toHaveLength(6);
+      const notes = [...area.triads.map(triadTones), area.diminished].map((x) =>
+        x.map(formatNote).join(),
+      );
+      const diatonic = diatonicTriads(k).map((t) => t.notes.map(formatNote).join());
+      expect(notes.sort()).toEqual(diatonic.sort());
+      // All 24 triads: exactly six of them are in the area, spelled as here or not.
+      const inside = (["major", "minor"] as const).flatMap((mode) =>
+        Array.from({ length: 12 }, (_, n) => noteAtFifths(n - 5)).filter((root) =>
+          inKeyArea(area, { root, mode }),
+        ),
+      );
+      expect(inside).toHaveLength(6);
+      // The line on the lattice spells the diminished triad.
+      const [root] = area.diminished;
+      expect(diminishedLine({ i: 0, j: 0 }).map((p) => formatNote(noteAtPoint(root, p)))).toEqual(
+        area.diminished.map(formatNote),
+      );
     },
   );
 });

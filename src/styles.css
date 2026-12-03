@@ -3772,3 +3772,73 @@ body {
   max-width: 34rem;
   margin-bottom: 8px;
 }
+
+/* Tonnetz: the area of a key, and a chain of moves. */
+.tonnetz__triangle--area polygon {
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 3;
+}
+
+.tonnetz__line {
+  stroke: var(--text);
+  stroke-width: 4;
+  stroke-dasharray: 2 4;
+  pointer-events: none;
+}
+
+.tonnetz__triangle--playing polygon {
+  fill: color-mix(in srgb, var(--sounding) 45%, var(--surface));
+  stroke: var(--sounding);
+  stroke-width: 3;
+}
+
+.tonnetz__step {
+  fill: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.tonnetz__chain {
+  display: grid;
+  gap: 10px;
+}
+
+.tonnetz__button {
+  min-height: 2.75rem;
+}
+
+.tonnetz__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tonnetz__path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tonnetz__path li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tonnetz__path li[data-playing="true"] .play__button {
+  outline: 2px dashed var(--sounding);
+  outline-offset: 2px;
+}
+
+.tonnetz__by {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tonnetz__play {
+  justify-self: start;
+}

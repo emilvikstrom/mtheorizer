@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { note } from "../theory";
+import { useState } from "react";
+import { type Key, type Transformation, note } from "../theory";
 import { Tonnetz } from "./Tonnetz";
 
 const audio = vi.hoisted(() => ({ play: vi.fn(() => 0), stop: vi.fn() }));
@@ -97,5 +98,84 @@ describe("Tonnetz", () => {
     expect(labels).toContain("B♭");
     expect(labels).toContain("G");
     expect(labels).not.toContain("D♯");
+  });
+
+  it("shows the triad on the piano", () => {
+    render(<Tonnetz triad={cMajor} onChange={() => {}} onOpenChord={() => {}} />);
+    expect(
+      screen.getByRole("img", { name: "Piano keyboard showing C major: C, E, G" }),
+    ).toBeInTheDocument();
+  });
+
+  function WithChain({ onOpenChord = () => {} }: { onOpenChord?: () => void }) {
+    const [chain, setChain] = useState<readonly Transformation[]>([]);
+    const [area, setArea] = useState<Key | undefined>(undefined);
+    return (
+      <Tonnetz
+        triad={cMajor}
+        chain={chain}
+        area={area}
+        onChange={() => {}}
+        onChain={setChain}
+        onArea={setArea}
+        onOpenChord={onOpenChord}
+      />
+    );
+  }
+  const chords = () =>
+    within(screen.getByRole("list", { name: "Chords of the chain" }))
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+
+  it("shows the PL cycle as chords with voice leading, and plays it", async () => {
+    const { container } = render(<WithChain />);
+    expect(screen.queryByRole("list", { name: "Chords of the chain" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "PL cycle (6 moves)" }));
+    expect(chords()).toEqual(["C", "Cm", "A♭", "G♯m", "E", "Em", "C"]);
+    expect(screen.getByText(/After 6 moves the chain is back/)).toBeInTheDocument();
+    // Every move changes one tone by one semitone.
+    const leading = screen.getByRole("list", { name: "Voice leading between the chords" });
+    expect(
+      within(leading).getAllByText(/· 1 semitone in total$/, { selector: "span" }),
+    ).toHaveLength(6);
+    // The triangles that are drawn say which step they are; the first is C.
+    expect(
+      container.querySelector(".tonnetz__triangle--selected .tonnetz__step"),
+    ).toHaveTextContent(/^1/);
+    await userEvent.click(screen.getByRole("button", { name: "Play the chain from C major" }));
+    expect(audio.play).toHaveBeenCalledTimes(1);
+    const plan = audio.play.mock.calls[0] as unknown as [{ midi: number }[]];
+    expect(plan[0]).toHaveLength(7 * 3);
+  });
+
+  it("builds a chain move by move, undoes and clears it", async () => {
+    render(<WithChain />);
+    expect(screen.getByRole("button", { name: "Undo last move" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Add L to the chain" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add R to the chain" }));
+    expect(chords()).toEqual(["C", "Em", "G"]);
+    await userEvent.click(screen.getByRole("button", { name: "Undo last move" }));
+    expect(chords()).toEqual(["C", "Em"]);
+    await userEvent.click(screen.getByRole("button", { name: "Clear chain" }));
+    expect(screen.queryByRole("list", { name: "Chords of the chain" })).not.toBeInTheDocument();
+  });
+
+  it("marks the chords of a key, and its diminished triad as a line", async () => {
+    const { container } = render(<WithChain />);
+    const marked = () =>
+      new Set(
+        [...container.querySelectorAll(".tonnetz__triangle--area .tonnetz__chord")].map(
+          (el) => el.textContent,
+        ),
+      );
+    expect(marked().size).toBe(0);
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Mark the chords of a key" }),
+      "G major",
+    );
+    // The grid repeats: E𝄫 in the corner is D on the same keys.
+    expect(marked()).toEqual(new Set(["G", "Am", "Bm", "C", "D", "Em", "E𝄫"]));
+    expect(screen.getByText(/The seventh, F♯°, is not a triangle/)).toBeInTheDocument();
+    expect(container.querySelectorAll(".tonnetz__line").length).toBeGreaterThan(0);
   });
 });

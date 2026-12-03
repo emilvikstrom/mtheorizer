@@ -231,6 +231,21 @@ describe("parseRoute", () => {
     });
   });
 
+  it("keeps the chain and the marked key in the Tonnetz link", () => {
+    const route = {
+      page: "tonnetz",
+      root: note("C"),
+      mode: "major",
+      chain: ["P", "L", "R"],
+      area: key(note("F", 1), "minor"),
+    } as const;
+    expect(formatRoute(route)).toBe("#/tonnetz/C/major?chain=PLR&key=Fs-minor");
+    expect(parseRoute("#/tonnetz/C/major?chain=PLR&key=Fs-minor")).toEqual(route);
+    const plain = { page: "tonnetz", root: note("C"), mode: "major" };
+    for (const query of ["chain=PLX", `chain=${"P".repeat(25)}`, "chain=", "key=Ds-major", "key=C"])
+      expect(parseRoute(`#/tonnetz/C/major?${query}`)).toEqual(plain);
+  });
+
   it("falls back to C major on the Tonnetz for a broken link", () => {
     const fallback = { page: "tonnetz", root: note("C"), mode: "major" };
     expect(parseRoute("#/tonnetz")).toEqual(fallback);
