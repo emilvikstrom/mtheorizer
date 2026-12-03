@@ -3663,3 +3663,10 @@ body {
   font-size: 0.9rem;
   color: var(--muted);
 }
+
+/* As wide as its text, also when it sits in a grid or a column that would stretch it. */
+.voicing-show-all {
+  align-self: flex-start;
+  justify-self: start;
+  min-height: 2.75rem;
+}

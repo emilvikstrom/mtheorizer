@@ -37,7 +37,7 @@ export function SmoothVoicing({ names, smooth, onToggle, voiced, playing }: Smoo
       {voiced && voiced.transitions.length > 0 && (
         <button
           type="button"
-          className="toggle"
+          className="toggle voicing-show-all"
           aria-pressed={allOpen}
           onClick={() => setAllOpen((open) => !open)}
         >
