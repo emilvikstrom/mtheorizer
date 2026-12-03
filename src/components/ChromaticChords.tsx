@@ -8,6 +8,7 @@ import {
   chromaticOnKeyboard,
   formatKey,
   formatNote,
+  noteEquals,
 } from "../theory";
 
 import { Piano } from "./Piano";
@@ -66,9 +67,10 @@ export function ChromaticChords({ value, onOpenChord }: ChromaticChordsProps) {
               {chord.soundsLike && (
                 <p className="chromatic__text">
                   Sounds like <strong>{chord.soundsLike.symbol}</strong> (
-                  {tones(chord.soundsLike.notes)}), where{" "}
-                  {formatNote(chord.soundsLike.respelled.here)} is spelled{" "}
-                  {formatNote(chord.soundsLike.respelled.there)}.
+                  {tones(chord.soundsLike.notes)})
+                  {noteEquals(chord.soundsLike.respelled.here, chord.soundsLike.respelled.there)
+                    ? ", spelled the same way."
+                    : `, where ${formatNote(chord.soundsLike.respelled.here)} is spelled ${formatNote(chord.soundsLike.respelled.there)}.`}
                 </p>
               )}
               <ChromaticPiano chord={chord} keyName={formatKey(value)} />

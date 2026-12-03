@@ -26,6 +26,12 @@ describe("ChromaticChords", () => {
     expect(german).toHaveTextContent("F♯ is spelled G♭");
   });
 
+  it("does not say that the French sixth's F♯ is spelled F♯", () => {
+    render(<ChromaticChords value={cMajor} onOpenChord={() => {}} />);
+    const french = screen.getByText("French sixth").closest("li") as HTMLElement;
+    expect(french).toHaveTextContent("Sounds like D7♭5 (D–F♯–A♭–C), spelled the same way.");
+  });
+
   it("opens the Neapolitan triad and the dominant seventh in the chord view", async () => {
     const onOpenChord = vi.fn();
     render(<ChromaticChords value={cMajor} onOpenChord={onOpenChord} />);
