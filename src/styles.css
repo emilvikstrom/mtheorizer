@@ -3585,3 +3585,26 @@ body {
   margin: 0 0 4px;
   font-size: 0.85rem;
 }
+
+/* The pair of chords that is heard while a whole progression plays. */
+
+.voice-leading__step[data-playing="true"] {
+  outline: 2px dashed var(--sounding);
+  outline-offset: 4px;
+}
+
+.two-chords summary {
+  cursor: pointer;
+}
+
+.two-chords__pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.two-chords__pick {
+  display: grid;
+  gap: 0.25rem;
+}

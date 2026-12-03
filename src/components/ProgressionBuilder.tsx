@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { audioSupported, planProgression, playNotes, stopPlayback } from "../audio/playback";
+import { audioSupported, stopPlayback } from "../audio/playback";
 import {
   type BuilderChord,
   type BuilderSize,
@@ -7,6 +7,7 @@ import {
   MAX_BUILDER_CHORDS,
   NEXT_REASONS,
   type Note,
+  type ProgressionChord,
   TONALITY_DESCRIPTIONS,
   type Tonality,
   addBuilderChord,
@@ -17,6 +18,7 @@ import {
   builderSourceText,
   characteristic,
   chordOnKeyboard,
+  describeVoiceLeading,
   fitBuilderChords,
   formatBuilderChords,
   formatNote,
@@ -39,6 +41,8 @@ import { SmoothVoicing } from "./SmoothVoicing";
 import { ProgressionNotation } from "./Staff";
 import { SoundSettings } from "./SoundSettings";
 import { TonalityPicker, TonicPicker } from "./TonalityPicker";
+import { VoiceLeadingPiano } from "./VoiceLeadingPiano";
+import { usePlayChain } from "./usePlayChain";
 
 interface ProgressionBuilderProps {
   value: Tonality;
@@ -105,6 +109,12 @@ export function ProgressionBuilder({
   });
   const voiced = smooth ? voiceProgression(chords.map(({ chord }) => chord)) : undefined;
 
+  const chain = usePlayChain(
+    voiced
+      ? voiced.voicings.map((tones) => tones.map((t) => t.midi))
+      : chords.map(({ chord }) => chordOnKeyboard(chord).map((t) => t.midi)),
+  );
+
   const halt = () => {
     clearTimeout(timer.current);
     timer.current = undefined;
@@ -119,13 +129,7 @@ export function ProgressionBuilder({
   }, [value, steps, smooth]);
 
   const run = () => {
-    const seconds = playNotes(
-      planProgression(
-        voiced
-          ? voiced.voicings.map((tones) => tones.map((t) => t.midi))
-          : chords.map(({ chord }) => chordOnKeyboard(chord).map((t) => t.midi)),
-      ),
-    );
+    const seconds = chain.play();
     setPlaying(true);
     // The tempo setting scales the plan, so the pause before the next round is the length played.
     timer.current = setTimeout(
@@ -429,8 +433,11 @@ export function ProgressionBuilder({
             smooth={smooth}
             onToggle={() => setSmooth((on) => !on)}
             voiced={voiced}
+            playing={chain.index}
           />
         )}
+
+        {chords.length > 1 && <TwoChords chords={chords} />}
 
         <div className="builder__footer">
           {steps.length > 0 && (
@@ -465,5 +472,47 @@ export function ProgressionBuilder({
         )}
       </section>
     </div>
+  );
+}
+
+/** The voice leading between any two chords of the progression, next to each other or not. */
+function TwoChords({ chords }: { chords: readonly ProgressionChord[] }) {
+  const [picked, setPicked] = useState<readonly [number, number]>([0, 1]);
+  const last = chords.length - 1;
+  const from = Math.min(picked[0], last);
+  const to = Math.min(picked[1], last);
+  const a = chords[from]?.chord;
+  const b = chords[to]?.chord;
+  const leading = a && b ? voiceProgression([a, b]).transitions[0] : undefined;
+  const picker = (label: string, value: number, onPick: (index: number) => void) => (
+    <label className="two-chords__pick">
+      <span className="related__label">{label}</span>
+      <select
+        className="pivots__select"
+        value={value}
+        onChange={(event) => onPick(Number(event.target.value))}
+      >
+        {chords.map(({ chord, step }, i) => (
+          <option key={i} value={i}>
+            {i + 1}. {chord.symbol} ({step.roman})
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <details className="two-chords">
+      <summary>Voice leading between two chords</summary>
+      <div className="two-chords__pickers">
+        {picker("From", from, (i) => setPicked([i, to]))}
+        {picker("To", to, (i) => setPicked([from, i]))}
+      </div>
+      {a && b && leading && (
+        <>
+          <p className="voice-leading__text">{describeVoiceLeading(leading)}</p>
+          <VoiceLeadingPiano leading={leading} names={[a.symbol, b.symbol]} />
+        </>
+      )}
+    </details>
   );
 }

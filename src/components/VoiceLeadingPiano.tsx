@@ -1,12 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
-import {
-  PROGRESSION_STEP,
-  audioSupported,
-  planProgression,
-  playNotes,
-  stopPlayback,
-} from "../audio/playback";
-import { getAudioSettings } from "../audio/settings";
+import { useId } from "react";
+import { audioSupported } from "../audio/playback";
 import { useSounding } from "../audio/sounding";
 import {
   type VoiceLeading,
@@ -25,6 +18,7 @@ import {
   octaveOf,
   visibleSpan,
 } from "./Piano";
+import { type PairPhase, usePlayChain } from "./usePlayChain";
 
 /** Space between the two keyboards, where the lines run. */
 const GAP = 90;
@@ -33,43 +27,12 @@ interface VoiceLeadingPianoProps {
   leading: VoiceLeading;
   /** The two chords, e.g. "C" and "Am", for the description. */
   names: readonly [string, string];
+  /** Which keyboard to light while a longer run of chords plays, when this pair is the one heard. */
+  phase?: PairPhase;
 }
 
 /** Where a key's line starts and ends: the middle of the key. */
 const centre = (shape: KeyShape) => shape.x + (shape.black ? BLACK_WIDTH : WHITE_WIDTH) / 2;
-
-/** Which chord is playing: the top keyboard's, then the bottom one's. */
-type Phase = "from" | "to";
-
-/**
- * Plays the two chords one after the other and says which of them is sounding, so the keyboards
- * can light up in turn. The sounding tones themselves come from the audio (`useSounding`), so a
- * stop anywhere else puts the lights out too.
- */
-function usePlayPair(from: readonly VoicedTone[], to: readonly VoicedTone[]) {
-  const [phase, setPhase] = useState<Phase | undefined>(undefined);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const clear = () => {
-    for (const t of timers.current) clearTimeout(t);
-    timers.current = [];
-  };
-  useEffect(() => clear, []);
-
-  const play = () => {
-    clear();
-    stopPlayback();
-    const seconds = playNotes(planProgression([from.map((t) => t.midi), to.map((t) => t.midi)]));
-    const { tempo: setTempo } = getAudioSettings();
-    const tempo = setTempo > 0 ? setTempo : 1;
-    // playNotes starts 50 ms from now; the second chord one step later.
-    const at = (secondsFromNow: number, next: Phase | undefined) =>
-      timers.current.push(setTimeout(() => setPhase(next), secondsFromNow * 1000));
-    setPhase("from");
-    at(0.05 + PROGRESSION_STEP / tempo, "to");
-    at(0.05 + Math.max(seconds, PROGRESSION_STEP / tempo), undefined);
-  };
-  return { phase, play };
-}
 
 /** The lower end of a key, where a line from it starts. */
 const lowerEnd = (shape: KeyShape) => (shape.black ? BLACK_HEIGHT : WHITE_HEIGHT);
@@ -84,10 +47,16 @@ const lowerEnd = (shape: KeyShape) => (shape.black ? BLACK_HEIGHT : WHITE_HEIGHT
  *
  * "Play" sounds the first chord and then the second. The keys of the chord that
  * is sounding light up (outlined and with a bar, as on the main piano) and the
- * lines glow while the voices move.
+ * lines glow while the voices move. When the pair is part of a longer run that
+ * plays, `phase` lights it in the same way.
  */
-export function VoiceLeadingPiano({ leading, names }: VoiceLeadingPianoProps) {
-  const { phase, play } = usePlayPair(leading.from, leading.to);
+export function VoiceLeadingPiano({ leading, names, phase: outer }: VoiceLeadingPianoProps) {
+  const { index, play } = usePlayChain([
+    leading.from.map((t) => t.midi),
+    leading.to.map((t) => t.midi),
+  ]);
+  const own = index === undefined ? undefined : index === 0 ? "from" : "to";
+  const phase = outer ?? own;
   const sounding = useSounding();
   const playing = phase !== undefined && sounding.size > 0;
   // Each figure has its own arrowhead, so the colour of one never follows another on the page.

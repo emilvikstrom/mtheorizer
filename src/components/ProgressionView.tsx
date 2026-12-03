@@ -42,6 +42,7 @@ import { SoundSettings } from "./SoundSettings";
 import { TonalityPicker, TonicPicker } from "./TonalityPicker";
 import { SmoothVoicing } from "./SmoothVoicing";
 import { VoiceLeadingPiano } from "./VoiceLeadingPiano";
+import { pairPhase, usePlayChain } from "./usePlayChain";
 import { ProgressionNotation, ProgressionStaff } from "./Staff";
 
 interface ProgressionViewProps {
@@ -156,6 +157,7 @@ function CadenceVoiceLeading({
 }) {
   const names = chords.map(({ chord }) => chord.symbol);
   const voiced = voiceProgression(chords.map(({ chord }) => chord));
+  const chain = usePlayChain(voiced.voicings.map((tones) => tones.map((x) => x.midi)));
   const bars = chords.map(({ chord }, i) => ({
     symbol: chord.symbol,
     tones:
@@ -173,12 +175,27 @@ function CadenceVoiceLeading({
         signature={tonalitySignature(t)}
         name={`${name} cadence in ${formatTonality(t)}, smoothly voiced`}
       />
+      {/* A cadence of two chords is one pair, which has a Play button of its own. */}
+      {audioSupported() && voiced.transitions.length > 1 && (
+        <button
+          type="button"
+          className="play__button"
+          aria-label={`Play ${names.join(", then ")} on the pianos`}
+          onClick={chain.play}
+        >
+          ▶ Play all {names.length} chords
+        </button>
+      )}
       {voiced.transitions.map((transition, i) => (
         <div key={i} className="cadence__voice-step">
           <p className="cadence__voice-text">
             {names[i]} → {names[i + 1]}: {describeVoiceLeading(transition)}
           </p>
-          <VoiceLeadingPiano leading={transition} names={[names[i] ?? "", names[i + 1] ?? ""]} />
+          <VoiceLeadingPiano
+            leading={transition}
+            names={[names[i] ?? "", names[i + 1] ?? ""]}
+            phase={pairPhase(chain.index, i)}
+          />
         </div>
       ))}
     </details>
@@ -294,14 +311,11 @@ export function ProgressionView({
   const [smooth, setSmooth] = useState(false);
   const voiced = smooth ? voiceProgression(chords.map(({ chord }) => chord)) : undefined;
 
-  const play = () =>
-    playNotes(
-      planProgression(
-        voiced
-          ? voiced.voicings.map((tones) => tones.map((x) => x.midi))
-          : chords.map(({ chord }) => chordOnKeyboard(chord).map((x) => x.midi)),
-      ),
-    );
+  const chain = usePlayChain(
+    voiced
+      ? voiced.voicings.map((tones) => tones.map((x) => x.midi))
+      : chords.map(({ chord }) => chordOnKeyboard(chord).map((x) => x.midi)),
+  );
 
   return (
     <div className="progression">
@@ -374,6 +388,7 @@ export function ProgressionView({
           smooth={smooth}
           onToggle={() => setSmooth((on) => !on)}
           voiced={voiced}
+          playing={chain.index}
         />
 
         {audioSupported() && (
@@ -382,7 +397,7 @@ export function ProgressionView({
               type="button"
               className="play__button"
               aria-label={`Play ${progression.name} in ${name}${smooth ? " with smooth voicing" : ""}`}
-              onClick={play}
+              onClick={chain.play}
             >
               ▶ Play progression
             </button>
