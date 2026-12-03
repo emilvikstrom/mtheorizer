@@ -163,7 +163,7 @@ export interface ScaleToneChords {
 }
 
 /**
- * For a scale that does not stack into thirds on every step (the pentatonic and blues scales, the
+ * For a scale that does not have seven notes (the pentatonic and blues scales, the
  * whole-tone, diminished and bebop scales), the chords on each of its notes whose tones are all in
  * the scale. C major pentatonic (C D E G A) gives C, Csus2, C5, C6, Cadd9 and C6/9 on C, but no
  * triad on E, since neither G♯ nor B is in it. Seven-note scales use `chordsInScale` instead.

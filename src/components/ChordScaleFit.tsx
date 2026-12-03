@@ -57,8 +57,8 @@ interface ChordsThatFitProps {
 /**
  * The chords of a scale, each opening in the chord view. A seven-note scale gives the triad and the
  * seventh chord on every degree, by stacking thirds from its own tones. Any other scale (pentatonic,
- * blues, whole-tone, diminished) has no third on every step, so it lists the chords on each note
- * whose tones all lie in the scale: sus, power and sixth chords as much as triads.
+ * blues, whole-tone, diminished) lists the chords on each note whose tones all lie in the scale:
+ * sus, power and sixth chords as much as triads.
  */
 export function ChordsThatFit({ scale, onOpen }: ChordsThatFitProps) {
   const chords = chordsInScale(scale);
@@ -107,7 +107,7 @@ export function ChordsThatFit({ scale, onOpen }: ChordsThatFitProps) {
   );
 }
 
-/** The chords inside a pentatonic, blues or other scale that does not stack into thirds, note by note. */
+/** The chords inside a scale that does not have seven notes, note by note. */
 function ChordsOnEachNote({ scale, onOpen }: ChordsThatFitProps) {
   const rows = scaleToneChords(scale);
   const scaleName = scale.name.replace(/ scale$/, "");
@@ -117,9 +117,8 @@ function ChordsOnEachNote({ scale, onOpen }: ChordsThatFitProps) {
         Chords that fit
       </h3>
       <p className="fit__text">
-        The {scaleName} scale does not have a third on every step, so stacking thirds does not work.
-        These are the chords on each of its notes that use only notes of the scale: many are sus,
-        power and sixth chords.
+        The {scaleName} scale does not have seven notes, so these are not the usual stacked thirds.
+        They are the chords on each note that use only notes of the scale.
       </p>
       <table className="fit__table">
         <thead>
