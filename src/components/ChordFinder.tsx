@@ -22,6 +22,7 @@ import type { IdentifyRoute } from "../route";
 import { storedNeck } from "../neck";
 import { FretPicker } from "./FretPicker";
 import { MidiInput } from "./MidiInput";
+import { SameKeys } from "./SameKeys";
 import { OptionPicker, type PickerOption } from "./OptionPicker";
 import { Piano } from "./Piano";
 
@@ -202,6 +203,7 @@ export function ChordFinder({ route, onRoute, onOpen }: ChordFinderProps) {
             <h3 className="finder__count">
               {matches.length === 1 ? "1 chord fits" : `${matches.length} chords fit`}
             </h3>
+            <SameKeys matches={matches} onOpen={onOpen} />
             <ul className="finder__list">
               {matches.slice(0, MAX_SUGGESTIONS).map((match) => (
                 <li key={`${match.symbol}-${match.chord.quality.id}`}>

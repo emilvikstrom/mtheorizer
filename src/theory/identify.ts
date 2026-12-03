@@ -7,6 +7,7 @@ import {
   preferredRootSpelling,
 } from "./chords";
 import { type Note, formatNote, mod12, note, pitchClass } from "./notes";
+import { enharmonicRoots, isSymmetricChord } from "./symmetry";
 import { inversionCount } from "./voicing";
 
 /** A chord that fits a set of pitch classes. */
@@ -130,4 +131,23 @@ export function matchInversion(match: ChordMatch): number {
 
 function accidentals(root: Note): number {
   return Math.abs(root.accidental);
+}
+
+/**
+ * The matches that name one symmetric chord on each of its roots: pressing the keys of C°7 gives
+ * C°7, D♯°7, F♯°7 and A°7, best match first and then upwards from its root. Chords with a tone
+ * left out don't count, as the keys pressed are then not symmetric. Nothing for other keys.
+ */
+export function symmetricMatches(matches: readonly ChordMatch[]): ChordMatch[] {
+  const first = matches.find((m) => m.omitted.length === 0 && isSymmetricChord(m.chord));
+  if (!first) return [];
+  return enharmonicRoots(first.chord).flatMap((root) => {
+    const match = matches.find(
+      (m) =>
+        m.omitted.length === 0 &&
+        m.chord.quality.id === first.chord.quality.id &&
+        pitchClass(m.chord.root) === pitchClass(root),
+    );
+    return match ? [match] : [];
+  });
 }

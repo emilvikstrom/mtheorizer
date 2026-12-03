@@ -17,7 +17,11 @@ import {
   scaleOnPitchClass,
   scaleTranspositions,
   spellScale,
+  symmetricGroups,
+  symmetricMatches,
   symmetryPeriod,
+  identifyChords,
+  twinScales,
 } from ".";
 
 const ROOTS = Array.from({ length: 12 }, (_, pc) => pc);
@@ -182,6 +186,79 @@ describe("symmetric scales", () => {
       expect(pcsOf(wh.tonic, "diminishedWholeHalf")).toEqual(
         pcsOf(hw.tonic, "diminishedHalfWhole"),
       );
+    }
+  });
+});
+
+describe("twinScales", () => {
+  const pcsOf = (tonic: Note, id: ScaleId) =>
+    sorted(spellScale(tonic, id).tones.map((t) => pitchClass(t.note)));
+
+  it("finds the half–whole scales on the keys of C whole–half, D first", () => {
+    const twins = twinScales(C, "diminishedWholeHalf");
+    expect(names(twins.map((t) => t.tonic))).toEqual(["D", "F", "Ab", "B"]);
+    expect(twins.every((t) => t.scaleId === "diminishedHalfWhole")).toBe(true);
+  });
+
+  it.each(ROOTS)("diminished scales on pitch class %i: four twins a step up, same keys", (pc) => {
+    for (const [id, other, up] of [
+      ["diminishedWholeHalf", "diminishedHalfWhole", 2],
+      ["diminishedHalfWhole", "diminishedWholeHalf", 1],
+    ] as const) {
+      const { tonic } = scaleOnPitchClass(pc, id);
+      const twins = twinScales(tonic, id);
+      expect(twins.map((t) => pitchClass(t.tonic))).toEqual(
+        [0, 3, 6, 9].map((n) => (pc + up + n) % 12),
+      );
+      for (const twin of twins) {
+        expect(twin.scaleId).toBe(other);
+        expect(pcsOf(twin.tonic, twin.scaleId)).toEqual(pcsOf(tonic, id));
+      }
+    }
+  });
+
+  it.each(ROOTS)("gives nothing for the other scales on pitch class %i", (pc) => {
+    for (const id of ["wholeTone", "major", "altered", "minorBlues"] as const) {
+      expect(twinScales(scaleOnPitchClass(pc, id).tonic, id)).toEqual([]);
+    }
+  });
+});
+
+describe("symmetricGroups", () => {
+  it.each([
+    ["diminished7", 3, 4],
+    ["augmented", 4, 3],
+  ] as const)("%s: %i groups of %i, every root once", (quality, count, size) => {
+    const groups = symmetricGroups(quality);
+    expect(groups).toHaveLength(count);
+    expect(sorted(groups.flat().map((c) => pitchClass(c.root)))).toEqual(ROOTS);
+    for (const group of groups) {
+      expect(group).toHaveLength(size);
+      for (const chord of group) expect(keysOf(chord)).toEqual(keysOf(group[0]!));
+    }
+    // Different groups are different keys.
+    expect(new Set(groups.map((g) => keysOf(g[0]!).join())).size).toBe(count);
+  });
+});
+
+describe("symmetricMatches", () => {
+  it.each(ROOTS)("lists every root of the symmetric chords on pitch class %i", (pc) => {
+    for (const quality of ["diminished7", "augmented"] as const) {
+      const chord = chordOnPitchClass(pc, quality);
+      const pressed = keysOf(chord);
+      const found = symmetricMatches(identifyChords(pressed, { bass: pc }));
+      // The bass is the best match's root, and the others follow upwards.
+      expect(found[0]?.chord.symbol).toBe(chord.symbol);
+      expect(found.map((m) => m.chord.symbol)).toEqual(
+        enharmonicChords(chord).map((c) => c.symbol),
+      );
+    }
+  });
+
+  it.each(ROOTS)("gives nothing for a major triad or a seventh chord on pitch class %i", (pc) => {
+    for (const quality of ["major", "dominant7"] as const) {
+      const pressed = keysOf(chordOnPitchClass(pc, quality));
+      expect(symmetricMatches(identifyChords(pressed))).toEqual([]);
     }
   });
 });

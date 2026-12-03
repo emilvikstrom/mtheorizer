@@ -3670,3 +3670,91 @@ body {
   justify-self: start;
   min-height: 2.75rem;
 }
+
+/* Symmetric chords as shapes on the circle of fifths. */
+.symmetry {
+  min-width: 0;
+  margin-top: 28px;
+}
+
+.symmetry__body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+  align-items: center;
+}
+
+.symmetry__svg {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+}
+
+.symmetry__ring {
+  fill: none;
+  stroke: var(--border);
+}
+
+.symmetry__shape {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+/* Each group has a dash pattern of its own. */
+.symmetry__shape[data-group="2"] {
+  stroke-dasharray: 7 4;
+}
+
+.symmetry__shape[data-group="3"] {
+  stroke-dasharray: 2 3;
+}
+
+.symmetry__shape[data-group="4"] {
+  stroke-dasharray: 10 3 2 3;
+}
+
+.symmetry__shape[data-selected="true"] {
+  stroke: var(--accent-ink-tone);
+  stroke-width: 3.5;
+}
+
+.symmetry__note circle {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.symmetry__note[data-selected="true"] circle {
+  stroke: var(--accent-ink-tone);
+  stroke-width: 3;
+}
+
+.symmetry__note text {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.symmetry__note .symmetry__name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.symmetry__groups {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.symmetry__group {
+  display: grid;
+  gap: 4px;
+}
+
+.symmetry__number {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
