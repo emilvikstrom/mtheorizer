@@ -10,7 +10,7 @@ describe("NegativeHarmony", () => {
   it("is marked as experimental and one convention among several", () => {
     render(<NegativeHarmony value={cMajor} onOpenChord={() => {}} />);
     expect(screen.getByText("Experimental")).toBeInTheDocument();
-    expect(screen.getByText(/one convention among several/)).toBeInTheDocument();
+    expect(screen.getByText(/conventions among several/)).toBeInTheDocument();
   });
 
   it("lists each diatonic triad of C major with its negative", () => {
@@ -37,5 +37,33 @@ describe("NegativeHarmony", () => {
     render(<NegativeHarmony value={cMajor} onOpenChord={onOpenChord} />);
     await userEvent.click(screen.getByRole("button", { name: "Open Cm in Chords" }));
     expect(onOpenChord).toHaveBeenLastCalledWith(note("C"), "minor");
+  });
+
+  it("mirrors around the tonic and around each chord's root when that axis is chosen", async () => {
+    render(<NegativeHarmony value={cMajor} onOpenChord={() => {}} />);
+    const axes = within(screen.getByRole("group", { name: "Mirror axis" }));
+    await userEvent.click(axes.getByRole("button", { name: "At the tonic" }));
+    const list = () =>
+      within(screen.getByRole("list", { name: "Negative chords" })).getAllByRole("listitem");
+    expect(list()[0]).toHaveTextContent("C → Fm");
+    expect(list()[4]).toHaveTextContent("G → B♭m");
+    expect(screen.getByText(/fifth below \(F\)/)).toBeInTheDocument();
+    await userEvent.click(axes.getByRole("button", { name: "Around each chord's root" }));
+    expect(list()[4]).toHaveTextContent("G → Cm");
+    expect(axes.getByRole("button", { name: "Around each chord's root" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("reports the axis when the link holds it", async () => {
+    const onAxis = vi.fn();
+    render(<NegativeHarmony value={cMajor} onOpenChord={() => {}} axis="root" onAxis={onAxis} />);
+    expect(screen.getByRole("button", { name: "Around each chord's root" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "At the tonic" }));
+    expect(onAxis).toHaveBeenLastCalledWith("tonic");
   });
 });

@@ -43,6 +43,8 @@ import {
   isReadableTonic,
   isSpellingGroup,
   isTonalityId,
+  isNegativeAxis,
+  type NegativeAxis,
   key,
   keyEquals,
   keysAt,
@@ -78,6 +80,7 @@ export type { GuitarOptions } from "./neck";
  *   #/C/major?on=piano&show=intervals  chord with intervals (R 3 5) on the keys; also names, steps, none
  *   #/circle/Bb/major              circle of fifths with B♭ major selected
  *   #/circle/A/minor?camelot=1     the same with the Camelot wheel (8A) shown
+ *   #/circle/C/major?topic=mirror&axis=tonic  negative harmony, mirrored at the tonic
  *   #/progression/Ab/pop           the I–V–vi–IV progression in A♭ major
  *   #/progression/C/pop?tags=jazz,sad&in=dorian  the same, with the finder's keywords and tonality
  *   #/progression/C/pop?lt=half    with the half-diminished (ø7) secondary leading-tone chords
@@ -146,11 +149,23 @@ export interface ScaleRoute extends GuitarOptions, DisplayOptions {
 
 export type LookupRoute = ChordRoute | ScaleRoute;
 
+/** What the key panel under the circle shows, one at a time. */
+export const KEY_TOPICS = ["chords", "nearby", "dominants", "borrowed", "mirror"] as const;
+
+export type KeyTopic = (typeof KEY_TOPICS)[number];
+
+const isKeyTopic = (value: unknown): value is KeyTopic =>
+  (KEY_TOPICS as readonly unknown[]).includes(value);
+
 export interface CircleRoute {
   readonly page: "circle";
   readonly key: Key;
   /** The circle numbered as the Camelot wheel. */
   readonly camelot?: true;
+  /** The key panel's topic; the key's chords when left out. */
+  readonly topic?: Exclude<KeyTopic, "chords">;
+  /** The negative-harmony axis, when it is not the one between tonic and fifth. */
+  readonly axis?: Exclude<NegativeAxis, "fifth">;
 }
 
 /**
@@ -166,6 +181,8 @@ export interface ProgressionRoute {
   readonly only?: TonalityId;
   /** The secondary leading-tone chords are shown half-diminished (ø7) before major chords. */
   readonly leading?: "halfDiminished";
+  /** The progression mirrored (negative harmony) around this axis, shown under it. */
+  readonly mirror?: NegativeAxis;
 }
 
 /**
@@ -429,14 +446,21 @@ export function formatRoute(route: Route): string {
     }
     case "scale":
       return `#/${formatRouteNote(route.root)}/scale/${route.scaleId}?on=${route.instrument}${formatVs(route.over, "over")}${formatGuitarOptions(route)}`;
-    case "circle":
-      return `#/circle/${formatRouteNote(route.key.tonic)}/${route.key.mode}${route.camelot ? "?camelot=1" : ""}`;
+    case "circle": {
+      const options = [
+        ...(route.camelot ? ["camelot=1"] : []),
+        ...(route.topic ? [`topic=${route.topic}`] : []),
+        ...(route.axis ? [`axis=${route.axis}`] : []),
+      ];
+      return `#/circle/${formatRouteNote(route.key.tonic)}/${route.key.mode}${options.length > 0 ? `?${options.join("&")}` : ""}`;
+    }
     case "progression": {
       const filter: string[] = [];
       const tags = sortProgressionTags(route.tags ?? []);
       if (tags.length > 0) filter.push(`tags=${tags.join(",")}`);
       if (route.only) filter.push(`in=${route.only}`);
       if (route.leading) filter.push("lt=half");
+      if (route.mirror) filter.push(`mirror=${route.mirror}`);
       return `#/progression/${formatRouteNote(route.tonic)}/${route.id}${filter.length > 0 ? `?${filter.join("&")}` : ""}`;
     }
     case "build": {
@@ -735,9 +759,15 @@ function parseLink(
   if (parts[0] === "circle") {
     const k = parseCircleKey(parts[1], parts[2]);
     if (!k) return strict ? undefined : defaultCircleRoute();
-    return query.get("camelot") === "1"
-      ? { page: "circle", key: k, camelot: true }
-      : { page: "circle", key: k };
+    const topic = query.get("topic");
+    const axis = query.get("axis");
+    return {
+      page: "circle",
+      key: k,
+      ...(query.get("camelot") === "1" ? { camelot: true as const } : {}),
+      ...(isKeyTopic(topic) && topic !== "chords" ? { topic } : {}),
+      ...(isNegativeAxis(axis) && axis !== "fifth" ? { axis } : {}),
+    };
   }
 
   if (parts[0] === "progression") {
@@ -754,6 +784,9 @@ function parseLink(
           ...(tags.length > 0 ? { tags } : {}),
           ...(only !== null && isTonalityId(only) ? { only } : {}),
           ...(query.get("lt") === "half" ? { leading: "halfDiminished" as const } : {}),
+          ...(isNegativeAxis(query.get("mirror"))
+            ? { mirror: query.get("mirror") as NegativeAxis }
+            : {}),
         };
       }
     }

@@ -2,24 +2,78 @@ import { useState } from "react";
 import {
   type ChordQualityId,
   type Key,
+  NEGATIVE_AXES,
+  NEGATIVE_AXIS_LABELS,
+  type NegativeAxis,
   type Note,
   formatKey,
   formatNote,
+  PERFECT_FIFTH,
+  PERFECT_FOURTH,
   negativeDiatonic,
+  transpose,
 } from "../theory";
 
 interface NegativeHarmonyProps {
   value: Key;
   onOpenChord: (root: Note, quality: ChordQualityId) => void;
+  /** The mirror axis, when the link holds it; otherwise the panel keeps it. */
+  axis?: NegativeAxis;
+  onAxis?: (axis: NegativeAxis) => void;
+}
+
+/** The choice of mirror axis, shared by the key panel and the progressions. */
+export function NegativeAxisPicker({
+  value,
+  onChange,
+}: {
+  value: NegativeAxis;
+  onChange: (axis: NegativeAxis) => void;
+}) {
+  return (
+    <div className="negative__size" role="group" aria-label="Mirror axis">
+      {NEGATIVE_AXES.map((option) => (
+        <button
+          key={option}
+          type="button"
+          className="toggle"
+          aria-pressed={value === option}
+          onClick={() => onChange(option)}
+        >
+          {NEGATIVE_AXIS_LABELS[option]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** One sentence on how the chosen axis mirrors, with the tonic of `where` as the example. */
+export function axisText(tonic: Note, axis: NegativeAxis, where: string): string {
+  const t = formatNote(tonic);
+  const fifth = formatNote(transpose(tonic, PERFECT_FIFTH));
+  switch (axis) {
+    case "fifth":
+      return `Every note is mirrored around the axis halfway between the tonic and the dominant of ${where}, so ${t} swaps with ${fifth}, and the major and minor colours are flipped.`;
+    case "tonic":
+      return `Every note is mirrored around the tonic of ${where}: ${t} stays where it is, and the fifth above (${fifth}) swaps with the fifth below (${formatNote(transpose(tonic, PERFECT_FOURTH))}), so the dominant and the subdominant change places.`;
+    case "root":
+      return "Every chord is mirrored around its own root, wherever it stands: the root stays, the third above becomes the third below, and the fifth above becomes the fifth below. A major chord turns into the minor chord a fifth below it.";
+  }
 }
 
 const tones = (notes: readonly Note[]) => notes.map((n) => formatNote(n)).join("–");
 
 /** Each diatonic chord of the selected key next to its mirror image (experimental). */
-export function NegativeHarmony({ value, onOpenChord }: NegativeHarmonyProps) {
+export function NegativeHarmony({
+  value,
+  onOpenChord,
+  axis: axisProp,
+  onAxis,
+}: NegativeHarmonyProps) {
   const [size, setSize] = useState<"triads" | "sevenths">("triads");
-  const rows = negativeDiatonic(value, size);
-  const tonic = formatNote(value.tonic);
+  const [ownAxis, setOwnAxis] = useState<NegativeAxis>("fifth");
+  const axis = axisProp ?? ownAxis;
+  const rows = negativeDiatonic(value, size, axis);
 
   return (
     <div className="key-details__section negative">
@@ -27,12 +81,10 @@ export function NegativeHarmony({ value, onOpenChord }: NegativeHarmonyProps) {
         Negative harmony <span className="negative__badge">Experimental</span>
       </h3>
       <p className="key-details__text">
-        Every note is mirrored around the axis halfway between the tonic and the dominant of{" "}
-        {formatKey(value)}, so {tonic} swaps with{" "}
-        {formatNote(rows[0]?.negative.notes[0] ?? value.tonic)}, and the major and minor colours are
-        flipped. This is one convention among several, so treat the result as an idea to try, not a
-        rule.
+        {axisText(value.tonic, axis, formatKey(value))} These are three conventions among several,
+        so treat the result as an idea to try, not a rule.
       </p>
+      <NegativeAxisPicker value={axis} onChange={onAxis ?? setOwnAxis} />
       <div className="negative__size" role="group" aria-label="Chord size">
         {(["triads", "sevenths"] as const).map((option) => (
           <button

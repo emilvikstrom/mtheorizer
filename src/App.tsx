@@ -17,6 +17,7 @@ import {
   type BuildRoute,
   type ChordRoute,
   type CircleRoute,
+  type KeyTopic,
   type IdentifyRoute,
   type ScaleFinderRoute,
   type ScaleRoute,
@@ -39,6 +40,7 @@ import {
 import {
   type BuilderChord,
   type Key,
+  type NegativeAxis,
   addBuilderChord,
   keyTonality,
   matchInversion,
@@ -55,6 +57,30 @@ type Tab =
   | "quiz"
   | "tonnetz"
   | "settings";
+
+/** The circle link with the Camelot wheel, topic or axis changed; defaults are left out. */
+function circleRoute(
+  route: CircleRoute,
+  change: { camelot?: boolean; topic?: KeyTopic; axis?: NegativeAxis },
+): CircleRoute {
+  const camelot = change.camelot ?? route.camelot ?? false;
+  const topic = change.topic ?? route.topic ?? "chords";
+  const axis = change.axis ?? route.axis ?? "fifth";
+  return {
+    page: "circle",
+    key: route.key,
+    ...(camelot ? { camelot: true } : {}),
+    ...(topic !== "chords" ? { topic } : {}),
+    ...(axis !== "fifth" ? { axis } : {}),
+  };
+}
+
+/** The progression link without its mirror. */
+function withoutMirror(route: ProgressionRoute): ProgressionRoute {
+  const rest: ProgressionRoute = { ...route };
+  delete (rest as { mirror?: NegativeAxis }).mirror;
+  return rest;
+}
 
 const TABS: readonly TabItem<Tab>[] = [
   { id: "chords", label: "Chords" },
@@ -198,13 +224,13 @@ export function App() {
         {route.page === "circle" ? (
           <CircleOfFifthsView
             value={route.key}
-            onChange={(key) =>
-              navigate({ page: "circle", key, ...(route.camelot ? { camelot: true } : {}) })
-            }
+            onChange={(key) => navigate({ ...route, key })}
             camelot={route.camelot ?? false}
-            onCamelot={(on) =>
-              navigate({ page: "circle", key: route.key, ...(on ? { camelot: true } : {}) })
-            }
+            onCamelot={(on) => navigate(circleRoute(route, { camelot: on }))}
+            topic={route.topic ?? "chords"}
+            onTopic={(topic) => navigate(circleRoute(route, { topic }), { replace: true })}
+            axis={route.axis ?? "fifth"}
+            onAxis={(axis) => navigate(circleRoute(route, { axis }), { replace: true })}
             onBuild={addToBuilder}
             onOpenChord={(root, quality) =>
               navigate({
@@ -247,6 +273,7 @@ export function App() {
                 tonic: route.tonic,
                 id: route.id,
                 ...(route.leading ? { leading: route.leading } : {}),
+                ...(route.mirror ? { mirror: route.mirror } : {}),
               };
               navigate(
                 {
@@ -257,6 +284,16 @@ export function App() {
                 { replace: true },
               );
             }}
+            mirror={route.mirror}
+            onMirror={(mirror) =>
+              navigate(
+                {
+                  ...withoutMirror(route),
+                  ...(mirror ? { mirror } : {}),
+                },
+                { replace: true },
+              )
+            }
             leading={route.leading ?? "diminished"}
             onLeading={(variant) =>
               navigate(
@@ -267,6 +304,7 @@ export function App() {
                   ...(route.tags ? { tags: route.tags } : {}),
                   ...(route.only ? { only: route.only } : {}),
                   ...(variant === "halfDiminished" ? { leading: variant } : {}),
+                  ...(route.mirror ? { mirror: route.mirror } : {}),
                 },
                 { replace: true },
               )

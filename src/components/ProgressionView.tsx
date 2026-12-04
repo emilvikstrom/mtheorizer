@@ -27,6 +27,7 @@ import {
   formatTonality,
   type Key,
   type LeadingToneVariant,
+  type NegativeAxis,
   progressionChords,
   progressionTonalityOn,
   retune,
@@ -40,6 +41,7 @@ import {
 } from "../theory";
 import { ChromaticChords } from "./ChromaticChords";
 import { LeadingToneChords } from "./LeadingToneChords";
+import { NegativeProgression } from "./NegativeProgression";
 import { SoundSettings } from "./SoundSettings";
 import { TonalityPicker, TonicPicker } from "./TonalityPicker";
 import { SmoothVoicing } from "./SmoothVoicing";
@@ -64,6 +66,9 @@ interface ProgressionViewProps {
   /** °7 or ø7 for the secondary leading-tone chords, when the link holds it. */
   leading?: LeadingToneVariant;
   onLeading?: (variant: LeadingToneVariant) => void;
+  /** The axis the progression is mirrored around (negative harmony), when the link holds it. */
+  mirror?: NegativeAxis;
+  onMirror?: (axis: NegativeAxis | undefined) => void;
 }
 
 /** Keywords (all must match) and a tonality to narrow the ready-made progressions down. */
@@ -326,7 +331,12 @@ export function ProgressionView({
   onFilter,
   leading,
   onLeading,
+  mirror: mirrorProp,
+  onMirror,
 }: ProgressionViewProps) {
+  const [ownMirror, setOwnMirror] = useState<NegativeAxis | undefined>(undefined);
+  const mirror = onMirror ? mirrorProp : ownMirror;
+  const setMirror = onMirror ?? setOwnMirror;
   const [ownFilter, setOwnFilter] = useState<ProgressionFilter>(NO_FILTER);
   const filter = filterProp ?? ownFilter;
   const progression = PROGRESSIONS[id];
@@ -447,6 +457,15 @@ export function ProgressionView({
           </div>
         )}
       </section>
+
+      <NegativeProgression
+        tonic={t.tonic}
+        name={name}
+        chords={chords}
+        value={mirror}
+        onChange={setMirror}
+        onOpenChord={onOpenChord}
+      />
 
       <Cadences t={t} />
 

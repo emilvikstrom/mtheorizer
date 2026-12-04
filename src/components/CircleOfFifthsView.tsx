@@ -5,6 +5,7 @@ import {
   type ChordQualityId,
   type ChordSize,
   type Key,
+  type NegativeAxis,
   type Note,
   camelotCode,
   chordOnKeyboard,
@@ -16,7 +17,7 @@ import {
 import { CamelotJump } from "./CamelotJump";
 import { CircleOfFifths, type ClickAction, type RingCount } from "./CircleOfFifths";
 import { FifthCircleComma } from "./FifthCircleComma";
-import { KeyDetails } from "./KeyDetails";
+import { KeyDetails, type KeyTopic } from "./KeyDetails";
 import { ModeMap } from "./ModeMap";
 import { SymmetryCircle } from "./SymmetryCircle";
 
@@ -44,6 +45,10 @@ export function CircleOfFifthsView({
   onBuild,
   camelot: camelotProp,
   onCamelot,
+  topic: topicProp,
+  onTopic,
+  axis,
+  onAxis,
 }: {
   value: Key;
   onChange: (key: Key) => void;
@@ -53,7 +58,16 @@ export function CircleOfFifthsView({
   /** Whether the Camelot wheel is shown, when the link holds it; otherwise the view keeps it. */
   camelot?: boolean;
   onCamelot?: (on: boolean) => void;
+  /** The key panel's topic, when the link holds it; otherwise the view keeps it. */
+  topic?: KeyTopic;
+  onTopic?: (topic: KeyTopic) => void;
+  /** The negative-harmony axis, when the link holds it. */
+  axis?: NegativeAxis;
+  onAxis?: (axis: NegativeAxis) => void;
 }) {
+  const [ownTopic, setOwnTopic] = useState<KeyTopic>("chords");
+  const topic = topicProp ?? ownTopic;
+  const setTopic = onTopic ?? setOwnTopic;
   const [rings, setRings] = useState<RingCount>(3);
   const [stepRing, setStepRing] = useState(true);
   const [chordSize, setChordSize] = useState<ChordSize>("triads");
@@ -230,6 +244,10 @@ export function CircleOfFifthsView({
           shownDominant={shownDominant}
           onShowDominant={setDominant}
           onBuild={onBuild}
+          topic={topic}
+          onTopic={setTopic}
+          {...(axis ? { axis } : {})}
+          {...(onAxis ? { onAxis } : {})}
         />
       </div>
       <ModeMap selected={selected} />
