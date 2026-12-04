@@ -1803,6 +1803,36 @@ body {
   font-weight: 700;
 }
 
+/* All the key's secondary dominants at once: thinner arrows, no outline. */
+.circle__dominant--faint .circle__dominant-arrow {
+  stroke-width: 1.5;
+  opacity: 0.75;
+}
+
+/* Borrowed chords: the parallel key's block dashed, and the borrowed chords' step numbers. */
+.circle__borrowed {
+  pointer-events: none;
+}
+
+.circle__parallel {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+}
+
+.circle__borrowed-badge rect {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.circle__borrowed-badge text {
+  fill: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .circle__fall-badge circle {
   fill: var(--accent-root);
   stroke: var(--surface);

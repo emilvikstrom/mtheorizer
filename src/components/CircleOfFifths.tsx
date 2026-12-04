@@ -20,8 +20,9 @@ import {
   keysAt,
   noteEquals,
   ringChords,
-  secondaryDominantArrow,
-  secondaryDominants,
+  type NamedDominantArrow,
+  borrowedOnCircle,
+  secondaryDominantArrows,
 } from "../theory";
 
 /** How many rings to draw: major only, plus minor, plus diminished. */
@@ -411,24 +412,42 @@ function FifthsFall({ value }: { value: Key }) {
   );
 }
 
+/** The arrowhead the secondary dominants' arrows share. */
+function DominantArrowhead() {
+  return (
+    <defs>
+      <marker
+        id="circle-dominant-arrowhead"
+        viewBox="0 0 10 10"
+        refX="8"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto"
+      >
+        <path d="M 0 0 L 10 5 L 0 10 z" className="circle__dominant-head" />
+      </marker>
+    </defs>
+  );
+}
+
 /**
  * A secondary dominant on the circle: its sector outlined with dots, a "V7/x" badge outside the
  * rim, and an arrow running counterclockwise to the chord it resolves to, on that chord's ring.
- * Outline, badge and arrow carry the meaning, not the colour.
+ * Outline, badge and arrow carry the meaning, not the colour. When all of the key's dominants are
+ * drawn at once they are `faint`: thinner, without the outline.
  */
 function DominantArrowMark({
-  value,
-  target,
+  arrow,
   radii,
+  faint = false,
 }: {
-  value: Key;
-  target: number;
+  arrow: NamedDominantArrow;
   radii: Partial<Record<Ring, Radii>>;
+  faint?: boolean;
 }) {
-  const arrow = secondaryDominantArrow(value, target);
-  const dominant = secondaryDominants(value).find((d) => d.target === target);
   const outer = radii.major;
-  if (!arrow || !dominant || !outer) return null;
+  if (!outer) return null;
   // Without the minor ring a minor chord is shown by its relative major, as the keys are.
   const toRadii = radii[arrow.toRing] ?? outer;
   const rFrom = (outer[0] + outer[1]) / 2;
@@ -446,35 +465,65 @@ function DominantArrowMark({
   const [bx, by] = polar(R_FALL, fromAngle);
   return (
     <g
-      className="circle__dominant"
+      className={`circle__dominant${faint ? " circle__dominant--faint" : ""}`}
       data-testid="dominant-arrow"
       data-from={arrow.from}
       data-to={arrow.to}
+      data-roman={arrow.roman}
     >
-      <defs>
-        <marker
-          id="circle-dominant-arrowhead"
-          viewBox="0 0 10 10"
-          refX="8"
-          refY="5"
-          markerWidth="6"
-          markerHeight="6"
-          orient="auto"
-        >
-          <path d="M 0 0 L 10 5 L 0 10 z" className="circle__dominant-head" />
-        </marker>
-      </defs>
-      <path
-        className="circle__dominant-sector"
-        d={sectorPath(outer[0], outer[1], fromAngle - 15, fromAngle + 15)}
-      />
+      {!faint && (
+        <path
+          className="circle__dominant-sector"
+          d={sectorPath(outer[0], outer[1], fromAngle - 15, fromAngle + 15)}
+        />
+      )}
       <path className="circle__dominant-arrow" d={d} markerEnd="url(#circle-dominant-arrowhead)" />
       <g className="circle__dominant-badge">
         <rect x={bx - 22} y={by - 9} width={44} height={18} rx={9} />
         <text x={bx} y={by} textAnchor="middle" dominantBaseline="central">
-          {dominant.roman}
+          {arrow.roman}
         </text>
       </g>
+    </g>
+  );
+}
+
+/**
+ * Borrowed chords: the parallel key's block outlined with dashes, and each borrowed chord with
+ * its step number in this key (♭VI) where a key's own chords have theirs. Chords on a ring that
+ * is not shown are left out.
+ */
+function BorrowedMarks({ value, radii }: { value: Key; radii: Partial<Record<Ring, Radii>> }) {
+  const { parallel, borrowed } = borrowedOnCircle(value);
+  return (
+    <g className="circle__borrowed" data-testid="borrowed-marks">
+      {parallel.map(({ ring, position }) => {
+        const ringRadii = radii[ring];
+        if (!ringRadii) return null;
+        const angle = angleOf(position);
+        return (
+          <path
+            key={`${ring}-${position}`}
+            className="circle__parallel"
+            data-ring={ring}
+            data-position={position}
+            d={sectorPath(ringRadii[0], ringRadii[1], angle - 15, angle + 15)}
+          />
+        );
+      })}
+      {borrowed.map(({ ring, position, roman }) => {
+        const ringRadii = radii[ring];
+        if (!ringRadii) return null;
+        const [x, y] = polar(ringRadii[1] - 10, angleOf(position));
+        return (
+          <g key={roman} className="circle__borrowed-badge" data-roman={roman}>
+            <rect x={x - 14} y={y - 7} width={28} height={14} rx={3} />
+            <text x={x} y={y} textAnchor="middle" dominantBaseline="central">
+              {roman}
+            </text>
+          </g>
+        );
+      })}
     </g>
   );
 }
@@ -498,6 +547,11 @@ interface CircleOfFifthsProps {
   camelot?: boolean;
   /** Draw the secondary dominant aimed at this degree of the key, with an arrow to its target. */
   dominantTarget?: number;
+  /**
+   * What the key panel shows, when it is marked on the circle: every secondary dominant's arrow,
+   * or the parallel key's block and the chords borrowed from it.
+   */
+  topic?: "dominants" | "borrowed";
   onOpenChord?: (root: Note, quality: ChordQualityId) => void;
 }
 
@@ -520,8 +574,16 @@ export function CircleOfFifths({
   fifthsFall: showFall = false,
   camelot = false,
   dominantTarget,
+  topic,
   onOpenChord,
 }: CircleOfFifthsProps) {
+  // One dominant when it is picked, all of them faintly while the topic is shown.
+  const arrows =
+    dominantTarget !== undefined
+      ? secondaryDominantArrows(value).filter((a) => a.target === dominantTarget)
+      : topic === "dominants"
+        ? secondaryDominantArrows(value)
+        : [];
   const segments = useRef(new Map<string, SVGGElement>());
   const radii = RING_RADII[rings];
   const diminishedRadii = radii.diminished;
@@ -673,9 +735,23 @@ export function CircleOfFifths({
         </g>
       )}
 
-      {dominantTarget !== undefined && (
+      {topic === "borrowed" && (
         <g aria-hidden="true">
-          <DominantArrowMark value={value} target={dominantTarget} radii={radii} />
+          <BorrowedMarks value={value} radii={radii} />
+        </g>
+      )}
+
+      {arrows.length > 0 && (
+        <g aria-hidden="true">
+          <DominantArrowhead />
+          {arrows.map((arrow) => (
+            <DominantArrowMark
+              key={arrow.target}
+              arrow={arrow}
+              radii={radii}
+              faint={dominantTarget === undefined}
+            />
+          ))}
         </g>
       )}
     </svg>
