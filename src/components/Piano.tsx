@@ -130,6 +130,16 @@ function PianoKey({
             "aria-label": `${NOTE_NAMES[shape.midi % 12]}${octaveOf(shape.midi)}`,
             onClick: () => onToggle(shape.midi),
             onKeyDown: (event: KeyboardEvent) => {
+              // The arrow keys move to the key a half step lower or higher.
+              if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                event.preventDefault();
+                const step = event.key === "ArrowRight" ? 1 : -1;
+                const next = event.currentTarget
+                  .closest("svg")
+                  ?.querySelector<SVGGElement>(`[role="button"][data-midi="${shape.midi + step}"]`);
+                next?.focus();
+                return;
+              }
               if (event.key !== "Enter" && event.key !== " ") return;
               event.preventDefault();
               onToggle(shape.midi);

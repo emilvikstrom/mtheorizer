@@ -22,6 +22,8 @@ import {
   SCALES,
   type ScaleId,
   type SpellingGroupId,
+  type SpellingOrder,
+  isSpellingOrder,
   type TriadMode,
   STRING_INSTRUMENT_IDS,
   type StringInstrumentId,
@@ -214,7 +216,9 @@ export interface IdentifyRoute extends Omit<GuitarOptions, "left"> {
  * quiz can be limited to major or minor `keys` and to signatures of `upTo` accidentals or fewer
  * (no limit when absent). The spelling drill's `groups` limit its questions (all of them when
  * absent); the listening drill has a `level` (triads when absent) and can turn chords over
- * (`inversions`).
+ * (`inversions`). The spelling drill can ask for the notes in `order` (any order when absent).
+ * `missed` practises only what was answered wrong before, in the key-signature quiz and the
+ * spelling drill.
  */
 export interface QuizRoute {
   readonly page: "quiz";
@@ -225,6 +229,8 @@ export interface QuizRoute {
   readonly groups?: readonly SpellingGroupId[];
   readonly level?: ListeningLevelId;
   readonly inversions?: true;
+  readonly order?: Exclude<SpellingOrder, "any">;
+  readonly missed?: true;
 }
 
 /** Find scales from notes: `notes` are pitch classes (0 = C), in the order they were picked. */
@@ -569,7 +575,7 @@ function parseIdentify(query: URLSearchParams): IdentifyRoute {
 }
 
 /**
- * `#/quiz`, `#/quiz/spelling?seed=7&groups=triads,scales` or
+ * `#/quiz`, `#/quiz/spelling?seed=7&groups=triads,scales&order=root&missed=1` or
  * `#/quiz/listening?seed=7&level=sevenths&inversions=1`.
  */
 function formatQuiz(route: QuizRoute): string {
@@ -587,11 +593,14 @@ function formatQuiz(route: QuizRoute): string {
     if (route.seed !== undefined) signatures.push(`seed=${route.seed}`);
     if (route.keys) signatures.push(`keys=${route.keys}`);
     if (route.upTo !== undefined) signatures.push(`upto=${route.upTo}`);
+    if (route.missed) signatures.push("missed=1");
     return `#/quiz${signatures.length > 0 ? `?${signatures.join("&")}` : ""}`;
   }
   const params: string[] = [];
   if (route.seed !== undefined) params.push(`seed=${route.seed}`);
   if (route.groups) params.push(`groups=${route.groups.join(",")}`);
+  if (route.order) params.push(`order=${route.order}`);
+  if (route.missed) params.push("missed=1");
   return `#/quiz/spelling${params.length > 0 ? `?${params.join("&")}` : ""}`;
 }
 
@@ -690,6 +699,7 @@ function parseQuiz(mode: string | undefined, query: URLSearchParams): QuizRoute 
       ...(seed !== undefined && seed <= MAX_SEED ? { seed } : {}),
       ...(keys === "major" || keys === "minor" ? { keys } : {}),
       ...(upTo !== undefined && upTo <= MAX_UP_TO ? { upTo } : {}),
+      ...(query.get("missed") === "1" ? { missed: true as const } : {}),
     };
   }
   if (mode === "listening") {
@@ -705,11 +715,14 @@ function parseQuiz(mode: string | undefined, query: URLSearchParams): QuizRoute 
     };
   }
   const groups = parseQuizGroups(query.get("groups"));
+  const order = query.get("order") ?? "";
   return {
     page: "quiz",
     mode: "spelling",
     ...(seed !== undefined && seed <= MAX_SEED ? { seed } : {}),
     ...(groups ? { groups } : {}),
+    ...(isSpellingOrder(order) && order !== "any" ? { order } : {}),
+    ...(query.get("missed") === "1" ? { missed: true as const } : {}),
   };
 }
 

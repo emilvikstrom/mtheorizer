@@ -377,6 +377,31 @@ describe("parseRoute", () => {
     }
   });
 
+  it("keeps the spelling drill's order and the missed questions in the link", () => {
+    for (const order of ["root", "inversions"] as const) {
+      const route = {
+        page: "quiz",
+        mode: "spelling",
+        seed: 7,
+        groups: ["triads"],
+        order,
+        missed: true,
+      } as const;
+      expect(formatRoute(route)).toBe(
+        `#/quiz/spelling?seed=7&groups=triads&order=${order}&missed=1`,
+      );
+      expect(parseRouteStrict(formatRoute(route))).toEqual(route);
+    }
+    expect(parseRoute("#/quiz/spelling?seed=7&order=any&missed=yes")).toEqual({
+      page: "quiz",
+      mode: "spelling",
+      seed: 7,
+    });
+    const keys = { page: "quiz", seed: 3, keys: "minor", missed: true } as const;
+    expect(formatRoute(keys)).toBe("#/quiz?seed=3&keys=minor&missed=1");
+    expect(parseRouteStrict(formatRoute(keys))).toEqual(keys);
+  });
+
   it("keeps the key panel's topic and the mirror axis in the circle link", () => {
     const route = {
       page: "circle",
