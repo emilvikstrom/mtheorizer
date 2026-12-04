@@ -1,6 +1,13 @@
-import { type ChordQualityId, buildChord, chordSymbol } from "./chords";
+import { type ChordQualityId, type ChordRole, buildChord, chordSymbol } from "./chords";
 import {
   AUGMENTED_FOURTH,
+  AUGMENTED_SIXTH,
+  MAJOR_SEVENTH,
+  MAJOR_THIRD,
+  PERFECT_FIFTH,
+  PERFECT_FOURTH,
+  PERFECT_UNISON,
+  type Interval,
   MAJOR_SECOND,
   MINOR_SECOND,
   MINOR_SIXTH,
@@ -8,7 +15,9 @@ import {
   transpose,
 } from "./intervals";
 import { type Key } from "./keys";
-import { type Note, formatNote, pitchClass } from "./notes";
+import { type Note, formatNote, mod12, noteEquals, pitchClass } from "./notes";
+import { type VoicedProgression, linkVoicings } from "./voiceLeading";
+import { type KeyboardTone, type VoicedTone, midiOf } from "./voicing";
 
 /**
  * Classical chromatic chords: the Neapolitan sixth and the three augmented
@@ -38,6 +47,8 @@ export interface ChromaticChord {
   /** Lowest note first: F–A♭–D♭ for the Neapolitan sixth in C (first inversion). */
   readonly notes: readonly Note[];
   readonly bass: Note;
+  /** The root, where the chord has one: the Neapolitan has ♭II, augmented sixths have none. */
+  readonly root?: Note;
   /** Chord symbol where the chord has one: D♭/F. Augmented sixths have none. */
   readonly symbol?: string;
   /** A chord to open in the chord view: the Neapolitan triad, or the dominant seventh it sounds like. */
@@ -89,6 +100,7 @@ export function chromaticChords(k: Key): ChromaticChord[] {
       roman: "♭II6",
       notes: [third, fifth, flat2],
       bass: third,
+      root: flat2,
       symbol: `${chordSymbol(flat2, "major")}/${formatNote(third)}`,
       open: { root: flat2, qualityId: "major" },
       description:
@@ -124,6 +136,120 @@ export function chromaticChords(k: Key): ChromaticChord[] {
       open: { root: flat6, qualityId: "dominant7" },
       description:
         "The Italian sixth with the lowered third added. It sounds like a dominant seventh on the lowered sixth, but the seventh is spelled as a raised fourth because it moves up to the dominant.",
+    },
+  ];
+}
+
+/**
+ * The chord on the keyboard with its bass lowest, in `octave`, and the other tones stacked close
+ * above it: F4–A♭4–D♭5 for the Neapolitan sixth in C.
+ */
+export function chromaticOnKeyboard(chord: ChromaticChord, octave = 4): KeyboardTone[] {
+  let midi = midiOf(pitchClass(chord.bass), octave);
+  return chord.notes.map((note, i) => {
+    midi += mod12(pitchClass(note) - midi);
+    return {
+      note,
+      midi,
+      isRoot: chord.root !== undefined && noteEquals(note, chord.root),
+      isBass: i === 0,
+      role: i === 0 ? "bass" : "tone",
+    };
+  });
+}
+
+// --- Cadences ---------------------------------------------------------------
+
+/** One chord of a chromatic cadence, as it is voiced. */
+export interface ChromaticCadenceChord {
+  /** "♭II6", "Ger+6", "I⁶₄" or "V". */
+  readonly roman: string;
+  /** Chord symbol where the chord has one ("D♭/F", "C/G", "G"), otherwise the short name. */
+  readonly symbol: string;
+}
+
+export interface ChromaticCadence {
+  readonly name: string;
+  readonly description: string;
+  readonly chords: readonly ChromaticCadenceChord[];
+  /** Four voices, bass lowest, and how each moves on. */
+  readonly voiced: VoicedProgression;
+}
+
+/** A voice: the interval from the tonic (which spells it), an octave, and its part in the chord. */
+type Voice = readonly [interval: Interval, octaves: number, role: ChordRole, inChord: Interval];
+
+/** The dominant triad spelled on the tonic: 5, 7 and 2. */
+const V_ROOT = (octaves: number): Voice => [PERFECT_FIFTH, octaves, "root", PERFECT_UNISON];
+const V_THIRD = (octaves: number): Voice => [MAJOR_SEVENTH, octaves, "third", MAJOR_THIRD];
+const V_FIFTH = (octaves: number): Voice => [MAJOR_SECOND, octaves, "fifth", PERFECT_FIFTH];
+
+/**
+ * The two classical cadences with a chromatic chord before the dominant, in four voices:
+ *
+ * - ♭II6 → V: in C, F–F–A♭–D♭ to G–D–G–B. The bass rises and the upper voices fall; D♭ goes
+ *   down to the leading tone.
+ * - Ger+6 → I⁶₄ → V: A♭–C–E♭–F♯ to G–C–E–G to G–B–D–G. The outer voices of the augmented sixth
+ *   open to an octave on the dominant, and the tonic chord over it delays V, which hides the
+ *   parallel fifths of going there straight away.
+ */
+export function chromaticCadences(k: Key): ChromaticCadence[] {
+  const { tonic } = k;
+  const tonicMidi = midiOf(pitchClass(tonic), 4);
+  const tonicThird = k.mode === "major" ? MAJOR_THIRD : MINOR_THIRD;
+  const voice = ([by, octaves, role, inChord]: Voice): VoicedTone => ({
+    note: transpose(tonic, by),
+    midi: tonicMidi + by.semitones + 12 * octaves,
+    role,
+    interval: inChord,
+    optional: false,
+  });
+  const voicedAs = (...chords: readonly (readonly Voice[])[]) =>
+    linkVoicings(chords.map((voices) => voices.map(voice)));
+
+  const neapolitan = chromaticChords(k).find((c) => c.id === "neapolitan");
+  const five = transpose(tonic, PERFECT_FIFTH);
+  const dominant: ChromaticCadenceChord = { roman: "V", symbol: chordSymbol(five, "major") };
+  const i64: ChromaticCadenceChord = {
+    roman: k.mode === "major" ? "I⁶₄" : "i⁶₄",
+    symbol: `${chordSymbol(tonic, k.mode)}/${formatNote(five)}`,
+  };
+
+  return [
+    {
+      name: "Neapolitan",
+      description:
+        "♭II6–V: the Neapolitan sixth takes the subdominant's place. The bass goes up a step while ♭2 falls to the leading tone.",
+      chords: [{ roman: "♭II6", symbol: neapolitan?.symbol ?? "♭II6" }, dominant],
+      voiced: voicedAs(
+        [
+          [PERFECT_FOURTH, -1, "third", MAJOR_THIRD],
+          [PERFECT_FOURTH, 0, "third", MAJOR_THIRD],
+          [MINOR_SIXTH, 0, "fifth", PERFECT_FIFTH],
+          [MINOR_SECOND, 1, "root", PERFECT_UNISON],
+        ],
+        [V_ROOT(-1), V_FIFTH(0), V_ROOT(0), V_THIRD(0)],
+      ),
+    },
+    {
+      name: "German sixth",
+      description: `Ger+6–${i64.roman}–V: the outer voices, ♭6 and ♯4, open out to the dominant note. The tonic chord over that bass then settles on V.`,
+      chords: [{ roman: "Ger+6", symbol: "Ger+6" }, i64, dominant],
+      voiced: voicedAs(
+        [
+          [MINOR_SIXTH, -1, "bass", PERFECT_UNISON],
+          [PERFECT_UNISON, 0, "third", MAJOR_THIRD],
+          [MINOR_THIRD, 0, "fifth", PERFECT_FIFTH],
+          [AUGMENTED_FOURTH, 0, "sixth", AUGMENTED_SIXTH],
+        ],
+        [
+          [PERFECT_FIFTH, -1, "fifth", PERFECT_FIFTH],
+          [PERFECT_UNISON, 0, "root", PERFECT_UNISON],
+          [tonicThird, 0, "third", tonicThird],
+          [PERFECT_FIFTH, 0, "fifth", PERFECT_FIFTH],
+        ],
+        [V_ROOT(-1), V_THIRD(-1), V_FIFTH(0), V_ROOT(0)],
+      ),
     },
   ];
 }

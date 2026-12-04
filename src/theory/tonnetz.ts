@@ -15,6 +15,7 @@
  */
 
 import { type Interval, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH, transpose } from "./intervals";
+import { type Key, diatonicTriads } from "./keys";
 import { LETTERS, type Letter, type Note, noteEquals, pitchClass } from "./notes";
 
 export type TriadMode = "major" | "minor";
@@ -160,4 +161,84 @@ export function neighborPoint(
   if (by === "P") return root;
   if (mode === "major") return by === "L" ? { i, j: j + 1 } : { i: i - 1, j: j + 1 };
   return by === "L" ? { i, j: j - 1 } : { i: i + 1, j: j - 1 };
+}
+
+// --- Chains and key areas ---------------------------------------------------
+
+/** Two transformations that take turns, named by the pair: PL, PR and LR. */
+export type CycleId = "PL" | "PR" | "LR";
+
+export const CYCLE_IDS: readonly CycleId[] = ["PL", "PR", "LR"];
+
+/** The longest chain: LR needs this many steps to come back to where it began. */
+export const MAX_CHAIN = 24;
+
+/** Whether two triads are the same keys, however they are spelled. */
+const sameKeys = (a: Triad, b: Triad) =>
+  a.mode === b.mode && pitchClass(a.root) === pitchClass(b.root);
+
+/** The steps of a cycle until it is back at its first triad: six for PL, eight for PR, 24 for LR. */
+export function cycleSteps(id: CycleId): Transformation[] {
+  const pair = [...id] as Transformation[];
+  const start: Triad = { root: { letter: "C", accidental: 0 }, mode: "major" };
+  const steps: Transformation[] = [];
+  let here = start;
+  do {
+    const step = pair[steps.length % 2] as Transformation;
+    steps.push(step);
+    here = transform(here, step);
+  } while (!sameKeys(here, start));
+  return steps;
+}
+
+/** Whether a chain ends on the triad it started from. */
+export function chainCloses(triad: Triad, steps: readonly Transformation[]): boolean {
+  const path = transformationPath(triad, steps);
+  return steps.length > 0 && sameKeys(path[path.length - 1] as Triad, triad);
+}
+
+/** The lattice points of the roots a chain visits, from `root` on. */
+export function chainPoints(
+  root: LatticePoint,
+  mode: TriadMode,
+  steps: readonly Transformation[],
+): LatticePoint[] {
+  const points = [root];
+  let current = mode;
+  for (const step of steps) {
+    points.push(neighborPoint(points[points.length - 1] as LatticePoint, current, step));
+    current = current === "major" ? "minor" : "major";
+  }
+  return points;
+}
+
+/**
+ * The seven triads of a key on the Tonnetz. Six are triangles. The diminished one is no triangle:
+ * its three notes lie on a straight line, a minor third apart.
+ */
+export interface KeyArea {
+  readonly triads: readonly Triad[];
+  readonly diminished: readonly [Note, Note, Note];
+}
+
+export function keyArea(k: Key): KeyArea {
+  const all = diatonicTriads(k);
+  const triads = all.flatMap(({ quality, notes: [root] }) =>
+    root && (quality === "major" || quality === "minor") ? [{ root, mode: quality }] : [],
+  );
+  const odd = all.find(({ quality }) => quality === "diminished");
+  return { triads, diminished: (odd?.notes ?? []) as unknown as KeyArea["diminished"] };
+}
+
+/** Whether a triad is in the area, however it is spelled on the lattice. */
+export const inKeyArea = (area: KeyArea, triad: Triad): boolean =>
+  area.triads.some((t) => sameKeys(t, triad));
+
+/** The three points of the diminished triad whose root is at `root`: a step of a minor third twice. */
+export function diminishedLine({ i, j }: LatticePoint): [LatticePoint, LatticePoint, LatticePoint] {
+  return [
+    { i, j },
+    { i: i + 1, j: j - 1 },
+    { i: i + 2, j: j - 2 },
+  ];
 }

@@ -536,6 +536,22 @@ describe("App", () => {
     expect(window.location.hash).toBe("#/tonnetz/E/minor");
   });
 
+  it("keeps the Tonnetz chain and marked key when you move", async () => {
+    const user = userEvent.setup();
+    window.location.hash = "#/tonnetz/C/major";
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /^PL cycle/ }));
+    expect(window.location.hash).toBe("#/tonnetz/C/major?chain=PLPLPL");
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Mark the chords of a key" }),
+      "D minor",
+    );
+    await user.click(screen.getByRole("button", { name: /^L, leading tone: E minor/ }));
+    expect(window.location.hash).toBe("#/tonnetz/E/minor?chain=PLPLPL&key=D-minor");
+    await user.click(screen.getByRole("button", { name: "Clear chain" }));
+    expect(window.location.hash).toBe("#/tonnetz/E/minor?key=D-minor");
+  });
+
   it("opens a Tonnetz triad as a chord", async () => {
     const user = userEvent.setup();
     window.location.hash = "#/tonnetz/A/minor";

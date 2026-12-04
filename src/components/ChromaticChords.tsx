@@ -1,11 +1,18 @@
+import { useSounding } from "../audio/sounding";
 import {
   type ChordQualityId,
+  type ChromaticChord,
   type Key,
   type Note,
   chromaticChords,
+  chromaticOnKeyboard,
   formatKey,
   formatNote,
+  noteEquals,
 } from "../theory";
+
+import { Piano } from "./Piano";
+import { PlayButtons } from "./PlayButtons";
 
 interface ChromaticChordsProps {
   value: Key;
@@ -13,6 +20,25 @@ interface ChromaticChordsProps {
 }
 
 const tones = (notes: readonly Note[]) => notes.map((n) => formatNote(n)).join("–");
+
+/** One chord on the piano with its bass lowest, and buttons to hear it like that. */
+function ChromaticPiano({ chord, keyName }: { chord: ChromaticChord; keyName: string }) {
+  const sounding = useSounding();
+  const keys = chromaticOnKeyboard(chord);
+  const name = `${chord.name} in ${keyName}`;
+  return (
+    <details className="chromatic__piano">
+      <summary>Show and play on the piano: {chord.roman}</summary>
+      <Piano
+        tones={keys}
+        name={name}
+        legend={{ root: chord.root ? "Root" : "", tone: "Chord tone" }}
+        sounding={sounding}
+      />
+      <PlayButtons midis={keys.map((t) => t.midi)} kind="chord" name={name} />
+    </details>
+  );
+}
 
 /** The Neapolitan sixth and the Italian, French and German sixths of the selected key. */
 export function ChromaticChords({ value, onOpenChord }: ChromaticChordsProps) {
@@ -41,11 +67,13 @@ export function ChromaticChords({ value, onOpenChord }: ChromaticChordsProps) {
               {chord.soundsLike && (
                 <p className="chromatic__text">
                   Sounds like <strong>{chord.soundsLike.symbol}</strong> (
-                  {tones(chord.soundsLike.notes)}), where{" "}
-                  {formatNote(chord.soundsLike.respelled.here)} is spelled{" "}
-                  {formatNote(chord.soundsLike.respelled.there)}.
+                  {tones(chord.soundsLike.notes)})
+                  {noteEquals(chord.soundsLike.respelled.here, chord.soundsLike.respelled.there)
+                    ? ", spelled the same way."
+                    : `, where ${formatNote(chord.soundsLike.respelled.here)} is spelled ${formatNote(chord.soundsLike.respelled.there)}.`}
                 </p>
               )}
+              <ChromaticPiano chord={chord} keyName={formatKey(value)} />
               {open && (
                 <button
                   type="button"

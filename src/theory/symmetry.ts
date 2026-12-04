@@ -1,4 +1,4 @@
-import { type Chord, buildChord, preferredRootSpelling } from "./chords";
+import { type Chord, type NamedChord, buildChord, preferredRootSpelling } from "./chords";
 import { type Note, mod12, pitchClass } from "./notes";
 import { SCALES, type ScaleId, preferredTonicSpelling } from "./scales";
 
@@ -74,4 +74,58 @@ export function enharmonicTonics(tonic: Note, scaleId: ScaleId): Note[] {
     tonics.push(preferredTonicSpelling(mod12(tonicPc + shift), scale));
   }
   return tonics;
+}
+
+/** A scale on a tonic, named by its id. */
+export interface ScaleOn {
+  readonly tonic: Note;
+  readonly scaleId: ScaleId;
+}
+
+/** The pitch classes of a scale. */
+const scaleKeys = (tonic: Note, scaleId: ScaleId) =>
+  new Set(SCALES[scaleId].degrees.map((d) => mod12(pitchClass(tonic) + d.semitones)));
+
+/** Every scale that repeats itself inside the octave. */
+const SYMMETRIC_SCALES = (Object.keys(SCALES) as ScaleId[]).filter(
+  (id) => scaleTranspositions(id) < 12,
+);
+
+/**
+ * Other symmetric scales on exactly the same keys, from the scale's own tonic upwards. The
+ * whole–half diminished scale on C has the keys of half–whole on D, F, A♭ and B. A scale with no
+ * symmetry, or with no such twin (the whole-tone scale), gives nothing.
+ */
+export function twinScales(tonic: Note, scaleId: ScaleId): ScaleOn[] {
+  if (scaleTranspositions(scaleId) === 12) return [];
+  const keys = scaleKeys(tonic, scaleId);
+  const tonicPc = pitchClass(tonic);
+  const twins: ScaleOn[] = [];
+  for (let shift = 0; shift < 12; shift++) {
+    for (const other of SYMMETRIC_SCALES) {
+      if (other === scaleId) continue;
+      const candidate = preferredTonicSpelling(mod12(tonicPc + shift), SCALES[other]);
+      const otherKeys = scaleKeys(candidate, other);
+      if (otherKeys.size === keys.size && [...otherKeys].every((pc) => keys.has(pc))) {
+        twins.push({ tonic: candidate, scaleId: other });
+      }
+    }
+  }
+  return twins;
+}
+
+/** The chord qualities drawn as groups on the circle of fifths. */
+export type SymmetricQuality = "diminished7" | "augmented";
+
+/**
+ * Every chord of a symmetric quality, grouped by the keys it is played on: three groups of four
+ * diminished sevenths, four groups of three augmented triads. The groups start on C, C♯/D♭ and so
+ * on, and each is listed from its lowest root up.
+ */
+export function symmetricGroups(quality: SymmetricQuality): NamedChord[][] {
+  const onKey = (pc: number) => buildChord(preferredRootSpelling(pc, quality), quality);
+  const count = symmetryPeriod(chordPitchClasses(onKey(0)));
+  return Array.from({ length: count }, (_, start) =>
+    Array.from({ length: 12 / count }, (__, i) => onKey(start + i * count)),
+  );
 }

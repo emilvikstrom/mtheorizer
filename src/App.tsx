@@ -303,7 +303,19 @@ export function App() {
         ) : route.page === "tonnetz" ? (
           <Tonnetz
             triad={{ root: route.root, mode: route.mode }}
-            onChange={(triad) => navigate({ page: "tonnetz", root: triad.root, mode: triad.mode })}
+            chain={route.chain ?? []}
+            area={route.area}
+            onChange={(triad) => navigate({ ...route, root: triad.root, mode: triad.mode })}
+            onChain={(chain) => {
+              const rest = { ...route };
+              delete rest.chain;
+              navigate(chain.length > 0 ? { ...rest, chain } : rest);
+            }}
+            onArea={(area) => {
+              const rest = { ...route };
+              delete rest.area;
+              navigate(area ? { ...rest, area } : rest);
+            }}
             onOpenChord={(root, quality) =>
               navigate({
                 page: "chord",

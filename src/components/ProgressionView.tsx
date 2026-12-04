@@ -16,6 +16,7 @@ import {
   type TonalityId,
   builderStepsFor,
   cadenceChords,
+  chromaticCadences,
   modalCadenceChords,
   modalCadences,
   chordOnKeyboard,
@@ -34,6 +35,7 @@ import {
   tonalityLabel,
   tonalityScale,
   tonalitySignature,
+  type VoicedProgression,
   voiceProgression,
 } from "../theory";
 import { ChromaticChords } from "./ChromaticChords";
@@ -74,62 +76,89 @@ const NO_FILTER: ProgressionFilter = { tags: [] };
 
 interface CadenceItem {
   readonly name: string;
-  readonly chords: readonly ProgressionChord[];
+  readonly chords: readonly { readonly roman: string; readonly symbol: string }[];
   readonly description: string;
+  /** The smooth voicing, or the fixed one of a chromatic cadence. */
+  readonly voiced: VoicedProgression;
+  /** What the Play button plays. */
+  readonly midis: readonly (readonly number[])[];
+}
+
+/** A cadence of ordinary chords: played in root position, voiced smoothly. */
+function ordinaryCadence(
+  name: string,
+  description: string,
+  chords: readonly ProgressionChord[],
+): CadenceItem {
+  return {
+    name,
+    description,
+    chords: chords.map(({ step, chord }) => ({ roman: step.roman, symbol: chord.symbol })),
+    voiced: voiceProgression(chords.map(({ chord }) => chord)),
+    midis: chords.map(({ chord }) => chordOnKeyboard(chord).map((x) => x.midi)),
+  };
 }
 
 /**
  * The cadences of the shown progression's tonality, each with its own play button: the four
- * classical ones in a major or minor key, and the modal ones (♭VII–i in dorian, ♭II–i in phrygian)
- * for minor and every other tonality.
+ * classical ones in a major or minor key, the modal ones (♭VII–i in dorian, ♭II–i in phrygian)
+ * for minor and every other tonality, and last the two chromatic ones in a key (♭II6–V and
+ * Ger+6–I⁶₄–V).
  */
 function cadenceItems(t: Tonality): CadenceItem[] {
   const k = tonalityKey(t);
-  const classical: CadenceItem[] = k
-    ? CADENCE_IDS.map((cid) => ({
-        name: CADENCES[cid].name,
-        chords: cadenceChords(CADENCES[cid], k),
-        description: CADENCES[cid].description,
+  const classical = k
+    ? CADENCE_IDS.map((cid) =>
+        ordinaryCadence(
+          CADENCES[cid].name,
+          CADENCES[cid].description,
+          cadenceChords(CADENCES[cid], k),
+        ),
+      )
+    : [];
+  const modal = modalCadences(t.scale).map((c) =>
+    ordinaryCadence(c.name, c.description, modalCadenceChords(c, t)),
+  );
+  const chromatic: CadenceItem[] = k
+    ? chromaticCadences(k).map((c) => ({
+        ...c,
+        midis: c.voiced.voicings.map((tones) => tones.map((x) => x.midi)),
       }))
     : [];
-  const modal = modalCadences(t.scale).map((c) => ({
-    name: c.name,
-    chords: modalCadenceChords(c, t),
-    description: c.description,
-  }));
-  return [...classical, ...modal];
+  return [...classical, ...modal, ...chromatic];
 }
 
 function Cadences({ t }: { t: Tonality }) {
   const name = formatTonality(t);
   const items = cadenceItems(t);
   if (items.length === 0) return null;
-  const play = (chords: readonly ProgressionChord[]) =>
-    playNotes(
-      planProgression(chords.map(({ chord }) => chordOnKeyboard(chord).map((x) => x.midi))),
-    );
   return (
     <section className="cadences" aria-labelledby="cadences-title">
       <h3 id="cadences-title" className="cadences__title">
         Cadences in {name}
       </h3>
       <ul className="cadences__list">
-        {items.map(({ name: cadenceName, chords, description }) => (
+        {items.map(({ name: cadenceName, chords, description, voiced, midis }) => (
           <li key={cadenceName} className="cadence">
             <p className="cadence__name">{cadenceName}</p>
             <p className="cadence__chords">
-              {chords.map(({ step }) => step.roman).join("–")}
+              {chords.map(({ roman }) => roman).join("–")}
               {": "}
-              {chords.map(({ chord }) => chord.symbol).join(" → ")}
+              {chords.map(({ symbol }) => symbol).join(" → ")}
             </p>
             <p className="cadence__description">{description}</p>
-            <CadenceVoiceLeading t={t} name={cadenceName} chords={chords} />
+            <CadenceVoiceLeading
+              t={t}
+              name={cadenceName}
+              names={chords.map(({ symbol }) => symbol)}
+              voiced={voiced}
+            />
             {audioSupported() && (
               <button
                 type="button"
                 className="play__button"
                 aria-label={`Play ${cadenceName.toLowerCase()} cadence in ${name}`}
-                onClick={() => play(chords)}
+                onClick={() => playNotes(planProgression(midis))}
               >
                 ▶ Play
               </button>
@@ -149,17 +178,17 @@ function Cadences({ t }: { t: Tonality }) {
 function CadenceVoiceLeading({
   t,
   name,
-  chords,
+  names,
+  voiced,
 }: {
   t: Tonality;
   name: string;
-  chords: readonly ProgressionChord[];
+  names: readonly string[];
+  voiced: VoicedProgression;
 }) {
-  const names = chords.map(({ chord }) => chord.symbol);
-  const voiced = voiceProgression(chords.map(({ chord }) => chord));
   const chain = usePlayChain(voiced.voicings.map((tones) => tones.map((x) => x.midi)));
-  const bars = chords.map(({ chord }, i) => ({
-    symbol: chord.symbol,
+  const bars = names.map((symbol, i) => ({
+    symbol,
     tones:
       voiced.voicings[i]?.map((tone) => ({
         note: tone.note,

@@ -318,7 +318,7 @@ describe("ProgressionView", () => {
     expect(screen.queryByRole("button", { name: /^Play / })).not.toBeInTheDocument();
   });
 
-  it("shows the four cadences in the key of the progression", () => {
+  it("shows the cadences in the key of the progression", () => {
     render(<Harness />);
     expect(screen.getByRole("region", { name: "Cadences in C major" })).toBeInTheDocument();
     expect(cadenceList().map((item) => item.textContent)).toEqual([
@@ -326,6 +326,8 @@ describe("ProgressionView", () => {
       expect.stringContaining("PlagalIV–I: F → C"),
       expect.stringContaining("HalfI–V: C → G"),
       expect.stringContaining("DeceptiveV–vi: G → Am"),
+      expect.stringContaining("Neapolitan♭II6–V: D♭/F → G"),
+      expect.stringContaining("German sixthGer+6–I⁶₄–V: Ger+6 → C/G → G"),
     ]);
   });
 
@@ -342,6 +344,8 @@ describe("ProgressionView", () => {
       // The modal endings of natural minor follow the classical ones.
       expect.stringContaining("Aeolian♭VI–♭VII–i: A♭ → B♭ → Cm"),
       expect.stringContaining("Minor vv–i: Gm → Cm"),
+      expect.stringContaining("Neapolitan♭II6–V: D♭/F → G"),
+      expect.stringContaining("German sixthGer+6–i⁶₄–V: Ger+6 → Cm/G → G"),
     ]);
   });
 
@@ -374,6 +378,18 @@ describe("ProgressionView", () => {
     expect(signs % 3).toBe(0);
     expect(staff.querySelectorAll(".staff__accidental")).toHaveLength(0);
     expect(within(aeolian).getAllByRole("img", { name: /^Voice leading from / })).toHaveLength(2);
+  });
+
+  it("voices the German sixth cadence with its bass lowest and F♯, not G♭", () => {
+    render(<Harness />);
+    const german = cadenceList()[5];
+    if (!german) throw new Error("no cadence");
+    expect(
+      within(german).getByRole("img", {
+        name: /bar 1, Ger\+6: A♭3 C4 E♭4 F♯4; bar 2, C\/G: G3 C4 E4 G4; bar 3, G: G3 B3 D4 G4/,
+      }),
+    ).toBeInTheDocument();
+    expect(within(german).getAllByRole("img", { name: /^Voice leading from / })).toHaveLength(2);
   });
 
   it("follows the tonic", async () => {

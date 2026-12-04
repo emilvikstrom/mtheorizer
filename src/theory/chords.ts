@@ -35,7 +35,9 @@ export type ChordRole =
   | "seventh"
   | "ninth"
   | "eleventh"
-  | "thirteenth";
+  | "thirteenth"
+  /** The lowest tone of a chord with no agreed root, such as an augmented sixth chord. */
+  | "bass";
 
 export interface ChordToneSpec {
   readonly role: ChordRole;

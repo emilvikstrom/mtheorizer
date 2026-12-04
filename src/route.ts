@@ -49,6 +49,9 @@ import {
   normalizeSpec,
   note,
   parseBuilderChords,
+  MAX_CHAIN,
+  TRANSFORMATIONS,
+  type Transformation,
   parseKeys,
   parseProgressionTags,
   parsePicks,
@@ -86,6 +89,7 @@ export type { GuitarOptions } from "./neck";
  *   #/identify?on=guitar&frets=6.0,5.2,4.2,3.0&from=13  the same on a guitar neck: pressed `string.fret`
  *                                  places, and the first fret shown (13 = frets 13–24)
  *   #/tonnetz/C/major              the Tonnetz with the C major triad selected
+ *   #/tonnetz/C/major?chain=PLPLPL&key=G-major  the same with a chain of moves and G major marked
  *   #/settings                     the instrument settings (strings, tuning, presets)
  *   #/scale-finder?notes=0,4,7     the scales that hold these pitch classes (0 = C … 11 = B)
  *   #/C/major?on=custom&tune=D4,A3,F3,C3,G2,C2  a neck of any strings: open strings from string 1,
@@ -222,6 +226,10 @@ export interface TonnetzRoute {
   readonly page: "tonnetz";
   readonly root: Note;
   readonly mode: TriadMode;
+  /** A chain of transformations that starts on the selected triad. */
+  readonly chain?: readonly Transformation[];
+  /** A key whose triads are marked as an area. */
+  readonly area?: Key;
 }
 
 export type Route =
@@ -441,7 +449,7 @@ export function formatRoute(route: Route): string {
     case "quiz":
       return formatQuiz(route);
     case "tonnetz":
-      return `#/tonnetz/${formatRouteNote(route.root)}/${route.mode}`;
+      return formatTonnetz(route);
     case "settings":
       return "#/settings";
     case "scaleFinder":
@@ -473,6 +481,27 @@ function parseNotes(text: string | null): number[] {
     if (pc < 12 && !notes.includes(pc)) notes.push(pc);
   }
   return notes;
+}
+
+function formatTonnetz({ root, mode, chain, area }: TonnetzRoute): string {
+  const options = [
+    ...(chain && chain.length > 0 ? [`chain=${chain.join("")}`] : []),
+    ...(area ? [`key=${formatRouteNote(area.tonic)}-${area.mode}`] : []),
+  ];
+  const query = options.length > 0 ? `?${options.join("&")}` : "";
+  return `#/tonnetz/${formatRouteNote(root)}/${mode}${query}`;
+}
+
+/** The chain and key area of a Tonnetz link. What cannot be read is left out. */
+function parseTonnetzOptions(query: URLSearchParams): Pick<TonnetzRoute, "chain" | "area"> {
+  const chain = [...(query.get("chain") ?? "")] as Transformation[];
+  const valid =
+    chain.length > 0 &&
+    chain.length <= MAX_CHAIN &&
+    chain.every((step) => TRANSFORMATIONS.includes(step));
+  const [tonic, mode] = (query.get("key") ?? "").split("-");
+  const area = parseCircleKey(tonic, mode);
+  return { ...(valid ? { chain } : {}), ...(area ? { area } : {}) };
 }
 
 function parseNeckOptions(instrument: Instrument, query: URLSearchParams): GuitarOptions {
@@ -698,7 +727,7 @@ function parseLink(
     const tonic = parseRouteNote(parts[1]);
     const mode = parts[2];
     if (tonic && (mode === "major" || mode === "minor")) {
-      return { page: "tonnetz", root: tonic, mode };
+      return { page: "tonnetz", root: tonic, mode, ...parseTonnetzOptions(query) };
     }
     return strict ? undefined : defaultTonnetzRoute();
   }

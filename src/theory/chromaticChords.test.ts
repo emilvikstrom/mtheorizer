@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chromaticChords } from "./chromaticChords";
+import { chromaticCadences, chromaticChords, chromaticOnKeyboard } from "./chromaticChords";
 import { type Key, type KeyMode, key, keysAt } from "./keys";
 import { type Note, formatNoteAscii, letterIndex, mod12, parseNote, pitchClass } from "./notes";
 
@@ -113,6 +113,84 @@ describe("chromaticChords", () => {
       it("is spelled the same whichever mode the tonic is in", () => {
         const other = key(t, tonic.mode === "major" ? "minor" : "major");
         expect(chromaticChords(other)).toEqual(chords);
+      });
+    },
+  );
+});
+
+describe("chromaticOnKeyboard", () => {
+  it.each(ALL_KEYS.map((key) => [`${formatNoteAscii(key.tonic)} ${key.mode}`, key] as const))(
+    "puts the bass lowest and the tones in order in %s",
+    (_name, tonic) => {
+      for (const c of chromaticChords(tonic)) {
+        const keys = chromaticOnKeyboard(c);
+        const midis = keys.map((t) => t.midi);
+        expect(keys.map((t) => t.note)).toEqual(c.notes);
+        expect(midis).toEqual([...midis].sort((a, b) => a - b));
+        expect(new Set(midis).size).toBe(midis.length);
+        expect((midis.at(-1) as number) - (midis[0] as number)).toBeLessThan(12);
+        keys.forEach((t) => expect(mod12(t.midi)).toBe(pitchClass(t.note)));
+        expect(keys.filter((t) => t.isBass).map((t) => t.note)).toEqual([c.bass]);
+        expect(keys.filter((t) => t.isRoot)).toHaveLength(c.id === "neapolitan" ? 1 : 0);
+      }
+    },
+  );
+});
+
+describe("chromaticCadences", () => {
+  const cadence = (key: Key, i: number) => {
+    const found = chromaticCadences(key)[i];
+    if (!found) throw new Error("no cadence");
+    return found;
+  };
+  const voiced = (key: Key, i: number) =>
+    cadence(key, i).voiced.voicings.map((tones) => names(tones.map((t) => t.note)));
+
+  it("voices ♭II6–V and Ger+6–I⁶₄–V in C, with F♯ and not G♭", () => {
+    expect(voiced(k("C"), 0)).toEqual(["F F Ab Db", "G D G B"]);
+    expect(voiced(k("C"), 1)).toEqual(["Ab C Eb F#", "G C E G", "G B D G"]);
+    expect(voiced(k("C", "minor"), 1)).toEqual(["Ab C Eb F#", "G C Eb G", "G B D G"]);
+    expect(cadence(k("C", "minor"), 1).chords.map((c) => c.roman)).toEqual(["Ger+6", "i⁶₄", "V"]);
+  });
+
+  describe.each(ALL_KEYS.map((key) => [`${formatNoteAscii(key.tonic)} ${key.mode}`, key] as const))(
+    "%s",
+    (_name, tonic) => {
+      const t = tonic.tonic;
+      const steps = (n: Note) => (((letterIndex(n.letter) - letterIndex(t.letter)) % 7) + 7) % 7;
+      const semis = (n: Note) => mod12(pitchClass(n) - pitchClass(t));
+      const third = tonic.mode === "major" ? 4 : 3;
+      const moves = (i: number) =>
+        cadence(tonic, i).voiced.transitions.map((x) => x.moves.map((m) => m.semitones));
+
+      it("uses the spelled notes of the chords, bass lowest", () => {
+        for (const c of chromaticCadences(tonic)) {
+          for (const tones of c.voiced.voicings) {
+            const midis = tones.map((x) => x.midi);
+            expect(midis).toEqual([...midis].sort((a, b) => a - b));
+            for (const x of tones) expect(mod12(x.midi)).toBe(pitchClass(x.note));
+          }
+        }
+        const [nea, v] = cadence(tonic, 0).voiced.voicings;
+        expect(nea?.map((x) => [steps(x.note), semis(x.note)])).toEqual([
+          [3, 5],
+          [3, 5],
+          [5, 8],
+          [1, 1],
+        ]);
+        expect(v?.map((x) => semis(x.note))).toEqual([7, 2, 7, 11]);
+        const [ger, six4] = cadence(tonic, 1).voiced.voicings;
+        const german = chord(tonic, "german").notes;
+        expect(ger?.map((x) => x.note)).toEqual(german);
+        expect(six4?.map((x) => semis(x.note))).toEqual([7, 0, third, 7]);
+      });
+
+      it("moves ♭2 down to the leading tone and the outer voices of Ger+6 out to the dominant", () => {
+        expect(moves(0)).toEqual([[2, -3, -1, -2]]);
+        expect(moves(1)).toEqual([
+          [-1, 0, third - 3, 1],
+          [0, -1, 2 - third, 0],
+        ]);
       });
     },
   );

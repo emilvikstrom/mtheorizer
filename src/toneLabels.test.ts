@@ -39,6 +39,7 @@ const ROLE_NUMBER: Readonly<Record<ChordRole, string>> = {
   ninth: "9",
   eleventh: "11",
   thirteenth: "13",
+  bass: "R",
 };
 
 describe("toneLabel", () => {

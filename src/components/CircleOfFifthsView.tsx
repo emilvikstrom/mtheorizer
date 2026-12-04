@@ -18,6 +18,7 @@ import { CircleOfFifths, type ClickAction, type RingCount } from "./CircleOfFift
 import { FifthCircleComma } from "./FifthCircleComma";
 import { KeyDetails } from "./KeyDetails";
 import { ModeMap } from "./ModeMap";
+import { SymmetryCircle } from "./SymmetryCircle";
 
 const RING_OPTIONS: readonly { count: RingCount; label: string }[] = [
   { count: 1, label: "Major" },
@@ -232,6 +233,7 @@ export function CircleOfFifthsView({
         />
       </div>
       <ModeMap selected={selected} />
+      <SymmetryCircle selected={selected} onOpenChord={onOpenChord} />
       <FifthCircleComma />
     </>
   );

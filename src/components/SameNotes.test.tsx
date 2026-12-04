@@ -38,9 +38,21 @@ describe("SameNotesAsScale", () => {
     const onOpen = vi.fn();
     render(<SameNotesAsScale tonic={note("C")} scaleId="wholeTone" onOpen={onOpen} />);
 
-    expect(screen.getByText(/only has 6 different sets of keys/)).toBeInTheDocument();
+    expect(screen.getByText(/only 2 different sets of keys/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^D whole tone/ }));
-    expect(onOpen).toHaveBeenCalledWith(note("D"));
+    expect(onOpen).toHaveBeenCalledWith(note("D"), "wholeTone");
+    expect(screen.queryByText(/also has the same keys/)).not.toBeInTheDocument();
+  });
+
+  it("links whole–half on C with half–whole on D", async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    render(<SameNotesAsScale tonic={note("C")} scaleId="diminishedWholeHalf" onOpen={onOpen} />);
+
+    expect(screen.getByText(/only 3 different sets of keys/)).toBeInTheDocument();
+    expect(screen.getByText(/^C diminished.* also has the same keys as D/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^D diminished \(half–whole\)/ }));
+    expect(onOpen).toHaveBeenCalledWith(note("D"), "diminishedHalfWhole");
   });
 
   it("renders nothing for an ordinary scale", () => {

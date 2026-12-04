@@ -331,7 +331,7 @@ export function Lookup({ route, onChange: onRoute }: LookupProps) {
         <ScaleView
           route={route}
           display={shown}
-          onOpenRoot={(newRoot) => onChange({ ...route, root: newRoot })}
+          onOpenScale={(tonic, scaleId) => onChange({ ...route, root: tonic, scaleId })}
           onClearMark={() => {
             const rest = { ...route };
             delete rest.over;
@@ -521,14 +521,15 @@ function ChordView({
 function ScaleView({
   route,
   display,
-  onOpenRoot,
+  onOpenScale,
   onOpenChord,
   onClearMark,
   onOpenOver,
 }: {
   route: ScaleRoute;
   display: ToneDisplay;
-  onOpenRoot: (root: Note) => void;
+  /** Open a scale with the same keys on another tonic. */
+  onOpenScale: (tonic: Note, scaleId: ScaleId) => void;
   onOpenChord: (root: Note, quality: ChordQualityId) => void;
   onClearMark: () => void;
   /** Go back to the marked chord. */
@@ -590,7 +591,7 @@ function ScaleView({
         name={scale.name}
         hidden={display === "none"}
       />
-      <SameNotesAsScale tonic={scale.tonic} scaleId={route.scaleId} onOpen={onOpenRoot} />
+      <SameNotesAsScale tonic={scale.tonic} scaleId={route.scaleId} onOpen={onOpenScale} />
       <ChordsThatFit scale={scale} onOpen={onOpenChord} />
     </>
   );
