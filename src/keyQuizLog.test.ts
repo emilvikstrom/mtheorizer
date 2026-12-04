@@ -7,12 +7,16 @@ describe("the stored log of keys answered wrong", () => {
   });
 
   it("comes back as it was saved", () => {
-    saveMissLog(["D♭ major", "A minor"]);
-    expect(loadMissLog()).toEqual(["D♭ major", "A minor"]);
+    const log = [
+      { key: "D♭ major", misses: 2, last: 1000 },
+      { key: "A minor", misses: 1, last: 2000 },
+    ];
+    saveMissLog(log);
+    expect(loadMissLog()).toEqual(log);
   });
 
   it("removes the entry when the log is emptied", () => {
-    saveMissLog(["A minor"]);
+    saveMissLog([{ key: "A minor", misses: 1, last: 0 }]);
     saveMissLog([]);
     expect(window.localStorage.getItem(MISS_LOG_KEY)).toBeNull();
   });
@@ -22,9 +26,9 @@ describe("the stored log of keys answered wrong", () => {
     expect(loadMissLog()).toEqual([]);
   });
 
-  it("drops names that are not keys and repeated ones", () => {
+  it("reads the first version's names as one miss each, dropping others and repeats", () => {
     window.localStorage.setItem(MISS_LOG_KEY, JSON.stringify(["A minor", "x", "A minor", 1]));
-    expect(loadMissLog()).toEqual(["A minor"]);
+    expect(loadMissLog()).toEqual([{ key: "A minor", misses: 1, last: 0 }]);
   });
 
   it("copes with storage that is blocked", () => {
@@ -35,7 +39,7 @@ describe("the stored log of keys answered wrong", () => {
       throw new Error("blocked");
     });
     expect(loadMissLog()).toEqual([]);
-    expect(() => saveMissLog(["A minor"])).not.toThrow();
+    expect(() => saveMissLog([{ key: "A minor", misses: 1, last: 0 }])).not.toThrow();
     get.mockRestore();
     set.mockRestore();
   });

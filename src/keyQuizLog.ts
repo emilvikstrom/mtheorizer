@@ -1,15 +1,14 @@
-import { type MissLog, formatKey, missedKeys } from "./theory";
+import { type MissLog, parseMissLog } from "./theory";
 
 export const MISS_LOG_KEY = "mtheorizer.keyQuizMisses";
 
-/** The stored log. Anything broken or blocked gives an empty one; names that are not keys are dropped. */
-export function loadMissLog(): string[] {
+/**
+ * The stored log. Anything broken or blocked gives an empty one; names that are not keys are
+ * dropped, and the first version's list of names is read as one miss each.
+ */
+export function loadMissLog(): MissLog {
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(MISS_LOG_KEY) ?? "[]");
-    if (!Array.isArray(parsed)) return [];
-    const names = parsed.filter((x): x is string => typeof x === "string");
-    const known = new Set(missedKeys(names).map(formatKey));
-    return names.filter((name, i) => known.has(name) && names.indexOf(name) === i);
+    return parseMissLog(JSON.parse(window.localStorage.getItem(MISS_LOG_KEY) ?? "[]"));
   } catch {
     return [];
   }

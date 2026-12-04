@@ -356,4 +356,53 @@ describe("KeyQuiz: the link", () => {
     view.rerender(<KeyQuiz route={route({ seed: 7, keys: "major" })} />);
     expect(screen.getByText("Nothing answered yet.")).toBeInTheDocument();
   });
+
+  it("counts how often each key went wrong and when, the worst first", () => {
+    window.localStorage.setItem(
+      "mtheorizer.keyQuizMisses",
+      JSON.stringify([
+        { key: "A minor", misses: 1, last: 0 },
+        { key: "E♭ major", misses: 3, last: Date.UTC(2026, 11, 4, 12) },
+      ]),
+    );
+    render(<KeyQuiz route={route({ seed: 5 })} />);
+    expect(
+      screen.getByText(/^Answered wrong: E♭ major \(3 times, last on .*4.*\), A minor \(once\)\./),
+    ).toBeInTheDocument();
+  });
+
+  it("asks the worst keys first when chosen", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      "mtheorizer.keyQuizMisses",
+      JSON.stringify([{ key: "F♯ minor", misses: 2, last: 0 }]),
+    );
+    render(<KeyQuiz route={route({ seed: 5 })} />);
+    await user.click(screen.getByRole("checkbox", { name: "The worst first" }));
+    expect(screen.getByText(/^(How many|Which)/).textContent).toMatch(
+      /F♯ minor|minor key has 3 sharps/,
+    );
+  });
+
+  it("keeps practising the missed keys in the link, and opens such a link", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("mtheorizer.keyQuizMisses", JSON.stringify(["E♭ major"]));
+    const onChange = vi.fn();
+    const view = render(<KeyQuiz route={route({ seed: 5 })} onChange={onChange} />);
+    await user.click(
+      screen.getByRole("checkbox", { name: "Practise only the keys answered wrong" }),
+    );
+    expect(onChange).toHaveBeenLastCalledWith({ page: "quiz", seed: 5, missed: true });
+    view.unmount();
+    render(<KeyQuiz route={route({ seed: 5, missed: true })} onChange={onChange} />);
+    expect(screen.getByText(/^Set 5, 2 questions\./)).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "Practise only the keys answered wrong" }),
+    ).toBeChecked();
+  });
+
+  it("says so when a link practises missed keys and none fit", () => {
+    render(<KeyQuiz route={route({ seed: 5, missed: true })} onChange={() => {}} />);
+    expect(screen.getByText(/None of the keys answered wrong fit/)).toBeInTheDocument();
+  });
 });

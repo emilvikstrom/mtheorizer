@@ -12,6 +12,9 @@ import {
   keySignature,
   keysFor,
   missedKeys,
+  type MissLog,
+  parseMissLog,
+  worstKeys,
   newDeck,
   note,
   overLimit,
@@ -278,30 +281,65 @@ describe("the log of keys answered wrong", () => {
   const dFlat = key(note("D", -1), "major");
   const aMinor = key(note("A"), "minor");
 
-  it("adds a key answered wrong once, and drops it when answered right", () => {
-    let log: readonly string[] = [];
-    log = recordResult(log, dFlat, false);
-    log = recordResult(log, dFlat, false);
-    expect(log).toEqual(["D♭ major"]);
-    log = recordResult(log, aMinor, false);
-    expect(log).toEqual(["D♭ major", "A minor"]);
+  const miss = (name: string, misses = 1, last = 0) => ({ key: name, misses, last });
+
+  it("counts each wrong answer with its time, and a right answer one down", () => {
+    let log: MissLog = [];
+    log = recordResult(log, dFlat, false, 100);
+    log = recordResult(log, dFlat, false, 200);
+    expect(log).toEqual([miss("D♭ major", 2, 200)]);
+    log = recordResult(log, aMinor, false, 300);
+    expect(log).toEqual([miss("D♭ major", 2, 200), miss("A minor", 1, 300)]);
+    log = recordResult(log, dFlat, true, 400);
+    expect(log).toEqual([miss("D♭ major", 1, 200), miss("A minor", 1, 300)]);
     log = recordResult(log, dFlat, true);
-    expect(log).toEqual(["A minor"]);
-    expect(recordResult(log, dFlat, true)).toEqual(["A minor"]);
+    expect(log).toEqual([miss("A minor", 1, 300)]);
+    expect(recordResult(log, dFlat, true)).toEqual(log);
+  });
+
+  it("puts the worst first, then the latest", () => {
+    const log = [miss("A minor", 1, 50), miss("D♭ major", 3, 10), miss("C major", 1, 90)];
+    expect(worstKeys([...log, miss("nonsense", 9)]).map((m) => m.key)).toEqual([
+      "D♭ major",
+      "C major",
+      "A minor",
+    ]);
   });
 
   it.each(allKeys().map((k) => [formatKey(k), k] as const))(
     "finds %s again from its name",
     (name, k) => {
-      expect(missedKeys([name])).toEqual([k]);
+      expect(missedKeys([miss(name)])).toEqual([k]);
     },
   );
 
   it("gives the keys in circle order and drops names that are not keys", () => {
-    expect(missedKeys(["A minor", "nonsense", "C major"]).map(formatKey)).toEqual([
-      "C major",
-      "A minor",
+    expect(missedKeys([miss("A minor"), miss("nonsense"), miss("C major")]).map(formatKey)).toEqual(
+      ["C major", "A minor"],
+    );
+  });
+
+  it("reads a stored log back, the first version's list of names too", () => {
+    expect(parseMissLog(["D♭ major", "A minor", "D♭ major", "nonsense", 3])).toEqual([
+      miss("D♭ major"),
+      miss("A minor"),
     ]);
+    const log = [miss("D♭ major", 4, 1234)];
+    expect(parseMissLog(JSON.parse(JSON.stringify(log)))).toEqual(log);
+    expect(parseMissLog([{ key: "A minor", misses: -2, last: "x" }, null])).toEqual([
+      miss("A minor"),
+    ]);
+    expect(parseMissLog({})).toEqual([]);
+  });
+
+  it("asks the worst keys first, and the seed still decides the rest", () => {
+    const worst = [miss("A minor", 1), miss("D♭ major", 3)];
+    const deck = keyDeck(7, 0, { worstFirst: worst });
+    expect(deck.slice(0, 2).map((q) => formatKey(q.key))).toEqual(["D♭ major", "D♭ major"]);
+    expect(deck.slice(2, 4).map((q) => formatKey(q.key))).toEqual(["A minor", "A minor"]);
+    expect(deck).toEqual(keyDeck(7, 0, { worstFirst: worst }));
+    const plain = keyDeck(7).filter((q) => !["D♭ major", "A minor"].includes(formatKey(q.key)));
+    expect(deck.slice(4)).toEqual(plain);
   });
 
   it("limits the set to those keys", () => {
