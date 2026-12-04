@@ -73,14 +73,21 @@ export function NegativeProgression({
       <p className="key-details__text">
         Mirror every chord of the progression and hear the original turn into its mirror image.
       </p>
-      <button
-        type="button"
-        className="play__button"
-        aria-pressed={value !== undefined}
-        onClick={() => onChange(value === undefined ? "fifth" : undefined)}
-      >
-        Mirror the progression
-      </button>
+      <div className="voicing-toggle">
+        <button
+          type="button"
+          className="play__button"
+          aria-pressed={value !== undefined}
+          onClick={() => onChange(value === undefined ? "fifth" : undefined)}
+        >
+          Mirror the progression
+        </button>
+        <span className="voicing-toggle__hint">
+          {value === undefined
+            ? "Off: only the original progression is shown."
+            : "Each chord is shown next to its mirror image."}
+        </span>
+      </div>
       {value !== undefined && (
         <>
           <NegativeAxisPicker value={axis} onChange={onChange} />

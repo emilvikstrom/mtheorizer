@@ -462,7 +462,8 @@ function DominantArrowMark({
     return `${i === 0 ? "M" : "L"} ${point(rFrom + (rTo - rFrom) * t, a0 - sweep * t)}`;
   }).join(" ");
   const fromAngle = angleOf(arrow.from);
-  const [bx, by] = polar(R_FALL, fromAngle);
+  // The badge sits beside the sector's key signature, on the side the arrow leaves from.
+  const [bx, by] = polar(R_FALL, fromAngle - 13);
   return (
     <g
       className={`circle__dominant${faint ? " circle__dominant--faint" : ""}`}
@@ -490,8 +491,8 @@ function DominantArrowMark({
 
 /**
  * Borrowed chords: the parallel key's block outlined with dashes, and each borrowed chord with
- * its step number in this key (♭VI) where a key's own chords have theirs. Chords on a ring that
- * is not shown are left out.
+ * its step number in this key (♭VI) in a corner of its sector. Chords on a ring that is not shown
+ * are left out.
  */
 function BorrowedMarks({ value, radii }: { value: Key; radii: Partial<Record<Ring, Radii>> }) {
   const { parallel, borrowed } = borrowedOnCircle(value);
@@ -514,7 +515,8 @@ function BorrowedMarks({ value, radii }: { value: Key; radii: Partial<Record<Rin
       {borrowed.map(({ ring, position, roman }) => {
         const ringRadii = radii[ring];
         if (!ringRadii) return null;
-        const [x, y] = polar(ringRadii[1] - 10, angleOf(position));
+        // In the sector's corner, so it stays clear of the chord's name on every side of the circle.
+        const [x, y] = polar(ringRadii[1] - 10, angleOf(position) - 9);
         return (
           <g key={roman} className="circle__borrowed-badge" data-roman={roman}>
             <rect x={x - 14} y={y - 7} width={28} height={14} rx={3} />
