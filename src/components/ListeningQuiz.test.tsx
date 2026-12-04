@@ -168,3 +168,54 @@ describe("Quiz: the listening drill", () => {
     expect(screen.getByText(/every question in this set: 24 of 24 right/)).toBeInTheDocument();
   });
 });
+
+describe("Quiz: the listening drill's hints and mix-ups", () => {
+  it("plays the notes one by one as a hint", async () => {
+    const user = userEvent.setup();
+    render(<Harness start={start} log={[]} />);
+    await user.click(screen.getByRole("button", { name: /Hint: play the notes one by one/ }));
+    const plan = audio.play.mock.calls[0] as unknown as [{ midi: number; start: number }[]];
+    const starts = plan[0].map((n) => n.start);
+    expect(new Set(starts).size).toBe(starts.length);
+    expect(plan[0].map((n) => n.midi)).toEqual(listeningKeys(first).map((k) => k.midi));
+  });
+
+  it("remembers a wrong answer and practises the mix-ups as a level", async () => {
+    const user = userEvent.setup();
+    const log: QuizRoute[] = [];
+    const { unmount } = render(<Harness start={start} log={log} />);
+    expect(screen.getByText(/No mix-ups yet/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "My mix-ups" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: wrongName(first) }));
+    const mixups = screen.getByRole("list", { name: "Mix-ups" });
+    expect(mixups).toHaveTextContent(`${answerName(first)} heard as ${wrongName(first)}: 1 time`);
+    unmount();
+
+    // The log outlives the visit, and its level asks only those two qualities.
+    render(<Harness start={start} log={log} />);
+    expect(screen.getByRole("list", { name: "Mix-ups" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "My mix-ups" }));
+    expect(log.at(-1)).toEqual({ ...start, level: "mixups" });
+    const choices = screen.getByRole("group", { name: "The chord is" });
+    expect([...choices.querySelectorAll("button")].map((b) => b.textContent).sort()).toEqual(
+      [answerName(first), wrongName(first)].sort(),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Forget the mix-ups" }));
+    expect(screen.getByText(/No mix-ups yet/)).toBeInTheDocument();
+  });
+
+  it("says there is nothing to practise for a mix-ups link without a log", () => {
+    render(<Harness start={{ ...start, level: "mixups" }} log={[]} />);
+    expect(screen.getByText(/Nothing to practise yet/)).toBeInTheDocument();
+  });
+
+  it("offers sus and sixth chords on a level of their own", async () => {
+    const user = userEvent.setup();
+    render(<Harness start={start} log={[]} />);
+    await user.click(screen.getByRole("button", { name: "Sus and sixth chords" }));
+    const choices = screen.getByRole("group", { name: "The chord is" });
+    expect(choices).toHaveTextContent("suspended fourth");
+    expect(choices).toHaveTextContent("minor sixth");
+  });
+});
