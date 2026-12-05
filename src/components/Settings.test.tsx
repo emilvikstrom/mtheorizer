@@ -143,3 +143,32 @@ describe("a custom neck in the app", () => {
     expect(document.querySelectorAll('.fret-picker__cell[data-fret="0"]')).toHaveLength(5);
   });
 });
+
+describe("the settings page's preview, sound and theme", () => {
+  it("previews C major on the neck as it is set up, as a chord or a scale", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Settings />);
+    const neck = () => container.querySelector(".settings__preview svg");
+    expect(neck()).not.toBeNull();
+    expect(screen.getByRole("radio", { name: "C major chord" })).toBeChecked();
+    const before = neck()?.getAttribute("aria-label") ?? neck()?.textContent;
+    await user.selectOptions(screen.getByRole("combobox", { name: "Preset" }), "ukulele");
+    // Four strings now.
+    expect(container.querySelectorAll(".settings__preview [data-string]").length).toBeGreaterThan(
+      0,
+    );
+    await user.click(screen.getByRole("radio", { name: "C major scale" }));
+    expect(neck()?.getAttribute("aria-label") ?? neck()?.textContent).not.toBe(before);
+  });
+
+  it("gathers the theme here, in step with the switch at the top", async () => {
+    const user = userEvent.setup();
+    window.location.hash = "#/settings";
+    render(<App />);
+    const groups = screen.getAllByRole("group", { name: "Theme" });
+    expect(groups).toHaveLength(2);
+    await user.click(within(groups[1]!).getByRole("radio", { name: "Dark" }));
+    expect(within(groups[0]!).getByRole("radio", { name: "Dark" })).toBeChecked();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+});

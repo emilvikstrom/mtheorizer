@@ -11,13 +11,16 @@ import {
   updateAudioSettings,
 } from "../audio/settings";
 
-/** Timbre, tempo, volume and tuning for the listen buttons. Hidden when the browser has no Web Audio. */
-export function SoundSettings() {
+/**
+ * Timbre, tempo, volume and tuning for the listen buttons, in a box that starts closed (`open` on
+ * the settings page). Hidden when the browser has no Web Audio.
+ */
+export function SoundSettings({ open = false }: { open?: boolean }) {
   const settings = useSyncExternalStore(subscribeAudioSettings, getAudioSettings);
   const id = useId();
   if (!audioSupported()) return null;
   return (
-    <details className="sound">
+    <details className="sound" open={open}>
       <summary className="sound__summary">Sound settings</summary>
       <div className="sound__fields">
         <label className="sound__field" htmlFor={`${id}-timbre`}>

@@ -32,6 +32,14 @@ export function readThemeChoice(): ThemeChoice {
   }
 }
 
+const listeners = new Set<(choice: ThemeChoice) => void>();
+
+/** Hear about every new choice, so that two theme switches on a page agree. Returns the unsubscribe. */
+export function subscribeThemeChoice(listener: (choice: ThemeChoice) => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 export function saveThemeChoice(choice: ThemeChoice): void {
   try {
     if (choice === "system") localStorage.removeItem(THEME_STORAGE_KEY);
@@ -39,6 +47,7 @@ export function saveThemeChoice(choice: ThemeChoice): void {
   } catch {
     // Storage can be blocked: the choice then only lasts for this visit.
   }
+  for (const listener of listeners) listener(choice);
 }
 
 export function resolveTheme(choice: ThemeChoice, systemPrefersDark: boolean): Theme {
