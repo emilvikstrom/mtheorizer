@@ -383,6 +383,8 @@ interface FretboardProps {
   shared?: ReadonlySet<number>;
   /** A chord whose tones get a frame and a badge among the marked positions. */
   marks?: ToneMarks;
+  /** The view to open on, one of `views`; the one nearest the nut when left out. */
+  start?: NeckView;
 }
 
 /** A few frets of a guitar neck at a time, with arrows to step along it. */
@@ -398,10 +400,13 @@ export function Fretboard({
   sounding,
   shared,
   marks,
+  start,
 }: FretboardProps) {
   // Remember where on the neck the player is rather than an index, so changing
   // the chord keeps the hand in the same area.
-  const [wanted, setWanted] = useState<Wanted>({ fret: 1, key: "" });
+  const [wanted, setWanted] = useState<Wanted>(
+    start ? { fret: start.firstFret, key: viewKey(start) } : { fret: 1, key: "" },
+  );
   const index = nearestIndex(views, wanted);
   const view = views[index];
   const noun = kind === "shape" ? "Shape" : "Position";

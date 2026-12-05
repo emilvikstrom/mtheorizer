@@ -151,5 +151,5 @@ Mål: Appen blir även ett träningsverktyg: stava ackord och skalor själv, hö
 - ⏳ Språk och notnamn: svenska/engelska och B/H, solfège och Nashville-nummer (X-16).
 - ⏳ Ljud och in/ut: fler klanger och tempo (X-17), Web MIDI (X-18), dela och exportera (X-19).
 - ⏳ Fler instrument: ukulele, bas, mandolin och banjo (G-06).
-- ✅ Städning av gränssnittet (UI-01–UI-04): ackord och skalor i var sin flik, en inställningssida för stränginstrumentet (antal strängar, stämning per sträng, förval) i stället för en lista med instrument, fler skalor och "Find from notes" (vilka skalor har de här tonerna), och tonartspanelen vid kvintcirkeln uppdelad i ämnen med en rad om var ämnet syns på cirkeln.
+- ✅ Städning av gränssnittet (UI-01–UI-04, fortsatt i UI-02b–UI-04b): ackord och skalor i var sin flik, en inställningssida för stränginstrumentet (antal strängar, stämning per sträng, förval) i stället för en lista med instrument, fler skalor och "Find from notes" (vilka skalor har de här tonerna), och tonartspanelen vid kvintcirkeln uppdelad i ämnen med en rad om var ämnet syns på cirkeln. Inställningssidan har förhandsvisning av halsen och samlar ljud och tema, och skalsökningen tar tonerna från pianot, halsen eller MIDI med valfri tonika.
 - ⏳ Teknik: PWA som fungerar offline (X-20) och Playwright-tester mot den byggda imagen (X-21).

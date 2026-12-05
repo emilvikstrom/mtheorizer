@@ -20,11 +20,12 @@ const pitchSet = (scale: SpelledScale) =>
  * Every scale, on every tonic, that contains all of `notes` (pitch classes, 0 = C). Scales with
  * the same pitches are one result. Fewest extra notes first, so a scale with exactly those notes
  * leads; ties go to the result whose best scale is the more common one. Within a result, a scale
- * whose tonic is the first of `notes` comes first.
+ * on `tonic` (the first of `notes` when not given) comes first.
  */
-export function scalesContaining(notes: readonly number[]): ScaleSearchResult[] {
+export function scalesContaining(notes: readonly number[], tonic?: number): ScaleSearchResult[] {
   const wanted = [...new Set(notes.map(mod12))];
-  const first = notes.length > 0 ? mod12(notes[0] ?? 0) : undefined;
+  const first =
+    tonic !== undefined ? mod12(tonic) : notes.length > 0 ? mod12(notes[0] ?? 0) : undefined;
   if (wanted.length === 0) return [];
 
   const groups = new Map<string, SpelledScale[]>();

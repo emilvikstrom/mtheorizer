@@ -79,6 +79,7 @@ export type { GuitarOptions } from "./neck";
  *   #/A/scale/naturalMinor?on=piano  scale
  *   #/C/scale/lydian?on=piano&over=C-major&overw=7  the scale with the tones of C7 marked
  *   #/C/major?on=piano&vs=A-minor  C major compared with A minor (`vs=Root-base`, qualities in `vsw`)
+ *   #/C/major?on=piano&vsscale=A-dorian  C major held against the A dorian scale
  *   #/C/major?on=piano&show=intervals  chord with intervals (R 3 5) on the keys; also names, steps, none
  *   #/circle/Bb/major              circle of fifths with B♭ major selected
  *   #/circle/A/minor?camelot=1     the same with the Camelot wheel (8A) shown
@@ -97,6 +98,7 @@ export type { GuitarOptions } from "./neck";
  *   #/tonnetz/C/major?chain=PLPLPL&key=G-major  the same with a chain of moves and G major marked
  *   #/settings                     the instrument settings (strings, tuning, presets)
  *   #/scale-finder?notes=0,4,7     the scales that hold these pitch classes (0 = C … 11 = B)
+ *   #/scale-finder?notes=0,4,7&tonic=4  the same, with E as the tonic
  *   #/C/major?on=custom&tune=D4,A3,F3,C3,G2,C2  a neck of any strings: open strings from string 1,
  *                                  letter, `s`/`b`, octave
  *
@@ -129,6 +131,12 @@ export interface ChordVs {
   readonly spec: ChordSpec;
 }
 
+/** A scale the chord is held against: which of the chord's tones it has. */
+export interface ChordVsScale {
+  readonly tonic: Note;
+  readonly scaleId: ScaleId;
+}
+
 export interface ChordRoute extends GuitarOptions, DisplayOptions {
   readonly page: "chord";
   readonly root: Note;
@@ -138,6 +146,8 @@ export interface ChordRoute extends GuitarOptions, DisplayOptions {
   readonly instrument: Instrument;
   /** A second chord to compare with. Left out when nothing is compared. */
   readonly vs?: ChordVs;
+  /** A scale to hold the chord against. Left out when there is none. */
+  readonly vsScale?: ChordVsScale;
 }
 
 export interface ScaleRoute extends GuitarOptions, DisplayOptions {
@@ -233,10 +243,14 @@ export interface QuizRoute {
   readonly missed?: true;
 }
 
-/** Find scales from notes: `notes` are pitch classes (0 = C), in the order they were picked. */
+/**
+ * Find scales from notes: `notes` are pitch classes (0 = C), in the order they were picked.
+ * `tonic` is the one chosen as the tonic, always one of `notes`; the first note when left out.
+ */
 export interface ScaleFinderRoute {
   readonly page: "scaleFinder";
   readonly notes: readonly number[];
+  readonly tonic?: number;
 }
 
 /** The settings page. What it sets is remembered in the browser, not kept in the link. */
@@ -448,7 +462,7 @@ export function formatRoute(route: Route): string {
       const inversion =
         route.inversion > 0 && route.instrument === "piano" ? `&inv=${route.inversion}` : "";
       const { path, params } = formatChordSpec(route.spec);
-      return `#/${formatRouteNote(route.root)}/${path}?${params}on=${route.instrument}${inversion}${formatVs(route.vs)}${formatGuitarOptions(route)}`;
+      return `#/${formatRouteNote(route.root)}/${path}?${params}on=${route.instrument}${inversion}${formatVs(route.vs)}${route.vsScale ? `&vsscale=${formatRouteNote(route.vsScale.tonic)}-${route.vsScale.scaleId}` : ""}${formatGuitarOptions(route)}`;
     }
     case "scale":
       return `#/${formatRouteNote(route.root)}/scale/${route.scaleId}?on=${route.instrument}${formatVs(route.over, "over")}${formatGuitarOptions(route)}`;
@@ -484,7 +498,7 @@ export function formatRoute(route: Route): string {
       return "#/settings";
     case "scaleFinder":
       return route.notes.length > 0
-        ? `#/scale-finder?notes=${route.notes.join(",")}`
+        ? `#/scale-finder?notes=${route.notes.join(",")}${route.tonic !== undefined ? `&tonic=${route.tonic}` : ""}`
         : "#/scale-finder";
   }
 }
@@ -674,6 +688,16 @@ function parseVs(text: string | null, withParam: string | null): ChordVs | undef
   return root && spec ? { root, spec } : undefined;
 }
 
+/** The scale of `vsscale=Eb-dorian`, or undefined when the link names none. */
+function parseVsScale(text: string | null): ChordVsScale | undefined {
+  if (text === null) return undefined;
+  const at = text.indexOf("-");
+  if (at === -1) return undefined;
+  const tonic = parseRouteNote(text.slice(0, at));
+  const scaleId = text.slice(at + 1);
+  return tonic && has(SCALES, scaleId) ? { tonic, scaleId: scaleId as ScaleId } : undefined;
+}
+
 const MAX_SEED = 0xffffffff;
 
 /** The drill's groups in their usual order, or undefined when the link names none, or all. */
@@ -755,8 +779,15 @@ function parseLink(
   const parts = path.split("/").filter(Boolean).map(safeDecode);
 
   if (parts[0] === "settings") return { page: "settings" };
-  if (parts[0] === "scale-finder")
-    return { page: "scaleFinder", notes: parseNotes(query.get("notes")) };
+  if (parts[0] === "scale-finder") {
+    const notes = parseNotes(query.get("notes"));
+    const [tonic] = parseNotes(query.get("tonic"));
+    return {
+      page: "scaleFinder",
+      notes,
+      ...(tonic !== undefined && notes.includes(tonic) ? { tonic } : {}),
+    };
+  }
   if (parts[0] === "identify") return parseIdentify(query);
   if (parts[0] === "quiz") return parseQuiz(parts[1], query);
 
@@ -844,6 +875,7 @@ function parseLink(
   if (!spec) return fallback;
   const inversion = Number(query.get("inv") ?? 0);
   const vs = parseVs(query.get("vs"), query.get("vsw"));
+  const vsScale = parseVsScale(query.get("vsscale"));
   return {
     page: "chord",
     root,
@@ -852,6 +884,7 @@ function parseLink(
       Number.isInteger(inversion) && inversion >= 0 && inversion <= MAX_INVERSION ? inversion : 0,
     instrument,
     ...(vs ? { vs } : {}),
+    ...(vsScale ? { vsScale } : {}),
     ...options,
     ...display,
   };

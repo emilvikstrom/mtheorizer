@@ -4,8 +4,17 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChordCompare, ChordScaleCompare } from "./ChordCompare";
 import { Lookup } from "./Lookup";
-import { type ChordRoute, type ChordVs, defaultChordRoute } from "../route";
-import { chordFromSpec, note, specOf, tuningFor } from "../theory";
+import { type ChordRoute, type ChordVs, type ChordVsScale, defaultChordRoute } from "../route";
+import {
+  type Chord,
+  chordFromSpec,
+  chordShapes,
+  chordHighlights,
+  formatShape,
+  note,
+  specOf,
+  tuningFor,
+} from "../theory";
 
 const vsAm = { root: note("A"), spec: specOf("minor") };
 
@@ -149,11 +158,37 @@ describe("ChordCompare on a neck", () => {
   });
 });
 
+/** The scale comparison with its value kept in state, as the route keeps it in the app. */
+function ScaleCompare({
+  chord,
+  start,
+  neck,
+  onChange,
+}: {
+  chord: Chord;
+  start?: ChordVsScale;
+  neck?: { tuning: ReturnType<typeof tuningFor>; left: boolean };
+  onChange?: (value: ChordVsScale | undefined) => void;
+}) {
+  const [value, setValue] = useState<ChordVsScale | undefined>(start);
+  return (
+    <ChordScaleCompare
+      chord={chord}
+      value={value}
+      onChange={(next) => {
+        onChange?.(next);
+        setValue(next);
+      }}
+      {...(neck ? { neck } : {})}
+    />
+  );
+}
+
 describe("ChordScaleCompare", () => {
   const cmaj7 = chordFromSpec(note("C"), specOf("major7"));
 
   it("starts on the chord's first listed scale and says all tones are in it", async () => {
-    render(<ChordScaleCompare chord={cmaj7} />);
+    render(<ScaleCompare chord={cmaj7} />);
     await userEvent.click(screen.getByRole("button", { name: "Compare with a scale" }));
     expect(screen.getByText(/All 4 tones of Cmaj7 are in C major scale/)).toBeInTheDocument();
     const list = screen.getByRole("list", { name: "Tones of C major seventh against the scale" });
@@ -164,7 +199,7 @@ describe("ChordScaleCompare", () => {
   });
 
   it("names the tones that are not in the scale, in words and not only by colour", async () => {
-    render(<ChordScaleCompare chord={chordFromSpec(note("C"), specOf("major7"))} />);
+    render(<ScaleCompare chord={chordFromSpec(note("C"), specOf("major7"))} />);
     await userEvent.click(screen.getByRole("button", { name: "Compare with a scale" }));
     await userEvent.selectOptions(screen.getByLabelText("Scale"), "naturalMinor");
     expect(
@@ -175,7 +210,7 @@ describe("ChordScaleCompare", () => {
 
   it("keeps a chord with an optional fifth outside the scale as fitting", async () => {
     const c7 = chordFromSpec(note("C"), specOf("dominant7"));
-    render(<ChordScaleCompare chord={c7} />);
+    render(<ScaleCompare chord={c7} />);
     await userEvent.click(screen.getByRole("button", { name: "Compare with a scale" }));
     await userEvent.selectOptions(screen.getByLabelText("Scale"), "wholeTone");
     expect(screen.getByText(/3 of 4 tones of C7/)).toHaveTextContent("G is not");
@@ -183,7 +218,7 @@ describe("ChordScaleCompare", () => {
   });
 
   it("marks the chord's keys on the scale keyboard and stops on request", async () => {
-    const { container } = render(<ChordScaleCompare chord={cmaj7} />);
+    const { container } = render(<ScaleCompare chord={cmaj7} />);
     await userEvent.click(screen.getByRole("button", { name: "Compare with a scale" }));
     // C, E, G and B, and the tonic again an octave up.
     expect(container.querySelectorAll('.piano [data-shared="true"]').length).toBeGreaterThanOrEqual(
@@ -191,6 +226,61 @@ describe("ChordScaleCompare", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Stop comparing with a scale" }));
     expect(screen.getByRole("button", { name: "Compare with a scale" })).toBeInTheDocument();
+  });
+
+  it("reports the scale picked, spelled the usual way for it", async () => {
+    const onChange = vi.fn();
+    render(<ScaleCompare chord={cmaj7} onChange={onChange} />);
+    await userEvent.click(screen.getByRole("button", { name: "Compare with a scale" }));
+    expect(onChange).toHaveBeenLastCalledWith({ tonic: note("C"), scaleId: "major" });
+    await userEvent.selectOptions(screen.getByLabelText("Scale tonic"), "3");
+    expect(onChange).toHaveBeenLastCalledWith({ tonic: note("E", -1), scaleId: "major" });
+    await userEvent.selectOptions(screen.getByLabelText("Scale"), "dorian");
+    expect(onChange).toHaveBeenLastCalledWith({ tonic: note("E", -1), scaleId: "dorian" });
+  });
+
+  it("keeps the spelling of a tonic from the link", () => {
+    render(<ScaleCompare chord={cmaj7} start={{ tonic: note("D", 1), scaleId: "major" }} />);
+    expect(screen.getByText(/in D♯ major scale/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Scale tonic")).toHaveDisplayValue("D♯");
+  });
+
+  it("shows the scale on the neck with the chord's tones marked", () => {
+    const { container } = render(
+      <ScaleCompare
+        chord={chordFromSpec(note("C"), specOf("dominant7"))}
+        start={{ tonic: note("C"), scaleId: "major" }}
+        neck={{ tuning: tuningFor("guitar"), left: false }}
+      />,
+    );
+    expect(container.querySelectorAll(".piano")).toHaveLength(0);
+    const neck = container.querySelector(".fretboard") as HTMLElement;
+    // C7 has C, E, G and B♭: the scale's C, E and G are marked, its B is not.
+    const marked = [...neck.querySelectorAll('.fret-dot[data-shared="true"]')].map(
+      (dot) => dot.querySelector(".fret-dot__label")?.textContent,
+    );
+    expect(new Set(marked)).toEqual(new Set(["C", "E", "G"]));
+    for (const dot of neck.querySelectorAll('.fret-dot[data-shared="true"]')) {
+      expect(dot.querySelector(".fret-dot__shared")).not.toBeNull();
+    }
+    expect(within(neck).getByText("Common tone")).toBeInTheDocument();
+  });
+});
+
+describe("ChordCompare picks matching shapes", () => {
+  it("opens each neck on the shapes that keep the most fingers in place", () => {
+    const { container } = renderCompare({ neck: { tuning: tuningFor("guitar"), left: false } });
+    // C and Am: C from the eighth fret and Am from the fifth share four places.
+    const shapes = [...container.querySelectorAll(".fretboard [role=img]")]
+      .map((el) => el.getAttribute("aria-label") ?? el.textContent ?? "")
+      .join(" | ");
+    const openC = formatShape(
+      chordShapes(chordHighlights(chordFromSpec(note("C"), specOf("major"))))[0]!,
+    );
+    expect(shapes).toContain("8 7 5 5 5 8");
+    expect(shapes).toContain("5 7 7 5 5 8");
+    // Not where each neck would open on its own, nearest the nut.
+    expect(shapes).not.toContain(openC);
   });
 });
 

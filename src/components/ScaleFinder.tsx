@@ -1,11 +1,36 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { neckTuning, storedNeck } from "../neck";
 import {
+  FRET_WINDOW,
+  FRET_WINDOW_STARTS,
+  type FretPick,
+  type KeyboardTone,
   type SpelledScale,
   commonSpellings,
   formatNote,
+  midiOf,
+  openStringMidi,
   scaleLabel,
   scalesContaining,
 } from "../theory";
+import { FretPicker } from "./FretPicker";
+import { MidiInput } from "./MidiInput";
+import { OptionPicker, type PickerOption } from "./OptionPicker";
+import { Piano } from "./Piano";
+
+/** How the notes are picked: by name, on the piano, or on the neck set up in Settings. */
+type Method = "names" | "piano" | "neck";
+
+const METHODS: readonly PickerOption<Method>[] = [
+  { value: "names", label: "Note names" },
+  { value: "piano", label: "Piano" },
+  { value: "neck", label: "Fretboard" },
+];
+
+const WINDOWS: readonly PickerOption<string>[] = FRET_WINDOW_STARTS.map((start) => ({
+  value: String(start),
+  label: `${start}–${start + FRET_WINDOW - 1}`,
+}));
 
 /** Too few notes fit almost anything; this many results are enough to choose from. */
 const MAX_RESULTS = 12;
@@ -16,18 +41,51 @@ const scaleTitle = (scale: SpelledScale) =>
   `${formatNote(scale.tonic)} ${scaleLabel(scale.scale).toLowerCase()}`;
 
 interface ScaleFinderProps {
-  /** Pitch classes (0 = C), in the order they were picked; the first is taken as the tonic. */
+  /** Pitch classes (0 = C), in the order they were picked. */
   notes: readonly number[];
-  onChange: (notes: readonly number[]) => void;
+  /** The note chosen as the tonic, one of `notes`; the first note when not chosen. */
+  tonic?: number;
+  /** New notes, and the tonic when one is chosen and still among them. */
+  onChange: (notes: readonly number[], tonic?: number) => void;
   onOpen: (scale: SpelledScale) => void;
 }
 
-/** Pick notes and see the scales that hold them all: the reverse of looking a scale up. */
-export function ScaleFinder({ notes, onChange, onOpen }: ScaleFinderProps) {
-  const results = useMemo(() => scalesContaining(notes), [notes]);
+/**
+ * Pick notes and see the scales that hold them all: the reverse of looking a scale up. The notes
+ * can be picked by name, on the piano, on the neck, or played on a MIDI keyboard, and any of them
+ * can be made the tonic.
+ */
+export function ScaleFinder({ notes, tonic: chosen, onChange, onOpen }: ScaleFinderProps) {
+  const tonic = chosen !== undefined && notes.includes(chosen) ? chosen : notes[0];
+  const results = useMemo(() => scalesContaining(notes, tonic), [notes, tonic]);
+  const [method, setMethod] = useState<Method>("names");
+  const [from, setFrom] = useState(1);
+  const tuning = useMemo(() => neckTuning(storedNeck()), []);
+  // A tonic that was chosen stays chosen while it is one of the notes.
+  const change = (next: readonly number[]) =>
+    onChange(next, chosen !== undefined && next.includes(chosen) ? chosen : undefined);
   const toggle = (pc: number) =>
-    onChange(notes.includes(pc) ? notes.filter((n) => n !== pc) : [...notes, pc]);
-  const first = notes[0];
+    change(notes.includes(pc) ? notes.filter((n) => n !== pc) : [...notes, pc]);
+
+  // Both octaves of the keyboard show a picked note, so it does not matter which one is pressed.
+  const keys: KeyboardTone[] = notes.flatMap((pc) => {
+    const [spelling] = commonSpellings(pc);
+    return spelling
+      ? [4, 5].map((octave) => ({
+          note: spelling,
+          midi: midiOf(pc, octave),
+          isRoot: pc === tonic,
+          role: pc === tonic ? "root" : "pressed",
+        }))
+      : [];
+  });
+  // Every place in the frets shown that sounds a picked note.
+  const frets = [0, ...Array.from({ length: FRET_WINDOW }, (_, i) => from + i)];
+  const picks: FretPick[] = tuning.strings.flatMap((open, i) =>
+    frets
+      .filter((fret) => notes.includes((openStringMidi(open) + fret) % 12))
+      .map((fret) => ({ string: i + 1, fret })),
+  );
 
   return (
     <section className="scale-finder" aria-labelledby="scale-finder-heading">
@@ -35,23 +93,79 @@ export function ScaleFinder({ notes, onChange, onOpen }: ScaleFinderProps) {
         Which scales have these notes?
       </h2>
       <p className="scale-finder__hint">
-        Pick the notes of a melody or a riff. The first note you pick is taken as the tonic, so
-        those scales are named first.
+        Pick the notes of a melody or a riff. The first note you pick is the tonic until you choose
+        another, and the scales on the tonic are named first.
       </p>
-      <div className="scale-finder__notes" role="group" aria-label="Notes">
-        {Array.from({ length: 12 }, (_, pc) => (
-          <button
-            key={pc}
-            type="button"
-            className="toggle scale-finder__note"
-            aria-pressed={notes.includes(pc)}
-            onClick={() => toggle(pc)}
-          >
-            {pitchName(pc)}
-            {pc === first && <span className="scale-finder__tonic"> (tonic)</span>}
-          </button>
-        ))}
-      </div>
+      <OptionPicker
+        legend="Pick the notes with"
+        name="scale-finder-method"
+        options={METHODS}
+        value={method}
+        onChange={setMethod}
+      />
+      {method === "names" && (
+        <div className="scale-finder__notes" role="group" aria-label="Notes">
+          {Array.from({ length: 12 }, (_, pc) => (
+            <button
+              key={pc}
+              type="button"
+              className="toggle scale-finder__note"
+              aria-pressed={notes.includes(pc)}
+              onClick={() => toggle(pc)}
+            >
+              {pitchName(pc)}
+              {pc === tonic && <span className="scale-finder__tonic"> (tonic)</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      {method === "piano" && (
+        <>
+          <MidiInput
+            onUse={(midis) => change([...new Set([...midis].map((m) => ((m % 12) + 12) % 12))])}
+          />
+          <Piano
+            tones={keys}
+            name={notes.length === 0 ? "no notes picked" : "the picked notes"}
+            legend={{ root: "Tonic", tone: "Picked note" }}
+            onToggleKey={(midi) => toggle(midi % 12)}
+          />
+        </>
+      )}
+      {method === "neck" && (
+        <>
+          <p className="controls__note">
+            {notes.length === 0 ? "" : "Every place that sounds a picked note is marked. "}
+            <a href="#/settings">Change the strings or tuning in Settings</a>
+          </p>
+          <OptionPicker
+            legend="Frets shown"
+            name="scale-finder-frets"
+            options={WINDOWS}
+            value={String(from)}
+            onChange={(start) => setFrom(Number(start))}
+          />
+          <FretPicker
+            tuning={tuning}
+            picks={picks}
+            from={from}
+            onToggle={({ string, fret }) => {
+              const open = tuning.strings[string - 1];
+              if (open) toggle((openStringMidi(open) + fret) % 12);
+            }}
+            name="neck"
+          />
+        </>
+      )}
+      {notes.length > 0 && (
+        <OptionPicker
+          legend="Tonic"
+          name="scale-finder-tonic"
+          options={notes.map((pc) => ({ value: String(pc), label: pitchName(pc) }))}
+          value={String(tonic)}
+          onChange={(pc) => onChange(notes, Number(pc))}
+        />
+      )}
       <div className="finder__actions">
         <button
           type="button"

@@ -377,6 +377,20 @@ describe("parseRoute", () => {
     }
   });
 
+  it("keeps the scale finder's tonic in the link, for all 12 tonics", () => {
+    for (let tonic = 0; tonic < 12; tonic++) {
+      const notes = [(tonic + 5) % 12, tonic, (tonic + 7) % 12];
+      const route = { page: "scaleFinder", notes, tonic } as const;
+      expect(formatRoute(route)).toBe(`#/scale-finder?notes=${notes.join(",")}&tonic=${tonic}`);
+      expect(parseRouteStrict(formatRoute(route))).toEqual(route);
+    }
+    // A tonic that is not one of the notes is left out.
+    expect(parseRoute("#/scale-finder?notes=0,4,7&tonic=2")).toEqual({
+      page: "scaleFinder",
+      notes: [0, 4, 7],
+    });
+  });
+
   it("keeps the spelling drill's order and the missed questions in the link", () => {
     for (const order of ["root", "inversions"] as const) {
       const route = {
@@ -518,6 +532,38 @@ describe("compare links", () => {
         expect(vs && noteEquals(vs.root, root)).toBe(true);
         expect(vs?.spec).toEqual(route.vs?.spec);
       }
+    }
+  });
+
+  it("write the scale the chord is held against", () => {
+    expect(
+      formatRoute({
+        ...defaultChordRoute(),
+        vs: minorA,
+        vsScale: { tonic: note("A"), scaleId: "dorian" },
+      }),
+    ).toBe("#/C/major?on=piano&vs=A-minor&vsscale=A-dorian");
+  });
+
+  it("read the scale back, for every spelling of all 12 tonics and every scale", () => {
+    for (let pc = 0; pc < 12; pc++) {
+      for (const tonic of commonSpellings(pc)) {
+        for (const scaleId of Object.keys(SCALES) as ScaleId[]) {
+          const route: ChordRoute = {
+            ...defaultChordRoute("guitar"),
+            vsScale: { tonic, scaleId },
+          };
+          const back = parseRoute(formatRoute(route)) as ChordRoute;
+          expect(back.vsScale && noteEquals(back.vsScale.tonic, tonic)).toBe(true);
+          expect(back.vsScale?.scaleId).toBe(scaleId);
+        }
+      }
+    }
+  });
+
+  it("ignore a scale that makes no sense", () => {
+    for (const bad of ["H-major", "A", "A-nonsense", "-major"]) {
+      expect((parseRoute(`#/C/major?vsscale=${bad}`) as ChordRoute).vsScale).toBeUndefined();
     }
   });
 

@@ -65,3 +65,23 @@ describe("finding scales from notes", () => {
     expect(total).toBe(expected);
   });
 });
+
+describe("finding scales with a chosen tonic", () => {
+  it("names the scales of a result from the chosen tonic, on all 12 tonics", () => {
+    for (let pc = 0; pc < 12; pc++) {
+      // The notes of the major scale on pc, picked from the second degree.
+      const major = scaleOnPitchClass(pc, "major").tones.map((t) => pitchClass(t.note));
+      const picked = [...major.slice(1), major[0]!];
+      const [best] = scalesContaining(picked, pc);
+      expect(best?.extra).toBe(0);
+      expect(pitchClass(best!.scales[0]!.tonic)).toBe(pc);
+      expect(best!.scales[0]!.scale.id).toBe("major");
+      // Without a tonic the first picked note leads: the dorian on the second degree.
+      expect(scalesContaining(picked)[0]!.scales[0]!.scale.id).toBe("dorian");
+      // The same results either way, only named in another order.
+      expect(scalesContaining(picked, pc).map((r) => r.extra)).toEqual(
+        scalesContaining(picked).map((r) => r.extra),
+      );
+    }
+  });
+});
