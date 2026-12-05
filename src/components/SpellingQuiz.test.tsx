@@ -11,8 +11,11 @@ import {
   formatNote,
   pitchClass,
   spellingDeck,
+  spellingId,
+  spellingSequence,
   spellingTitle,
 } from "../theory";
+import { SPELLING_LOG_KEY } from "../spellingLog";
 import { Quiz } from "./Quiz";
 
 /** The quiz as the app wires it up: the route is state, and changes are recorded. */
@@ -181,5 +184,101 @@ describe("Quiz: the spelling drill", () => {
     await user.click(screen.getAllByRole("button", { name: "New set" })[0] as HTMLElement);
     expect(log.at(-1)?.seed).not.toBe(SEED);
     expect(log.at(-1)?.mode).toBe("spelling");
+  });
+});
+
+describe("Quiz: the spelling drill in order, timed, and with its log", () => {
+  it("asks for the notes in order and says when the order is wrong", async () => {
+    const user = userEvent.setup();
+    const log: QuizRoute[] = [];
+    render(<Harness start={start} log={log} />);
+    await user.click(screen.getByRole("radio", { name: "In order from the root" }));
+    expect(log.at(-1)).toEqual({ ...start, order: "root" });
+    expect(screen.getByText(/, in order from the (root|tonic)$/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Type" }));
+    const sequence = spellingSequence(first);
+    await user.type(screen.getByRole("textbox"), typedAnswer([...sequence].reverse()));
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(screen.getByRole("status")).toHaveTextContent(/^Not quite\./);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "The notes are right, but not in that order",
+    );
+  });
+
+  it("asks for chords turned over, from the bass, with inversions", async () => {
+    const user = userEvent.setup();
+    // A set whose first question is a chord that is turned over.
+    let seed = 1;
+    const turned = (q: SpellingQuestion | undefined) =>
+      q?.kind === "chord" && (q.inversion ?? 0) > 0;
+    while (!turned(spellingDeck(seed, undefined, "inversions")[0])) seed++;
+    const q = spellingDeck(seed, undefined, "inversions")[0]!;
+    const { container } = render(
+      <Harness start={{ page: "quiz", mode: "spelling", seed, order: "inversions" }} log={[]} />,
+    );
+    expect(container.querySelector(".quiz__question")).toHaveTextContent(
+      `Spell ${spellingTitle(q)}, in order from the bass`,
+    );
+    await user.click(screen.getByRole("button", { name: "Type" }));
+    await user.type(screen.getByRole("textbox"), typedAnswer(spellingSequence(q)));
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(screen.getByRole("status")).toHaveTextContent(/^Right\./);
+  });
+
+  it("says how long the answer took", async () => {
+    const user = userEvent.setup();
+    render(<Harness start={start} log={[]} />);
+    await user.click(screen.getByRole("button", { name: "Type" }));
+    await user.type(screen.getByRole("textbox"), typedAnswer(expectedNotes(first).required));
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(screen.getByRole("status")).toHaveTextContent(/Answered in \d+\.\d s\./);
+  });
+
+  it("remembers a wrong answer and practises only those, from the link", async () => {
+    const user = userEvent.setup();
+    const log: QuizRoute[] = [];
+    const { unmount } = render(<Harness start={start} log={log} />);
+    expect(screen.getByText(/Nothing answered wrong yet/)).toBeInTheDocument();
+    const only = () =>
+      screen.getByRole("checkbox", { name: "Practise only the questions answered wrong" });
+    expect(only()).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Type" }));
+    await user.type(screen.getByRole("textbox"), "C");
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(JSON.parse(window.localStorage.getItem(SPELLING_LOG_KEY) ?? "[]")).toEqual([
+      spellingId(first),
+    ]);
+    expect(
+      screen.getByText(`Answered wrong: ${spellingTitle(first)}.`, { exact: false }),
+    ).toBeInTheDocument();
+    unmount();
+
+    render(<Harness start={start} log={log} />);
+    await user.click(only());
+    expect(log.at(-1)).toEqual({ ...start, missed: true });
+    expect(screen.getByText(/Question 1 of 1\./)).toBeInTheDocument();
+    expect(screen.getByText(`Spell ${spellingTitle(first)}`)).toBeInTheDocument();
+    // Answered right, it leaves the log, but this set still has it.
+    await user.click(screen.getByRole("button", { name: "Type" }));
+    await user.type(screen.getByRole("textbox"), typedAnswer(expectedNotes(first).required));
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(window.localStorage.getItem(SPELLING_LOG_KEY)).toBeNull();
+    expect(screen.getByText(/Question 1 of 1\./)).toBeInTheDocument();
+  });
+
+  it("says so when no question answered wrong fits the groups", () => {
+    window.localStorage.setItem(SPELLING_LOG_KEY, JSON.stringify(["scale:F#:dorian"]));
+    render(<Harness start={{ ...start, groups: ["triads"], missed: true }} log={[]} />);
+    expect(screen.getByText(/No question answered wrong fits/)).toBeInTheDocument();
+  });
+
+  it("moves between the piano keys with the arrow keys", async () => {
+    const user = userEvent.setup();
+    render(<Harness start={start} log={[]} />);
+    screen.getByRole("button", { name: "D4" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("button", { name: "D♯/E♭4" })).toHaveFocus();
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(screen.getByRole("button", { name: "C♯/D♭4" })).toHaveFocus();
   });
 });

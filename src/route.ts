@@ -22,6 +22,8 @@ import {
   SCALES,
   type ScaleId,
   type SpellingGroupId,
+  type SpellingOrder,
+  isSpellingOrder,
   type TriadMode,
   STRING_INSTRUMENT_IDS,
   type StringInstrumentId,
@@ -43,6 +45,8 @@ import {
   isReadableTonic,
   isSpellingGroup,
   isTonalityId,
+  isNegativeAxis,
+  type NegativeAxis,
   key,
   keyEquals,
   keysAt,
@@ -78,6 +82,7 @@ export type { GuitarOptions } from "./neck";
  *   #/C/major?on=piano&show=intervals  chord with intervals (R 3 5) on the keys; also names, steps, none
  *   #/circle/Bb/major              circle of fifths with B♭ major selected
  *   #/circle/A/minor?camelot=1     the same with the Camelot wheel (8A) shown
+ *   #/circle/C/major?topic=mirror&axis=tonic  negative harmony, mirrored at the tonic
  *   #/progression/Ab/pop           the I–V–vi–IV progression in A♭ major
  *   #/progression/C/pop?tags=jazz,sad&in=dorian  the same, with the finder's keywords and tonality
  *   #/progression/C/pop?lt=half    with the half-diminished (ø7) secondary leading-tone chords
@@ -146,11 +151,23 @@ export interface ScaleRoute extends GuitarOptions, DisplayOptions {
 
 export type LookupRoute = ChordRoute | ScaleRoute;
 
+/** What the key panel under the circle shows, one at a time. */
+export const KEY_TOPICS = ["chords", "nearby", "dominants", "borrowed", "mirror"] as const;
+
+export type KeyTopic = (typeof KEY_TOPICS)[number];
+
+const isKeyTopic = (value: unknown): value is KeyTopic =>
+  (KEY_TOPICS as readonly unknown[]).includes(value);
+
 export interface CircleRoute {
   readonly page: "circle";
   readonly key: Key;
   /** The circle numbered as the Camelot wheel. */
   readonly camelot?: true;
+  /** The key panel's topic; the key's chords when left out. */
+  readonly topic?: Exclude<KeyTopic, "chords">;
+  /** The negative-harmony axis, when it is not the one between tonic and fifth. */
+  readonly axis?: Exclude<NegativeAxis, "fifth">;
 }
 
 /**
@@ -166,6 +183,8 @@ export interface ProgressionRoute {
   readonly only?: TonalityId;
   /** The secondary leading-tone chords are shown half-diminished (ø7) before major chords. */
   readonly leading?: "halfDiminished";
+  /** The progression mirrored (negative harmony) around this axis, shown under it. */
+  readonly mirror?: NegativeAxis;
 }
 
 /**
@@ -197,7 +216,9 @@ export interface IdentifyRoute extends Omit<GuitarOptions, "left"> {
  * quiz can be limited to major or minor `keys` and to signatures of `upTo` accidentals or fewer
  * (no limit when absent). The spelling drill's `groups` limit its questions (all of them when
  * absent); the listening drill has a `level` (triads when absent) and can turn chords over
- * (`inversions`).
+ * (`inversions`). The spelling drill can ask for the notes in `order` (any order when absent).
+ * `missed` practises only what was answered wrong before, in the key-signature quiz and the
+ * spelling drill.
  */
 export interface QuizRoute {
   readonly page: "quiz";
@@ -208,6 +229,8 @@ export interface QuizRoute {
   readonly groups?: readonly SpellingGroupId[];
   readonly level?: ListeningLevelId;
   readonly inversions?: true;
+  readonly order?: Exclude<SpellingOrder, "any">;
+  readonly missed?: true;
 }
 
 /** Find scales from notes: `notes` are pitch classes (0 = C), in the order they were picked. */
@@ -429,14 +452,21 @@ export function formatRoute(route: Route): string {
     }
     case "scale":
       return `#/${formatRouteNote(route.root)}/scale/${route.scaleId}?on=${route.instrument}${formatVs(route.over, "over")}${formatGuitarOptions(route)}`;
-    case "circle":
-      return `#/circle/${formatRouteNote(route.key.tonic)}/${route.key.mode}${route.camelot ? "?camelot=1" : ""}`;
+    case "circle": {
+      const options = [
+        ...(route.camelot ? ["camelot=1"] : []),
+        ...(route.topic ? [`topic=${route.topic}`] : []),
+        ...(route.axis ? [`axis=${route.axis}`] : []),
+      ];
+      return `#/circle/${formatRouteNote(route.key.tonic)}/${route.key.mode}${options.length > 0 ? `?${options.join("&")}` : ""}`;
+    }
     case "progression": {
       const filter: string[] = [];
       const tags = sortProgressionTags(route.tags ?? []);
       if (tags.length > 0) filter.push(`tags=${tags.join(",")}`);
       if (route.only) filter.push(`in=${route.only}`);
       if (route.leading) filter.push("lt=half");
+      if (route.mirror) filter.push(`mirror=${route.mirror}`);
       return `#/progression/${formatRouteNote(route.tonic)}/${route.id}${filter.length > 0 ? `?${filter.join("&")}` : ""}`;
     }
     case "build": {
@@ -545,7 +575,7 @@ function parseIdentify(query: URLSearchParams): IdentifyRoute {
 }
 
 /**
- * `#/quiz`, `#/quiz/spelling?seed=7&groups=triads,scales` or
+ * `#/quiz`, `#/quiz/spelling?seed=7&groups=triads,scales&order=root&missed=1` or
  * `#/quiz/listening?seed=7&level=sevenths&inversions=1`.
  */
 function formatQuiz(route: QuizRoute): string {
@@ -563,11 +593,14 @@ function formatQuiz(route: QuizRoute): string {
     if (route.seed !== undefined) signatures.push(`seed=${route.seed}`);
     if (route.keys) signatures.push(`keys=${route.keys}`);
     if (route.upTo !== undefined) signatures.push(`upto=${route.upTo}`);
+    if (route.missed) signatures.push("missed=1");
     return `#/quiz${signatures.length > 0 ? `?${signatures.join("&")}` : ""}`;
   }
   const params: string[] = [];
   if (route.seed !== undefined) params.push(`seed=${route.seed}`);
   if (route.groups) params.push(`groups=${route.groups.join(",")}`);
+  if (route.order) params.push(`order=${route.order}`);
+  if (route.missed) params.push("missed=1");
   return `#/quiz/spelling${params.length > 0 ? `?${params.join("&")}` : ""}`;
 }
 
@@ -666,6 +699,7 @@ function parseQuiz(mode: string | undefined, query: URLSearchParams): QuizRoute 
       ...(seed !== undefined && seed <= MAX_SEED ? { seed } : {}),
       ...(keys === "major" || keys === "minor" ? { keys } : {}),
       ...(upTo !== undefined && upTo <= MAX_UP_TO ? { upTo } : {}),
+      ...(query.get("missed") === "1" ? { missed: true as const } : {}),
     };
   }
   if (mode === "listening") {
@@ -681,11 +715,14 @@ function parseQuiz(mode: string | undefined, query: URLSearchParams): QuizRoute 
     };
   }
   const groups = parseQuizGroups(query.get("groups"));
+  const order = query.get("order") ?? "";
   return {
     page: "quiz",
     mode: "spelling",
     ...(seed !== undefined && seed <= MAX_SEED ? { seed } : {}),
     ...(groups ? { groups } : {}),
+    ...(isSpellingOrder(order) && order !== "any" ? { order } : {}),
+    ...(query.get("missed") === "1" ? { missed: true as const } : {}),
   };
 }
 
@@ -735,9 +772,15 @@ function parseLink(
   if (parts[0] === "circle") {
     const k = parseCircleKey(parts[1], parts[2]);
     if (!k) return strict ? undefined : defaultCircleRoute();
-    return query.get("camelot") === "1"
-      ? { page: "circle", key: k, camelot: true }
-      : { page: "circle", key: k };
+    const topic = query.get("topic");
+    const axis = query.get("axis");
+    return {
+      page: "circle",
+      key: k,
+      ...(query.get("camelot") === "1" ? { camelot: true as const } : {}),
+      ...(isKeyTopic(topic) && topic !== "chords" ? { topic } : {}),
+      ...(isNegativeAxis(axis) && axis !== "fifth" ? { axis } : {}),
+    };
   }
 
   if (parts[0] === "progression") {
@@ -754,6 +797,9 @@ function parseLink(
           ...(tags.length > 0 ? { tags } : {}),
           ...(only !== null && isTonalityId(only) ? { only } : {}),
           ...(query.get("lt") === "half" ? { leading: "halfDiminished" as const } : {}),
+          ...(isNegativeAxis(query.get("mirror"))
+            ? { mirror: query.get("mirror") as NegativeAxis }
+            : {}),
         };
       }
     }

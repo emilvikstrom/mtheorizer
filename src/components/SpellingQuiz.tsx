@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type QuizRoute } from "../route";
+import { loadSpellingLog, saveSpellingLog } from "../spellingLog";
 import {
   ALL_SPELLING_GROUPS,
   type KeyboardTone,
@@ -7,6 +8,9 @@ import {
   SPELLING_GROUPS,
   type SpellingGrade,
   type SpellingGroupId,
+  type SpellingOrder,
+  type SpellingQuestion,
+  SPELLING_ORDERS,
   allSpellings,
   expectedNotes,
   formatNote,
@@ -18,7 +22,10 @@ import {
   pitchClass,
   pitchClassLabel,
   spellingDeck,
+  spellingSequence,
   spellingTitle,
+  missedSpellings,
+  recordSpelling,
 } from "../theory";
 import { Piano } from "./Piano";
 
@@ -33,16 +40,32 @@ type Pressed = ReadonlyMap<number, Note | undefined>;
 
 interface Checked {
   readonly grade: SpellingGrade;
+  /** How long the answer took. */
+  readonly seconds: number;
 }
+
+/** The time now, in milliseconds, for timing the answers. */
+const clock = () => performance.now();
+
+/** "4.2 s". */
+const formatSeconds = (seconds: number) => `${seconds.toFixed(1)} s`;
 
 interface DrillProps {
   seed: number;
   groups: readonly SpellingGroupId[];
+  order: SpellingOrder;
+  /** Only these questions (`spellingId`), when practising those answered wrong. */
+  only: readonly string[] | undefined;
   onNewSet: () => void;
+  onResult: (question: SpellingQuestion, right: boolean) => void;
 }
 
-function Drill({ seed, groups, onNewSet }: DrillProps) {
-  const deck = useMemo(() => spellingDeck(seed, groups), [seed, groups]);
+function Drill({ seed, groups, order, only, onNewSet, onResult }: DrillProps) {
+  const deck = useMemo(() => spellingDeck(seed, groups, order, only), [seed, groups, order, only]);
+  const ordered = order !== "any";
+  // When the question was shown, and the time all answers took together.
+  const shown = useRef(0);
+  const [time, setTime] = useState(0);
   const [index, setIndex] = useState(0);
   const [asked, setAsked] = useState(0);
   const [right, setRight] = useState(0);
@@ -53,11 +76,17 @@ function Drill({ seed, groups, onNewSet }: DrillProps) {
   const [checked, setChecked] = useState<Checked | undefined>();
   const question = deck[index];
 
+  // The clock starts when a question is shown.
+  useEffect(() => {
+    shown.current = clock();
+  }, [index]);
+
   if (!question) {
     return (
       <div className="quiz__feedback">
         <p className="quiz__verdict">
-          That was every question in this set: {right} of {asked} right.
+          That was every question in this set: {right} of {asked} right
+          {asked > 0 ? `, ${formatSeconds(time / asked)} a question on average` : ""}.
         </p>
         <button type="button" className="quiz__next" onClick={onNewSet}>
           New set
@@ -66,7 +95,8 @@ function Drill({ seed, groups, onNewSet }: DrillProps) {
     );
   }
 
-  const pitchClasses = [...pressed.keys()].sort((a, b) => a - b);
+  // In order, the keys are taken in the order they were pressed.
+  const pitchClasses = ordered ? [...pressed.keys()] : [...pressed.keys()].sort((a, b) => a - b);
   const chosen = pitchClasses.map((pc) => pressed.get(pc));
   const allChosen = pitchClasses.length > 0 && chosen.every((n) => n !== undefined);
   const canCheck =
@@ -97,10 +127,13 @@ function Drill({ seed, groups, onNewSet }: DrillProps) {
       return;
     }
     setUnreadable(false);
-    const grade = gradeSpelling(question, answer);
-    setChecked({ grade });
+    const grade = gradeSpelling(question, answer, ordered);
+    const seconds = (clock() - shown.current) / 1000;
+    setChecked({ grade, seconds });
+    setTime(time + seconds);
     setAsked(asked + 1);
     if (grade.right) setRight(right + 1);
+    onResult(question, grade.right);
   }
 
   function next() {
@@ -123,6 +156,7 @@ function Drill({ seed, groups, onNewSet }: DrillProps) {
 
   const { required, optional } = expectedNotes(question);
   const outcome = checked?.grade;
+  const from = question.kind === "scale" ? "tonic" : question.inversion ? "bass" : "root";
 
   return (
     <>
@@ -131,7 +165,10 @@ function Drill({ seed, groups, onNewSet }: DrillProps) {
         of {deck.length}.
       </p>
 
-      <p className="quiz__question">Spell {spellingTitle(question)}</p>
+      <p className="quiz__question">
+        Spell {spellingTitle(question)}
+        {ordered ? `, in order from the ${from}` : ""}
+      </p>
 
       <div className="practice__modes" role="group" aria-label="Answer with">
         {(["piano", "type"] as const).map((m) => (
@@ -183,6 +220,9 @@ function Drill({ seed, groups, onNewSet }: DrillProps) {
               ))}
             </div>
           )}
+          {ordered && pitchClasses.length === 0 && (
+            <p className="spelling__hint">Press the keys in order, starting from the {from}.</p>
+          )}
           {pitchClasses.length > 0 && !allChosen && (
             <p className="spelling__hint">
               A key does not say how it is spelled: choose a name for each key you pressed.
@@ -223,7 +263,12 @@ function Drill({ seed, groups, onNewSet }: DrillProps) {
             {outcome.right ? "Right." : "Not quite."} {spellingTitle(question)} is{" "}
             {spelledList(required)}
             {optional.length > 0 ? ` (the ${spelledList(optional)} may be left out)` : ""}.
+            {ordered && ` In order from the ${from}: ${spelledList(spellingSequence(question))}.`}
           </p>
+          {outcome.outOfOrder && (
+            <p className="spelling__note">The notes are right, but not in that order.</p>
+          )}
+          <p className="spelling__note">Answered in {formatSeconds(checked.seconds)}.</p>
           {outcome.wrong.map((n) => {
             const should = outcome.missing.find((m) => pitchClass(m) === pitchClass(n));
             return (
@@ -264,21 +309,53 @@ export function SpellingQuiz({ route, onChange }: SpellingQuizProps) {
   const [fallbackSeed] = useState(randomSeed);
   const seed = route.seed ?? fallbackSeed;
   const groups = route.groups ?? ALL_SPELLING_GROUPS;
+  const order = route.order ?? "any";
 
   // Put the seed in the link, replacing the entry so that Back does not come to a link without one.
   useEffect(() => {
     if (route.seed === undefined) onChange({ ...route, seed: fallbackSeed }, { replace: true });
   }, [route, fallbackSeed, onChange]);
 
-  const newSet = () => onChange({ ...route, mode: "spelling", seed: randomSeed() });
+  // The questions answered wrong, remembered between visits. Practising them takes a copy when the
+  // set starts, so the set does not shrink under the drill as they are answered right.
+  const [log, setLog] = useState<readonly string[]>(loadSpellingLog);
+  const [practised, setPractised] = useState<readonly string[]>(log);
+  const only = route.missed ? practised : undefined;
+  const record = (question: SpellingQuestion, right: boolean) => {
+    const next = recordSpelling(log, question, right);
+    setLog(next);
+    saveSpellingLog(next);
+  };
+
+  const change = (next: {
+    seed?: number;
+    groups?: readonly SpellingGroupId[];
+    order?: SpellingOrder;
+    missed?: boolean;
+  }) => {
+    const nextGroups = next.groups ?? groups;
+    const nextOrder = next.order ?? order;
+    const missed = next.missed ?? route.missed === true;
+    setPractised(log);
+    onChange({
+      page: "quiz",
+      mode: "spelling",
+      seed: next.seed ?? seed,
+      ...(nextGroups.length === ALL_SPELLING_GROUPS.length ? {} : { groups: nextGroups }),
+      ...(nextOrder !== "any" ? { order: nextOrder } : {}),
+      ...(missed ? { missed: true as const } : {}),
+    });
+  };
+  const newSet = () => change({ seed: randomSeed() });
 
   function toggleGroup(id: SpellingGroupId) {
     const next = groups.includes(id) ? groups.filter((g) => g !== id) : [...groups, id];
     if (next.length === 0) return;
-    const ordered = ALL_SPELLING_GROUPS.filter((g) => next.includes(g));
-    const all = ordered.length === ALL_SPELLING_GROUPS.length;
-    onChange({ page: "quiz", mode: "spelling", seed, ...(all ? {} : { groups: ordered }) });
+    change({ groups: ALL_SPELLING_GROUPS.filter((g) => next.includes(g)) });
   }
+
+  const missedTitles = missedSpellings(log).map(spellingTitle);
+  const empty = only !== undefined && spellingDeck(seed, groups, "any", only).length === 0;
 
   return (
     <section className="quiz" aria-labelledby="spelling-heading">
@@ -295,14 +372,58 @@ export function SpellingQuiz({ route, onChange }: SpellingQuizProps) {
           </label>
         ))}
       </fieldset>
+      <fieldset className="spelling__groups">
+        <legend>Order of the notes</legend>
+        {SPELLING_ORDERS.map(({ id, name }) => (
+          <label key={id} className="spelling__group">
+            <input
+              type="radio"
+              name="spelling-order"
+              checked={order === id}
+              onChange={() => change({ order: id })}
+            />
+            {name}
+          </label>
+        ))}
+      </fieldset>
       <p className="spelling__hint">
         Set {seed}. The link asks the same questions in the same order.{" "}
         <button type="button" className="spelling__link" onClick={newSet}>
           New set
         </button>
       </p>
+      <p className="spelling__hint">
+        {missedTitles.length === 0
+          ? "Nothing answered wrong yet."
+          : `Answered wrong: ${missedTitles.slice(0, 8).join(", ")}${
+              missedTitles.length > 8 ? ` and ${missedTitles.length - 8} more` : ""
+            }.`}{" "}
+        <label className="spelling__group">
+          <input
+            type="checkbox"
+            checked={route.missed === true}
+            disabled={route.missed !== true && log.length === 0}
+            onChange={(event) => change({ missed: event.target.checked })}
+          />
+          Practise only the questions answered wrong
+        </label>
+      </p>
 
-      <Drill key={`${seed}:${groups.join(",")}`} seed={seed} groups={groups} onNewSet={newSet} />
+      {empty ? (
+        <p className="spelling__hint" role="status">
+          No question answered wrong fits the choices above.
+        </p>
+      ) : (
+        <Drill
+          key={`${seed}:${groups.join(",")}:${order}:${only ? only.join(",") : ""}`}
+          seed={seed}
+          groups={groups}
+          order={order}
+          only={only}
+          onNewSet={newSet}
+          onResult={record}
+        />
+      )}
     </section>
   );
 }

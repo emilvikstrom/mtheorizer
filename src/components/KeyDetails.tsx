@@ -23,6 +23,8 @@ import {
   relativeKey,
   subdominantKey,
 } from "../theory";
+import type { KeyTopic } from "../route";
+import type { NegativeAxis } from "../theory";
 import { NegativeHarmony } from "./NegativeHarmony";
 import { PivotChords } from "./PivotChords";
 import { type TabItem, Tabs, panelId, tabId } from "./Tabs";
@@ -33,8 +35,7 @@ const FUNCTION_LABELS: Record<HarmonicFunction, string> = {
   dominant: "Dominant",
 };
 
-/** What the panel shows, one at a time: each is something you can find on the circle. */
-export type KeyTopic = "chords" | "nearby" | "dominants" | "borrowed" | "mirror";
+export type { KeyTopic };
 
 const TOPICS: readonly TabItem<KeyTopic>[] = [
   { id: "chords", label: "Chords in the key" },
@@ -58,7 +59,7 @@ function signatureText(key: Key): string {
 const tonicOf = (k: Key) => formatNote(k.tonic);
 
 /** One sentence on where `topic` is found on the circle for `value`. */
-function onTheCircle(topic: KeyTopic, value: Key): string {
+function onTheCircle(topic: KeyTopic, value: Key, axis: NegativeAxis): string {
   const major = value.mode === "major";
   const sub = tonicOf(subdominantKey(value));
   const dom = tonicOf(dominantKey(value));
@@ -77,6 +78,10 @@ function onTheCircle(topic: KeyTopic, value: Key): string {
         ? `${formatKey(parallelKey(value))} is three steps counterclockwise of ${home} major (three more flats). The borrowed chords come from its block.`
         : `${formatKey(parallelKey(value))} is three steps clockwise of ${home} minor (three more sharps). The borrowed chords come from its block.`;
     case "mirror":
+      if (axis === "tonic")
+        return `Mirrored at the tonic, the circle folds over the line through ${home}: each note swaps with the one at the same distance on the other side (${dom} ↔ ${sub}, so the dominant and the subdominant change places).`;
+      if (axis === "root")
+        return "Mirrored around its own root, each chord folds over the line through its root: a major chord becomes the minor chord a fifth below, so it moves one step counterclockwise and to the minor ring.";
       return `Negative harmony mirrors the circle: the mirror line runs between ${home} and ${dom}, so each note swaps with the one at the same distance on the other side (${home} ↔ ${dom}, ${sub} ↔ ${tonicOf(dominantKey(dominantKey(value)))}).`;
   }
 }
@@ -92,6 +97,12 @@ interface KeyDetailsProps {
   onShowDominant?: (target: number | undefined) => void;
   /** Add a chord of a key to the progression in the builder. */
   onBuild?: (key: Key, chord: BuilderChord) => void;
+  /** The topic shown, when the link holds it; otherwise the panel keeps it. */
+  topic?: KeyTopic;
+  onTopic?: (topic: KeyTopic) => void;
+  /** The negative-harmony axis, when the link holds it. */
+  axis?: NegativeAxis;
+  onAxis?: (axis: NegativeAxis) => void;
 }
 
 /**
@@ -105,8 +116,17 @@ export function KeyDetails({
   shownDominant,
   onShowDominant,
   onBuild,
+  topic: topicProp,
+  onTopic,
+  axis: axisProp,
+  onAxis,
 }: KeyDetailsProps) {
-  const [topic, setTopic] = useState<KeyTopic>("chords");
+  const [ownTopic, setOwnTopic] = useState<KeyTopic>("chords");
+  const topic = topicProp ?? ownTopic;
+  const setTopic = onTopic ?? setOwnTopic;
+  const [ownAxis, setOwnAxis] = useState<NegativeAxis>("fifth");
+  const axis = axisProp ?? ownAxis;
+  const setAxis = onAxis ?? setOwnAxis;
   const spellings = keysAt(circlePosition(value), value.mode);
   const { accidentals } = keySignature(value);
 
@@ -176,7 +196,7 @@ export function KeyDetails({
       >
         <p className="key-details__circle">
           <span className="key-details__circle-label">On the circle: </span>
-          {onTheCircle(topic, value)}
+          {onTheCircle(topic, value, axis)}
         </p>
         {topic === "chords" ? (
           <KeyChords value={value} onOpenChord={onOpenChord} />
@@ -197,7 +217,7 @@ export function KeyDetails({
         ) : topic === "borrowed" ? (
           <BorrowedChords value={value} onOpenChord={onOpenChord} />
         ) : (
-          <NegativeHarmony value={value} onOpenChord={onOpenChord} />
+          <NegativeHarmony value={value} onOpenChord={onOpenChord} axis={axis} onAxis={setAxis} />
         )}
       </div>
     </section>

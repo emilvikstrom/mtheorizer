@@ -5,20 +5,29 @@ import {
   type ChordQualityId,
   type ChordSize,
   type Key,
+  type NegativeAxis,
   type Note,
   camelotCode,
   chordOnKeyboard,
   compatibleKeys,
   fifthsFall,
   formatKey,
+  borrowedChords,
+  parallelKey,
   secondaryDominants,
 } from "../theory";
+
 import { CamelotJump } from "./CamelotJump";
 import { CircleOfFifths, type ClickAction, type RingCount } from "./CircleOfFifths";
 import { FifthCircleComma } from "./FifthCircleComma";
-import { KeyDetails } from "./KeyDetails";
+import { KeyDetails, type KeyTopic } from "./KeyDetails";
 import { ModeMap } from "./ModeMap";
 import { SymmetryCircle } from "./SymmetryCircle";
+
+const dominantArrowNames = (k: Key) =>
+  secondaryDominants(k)
+    .map((d) => d.roman)
+    .join(", ");
 
 const RING_OPTIONS: readonly { count: RingCount; label: string }[] = [
   { count: 1, label: "Major" },
@@ -44,6 +53,10 @@ export function CircleOfFifthsView({
   onBuild,
   camelot: camelotProp,
   onCamelot,
+  topic: topicProp,
+  onTopic,
+  axis,
+  onAxis,
 }: {
   value: Key;
   onChange: (key: Key) => void;
@@ -53,7 +66,16 @@ export function CircleOfFifthsView({
   /** Whether the Camelot wheel is shown, when the link holds it; otherwise the view keeps it. */
   camelot?: boolean;
   onCamelot?: (on: boolean) => void;
+  /** The key panel's topic, when the link holds it; otherwise the view keeps it. */
+  topic?: KeyTopic;
+  onTopic?: (topic: KeyTopic) => void;
+  /** The negative-harmony axis, when the link holds it. */
+  axis?: NegativeAxis;
+  onAxis?: (axis: NegativeAxis) => void;
 }) {
+  const [ownTopic, setOwnTopic] = useState<KeyTopic>("chords");
+  const topic = topicProp ?? ownTopic;
+  const setTopic = onTopic ?? setOwnTopic;
   const [rings, setRings] = useState<RingCount>(3);
   const [stepRing, setStepRing] = useState(true);
   const [chordSize, setChordSize] = useState<ChordSize>("triads");
@@ -168,10 +190,28 @@ export function CircleOfFifthsView({
             clickAction={clickAction}
             fifthsFall={fall}
             camelot={camelot}
-            dominantTarget={shownDominant}
+            dominantTarget={topic === "dominants" ? shownDominant : undefined}
+            {...(topic === "dominants" || topic === "borrowed" ? { topic } : {})}
             onOpenChord={onOpenChord}
           />
           <figcaption className="circle-view__legend">
+            {topic === "dominants" && (
+              <span className="legend legend--dominants">
+                Arrows: each secondary dominant ({dominantArrowNames(selected)}) to the chord it
+                resolves to, one step counterclockwise to a major chord, four to a minor one. Pick
+                one under the circle to outline it
+              </span>
+            )}
+            {topic === "borrowed" && (
+              <span className="legend legend--borrowed">
+                Dashed: the chords of {formatKey(parallelKey(selected))}, the parallel key. The ones{" "}
+                {formatKey(selected)} borrows carry their step number (
+                {borrowedChords(selected)
+                  .map((b) => b.roman)
+                  .join(", ")}
+                )
+              </span>
+            )}
             {camelot && (
               <span className="legend legend--camelot">
                 Camelot wheel: {formatKey(selected)} is {camelotCode(selected).label}. It mixes well
@@ -230,6 +270,10 @@ export function CircleOfFifthsView({
           shownDominant={shownDominant}
           onShowDominant={setDominant}
           onBuild={onBuild}
+          topic={topic}
+          onTopic={setTopic}
+          {...(axis ? { axis } : {})}
+          {...(onAxis ? { onAxis } : {})}
         />
       </div>
       <ModeMap selected={selected} />

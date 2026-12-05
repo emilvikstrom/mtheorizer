@@ -176,7 +176,45 @@ describe("CircleOfFifthsView", () => {
       expect(opened).toHaveBeenLastCalledWith(note("D"), "dominant7");
     });
 
-    const arrow = () => document.querySelector<SVGGElement>('[data-testid="dominant-arrow"]');
+    // The arrow of the one dominant picked; the others are drawn faintly while the topic is shown.
+    const arrow = () =>
+      document.querySelector<SVGGElement>(
+        '[data-testid="dominant-arrow"]:not(.circle__dominant--faint)',
+      );
+    const faint = () =>
+      [...document.querySelectorAll('[data-testid="dominant-arrow"].circle__dominant--faint')].map(
+        (g) => g.getAttribute("data-roman"),
+      );
+
+    it("draws every secondary dominant's arrow faintly while the topic is shown", async () => {
+      const user = await showTopic("Secondary dominants");
+      expect(faint()).toEqual(["V7/ii", "V7/iii", "V7/IV", "V7/V", "V7/vi"]);
+      expect(screen.getByText(/^Arrows: each secondary dominant/)).toBeInTheDocument();
+      // Picking one draws only that one, outlined.
+      await user.click(screen.getByRole("button", { name: "Show V7/V on the circle" }));
+      expect(faint()).toEqual([]);
+      await user.click(screen.getByRole("tab", { name: "Chords in the key" }));
+      expect(document.querySelector('[data-testid="dominant-arrow"]')).toBeNull();
+    });
+
+    it("dashes the parallel key's block and marks the borrowed chords", async () => {
+      const user = await showTopic("Borrowed chords");
+      const marks = document.querySelector('[data-testid="borrowed-marks"]');
+      expect(marks?.querySelectorAll(".circle__parallel")).toHaveLength(7);
+      expect(
+        [...(marks?.querySelectorAll(".circle__borrowed-badge") ?? [])].map((b) => b.textContent),
+      ).toEqual(["ii°", "♭III", "iv", "♭VI", "♭VII"]);
+      expect(
+        screen.getByText(/^Dashed: the chords of C minor, the parallel key/),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("radio", { name: "A minor" }));
+      const minor = document.querySelector('[data-testid="borrowed-marks"]');
+      expect(
+        [...(minor?.querySelectorAll(".circle__borrowed-badge") ?? [])].map((b) => b.textContent),
+      ).toEqual(["I", "ii", "IV"]);
+      await user.click(screen.getByRole("tab", { name: "Nearby keys" }));
+      expect(document.querySelector('[data-testid="borrowed-marks"]')).toBeNull();
+    });
 
     it("draws an arrow from D7 one step counterclockwise to G, and says so in words", async () => {
       const user = await showTopic("Secondary dominants");

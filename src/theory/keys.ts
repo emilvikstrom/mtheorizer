@@ -694,3 +694,44 @@ export function fifthsFall(k: Key): FifthsFallStep[] {
     ];
   });
 }
+
+/** A secondary dominant's arrow on the circle, with what it is called. */
+export interface NamedDominantArrow extends DominantArrow {
+  /** Scale degree of the chord it resolves to. */
+  readonly target: number;
+  /** V/V, V/ii … */
+  readonly roman: string;
+}
+
+/** The arrows of all the secondary dominants of `k`, in the order the key panel lists them. */
+export function secondaryDominantArrows(k: Key): NamedDominantArrow[] {
+  return secondaryDominants(k).flatMap((d) => {
+    const arrow = secondaryDominantArrow(k, d.target);
+    return arrow ? [{ ...arrow, target: d.target, roman: d.roman }] : [];
+  });
+}
+
+/** A borrowed chord where it sits on the circle, with its step number in this key (♭VI). */
+export interface BorrowedMark {
+  readonly ring: RingId;
+  readonly position: number;
+  readonly roman: string;
+  readonly symbol: string;
+}
+
+/**
+ * What the circle marks for borrowed chords: the block of the parallel key (drawn dashed) and
+ * the chords of it that `k` borrows, each on its ring and position.
+ */
+export function borrowedOnCircle(k: Key): { parallel: RingChord[]; borrowed: BorrowedMark[] } {
+  const block = diatonicBlock(parallelKey(k)).chords;
+  return {
+    parallel: block.map((c) => c.chord),
+    borrowed: borrowedChords(k).flatMap((b) => {
+      const placed = block.find((c) => c.degree === b.degree)?.chord;
+      return placed
+        ? [{ ring: placed.ring, position: placed.position, roman: b.roman, symbol: b.symbol }]
+        : [];
+    }),
+  };
+}

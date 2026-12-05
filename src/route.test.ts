@@ -377,6 +377,76 @@ describe("parseRoute", () => {
     }
   });
 
+  it("keeps the spelling drill's order and the missed questions in the link", () => {
+    for (const order of ["root", "inversions"] as const) {
+      const route = {
+        page: "quiz",
+        mode: "spelling",
+        seed: 7,
+        groups: ["triads"],
+        order,
+        missed: true,
+      } as const;
+      expect(formatRoute(route)).toBe(
+        `#/quiz/spelling?seed=7&groups=triads&order=${order}&missed=1`,
+      );
+      expect(parseRouteStrict(formatRoute(route))).toEqual(route);
+    }
+    expect(parseRoute("#/quiz/spelling?seed=7&order=any&missed=yes")).toEqual({
+      page: "quiz",
+      mode: "spelling",
+      seed: 7,
+    });
+    const keys = { page: "quiz", seed: 3, keys: "minor", missed: true } as const;
+    expect(formatRoute(keys)).toBe("#/quiz?seed=3&keys=minor&missed=1");
+    expect(parseRouteStrict(formatRoute(keys))).toEqual(keys);
+  });
+
+  it("keeps the key panel's topic and the mirror axis in the circle link", () => {
+    const route = {
+      page: "circle",
+      key: key(note("C"), "major"),
+      camelot: true,
+      topic: "mirror",
+      axis: "tonic",
+    } as const;
+    expect(formatRoute(route)).toBe("#/circle/C/major?camelot=1&topic=mirror&axis=tonic");
+    expect(parseRoute(formatRoute(route))).toEqual(route);
+    for (const topic of ["nearby", "dominants", "borrowed", "mirror"] as const) {
+      for (let position = 0; position < 12; position++) {
+        for (const mode of ["major", "minor"] as const) {
+          for (const k of keysAt(position, mode)) {
+            const r = { page: "circle", key: k, topic, axis: "root" } as const;
+            expect(parseRouteStrict(formatRoute(r))).toEqual(r);
+          }
+        }
+      }
+    }
+    // The defaults and anything unknown are left out.
+    for (const query of ["?topic=chords&axis=fifth", "?topic=nonsense&axis=sideways"]) {
+      expect(parseRoute(`#/circle/C/major${query}`)).toEqual({
+        page: "circle",
+        key: key(note("C"), "major"),
+      });
+    }
+  });
+
+  it("keeps a mirrored progression in the progression link", () => {
+    for (const mirror of ["fifth", "tonic", "root"] as const) {
+      for (const pc of PITCH_CLASSES) {
+        const tonic = preferredTonicSpelling(pc, SCALES.major);
+        const route = { page: "progression", tonic, id: "pop", mirror } as const;
+        expect(formatRoute(route)).toContain(`mirror=${mirror}`);
+        expect(parseRouteStrict(formatRoute(route))).toEqual(route);
+      }
+    }
+    expect(parseRoute("#/progression/C/pop?mirror=sideways")).toEqual({
+      page: "progression",
+      tonic: note("C"),
+      id: "pop",
+    });
+  });
+
   it("falls back to C major on the circle for a bad circle link", () => {
     for (const hash of ["#/circle", "#/circle/Cs/foo", "#/circle/Ds/major", "#/circle/H/minor"]) {
       expectSame(parseRoute(hash), defaultCircleRoute());

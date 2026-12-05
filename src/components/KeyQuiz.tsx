@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { type QuizRoute } from "../route";
 import {
   type Key,
@@ -24,11 +24,25 @@ import {
   recordResult,
   signatureOf,
   tonicOverLimit,
+  worstKeys,
+  type KeyMiss,
 } from "../theory";
 import { loadMissLog, saveMissLog } from "../keyQuizLog";
 import { CircleOfFifths } from "./CircleOfFifths";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** The time now, for the log of keys answered wrong. */
+const clock = () => Date.now();
+
+/** "E♭ major (2 times, last on 4 Dec)". */
+function missText({ key: name, misses, last }: KeyMiss): string {
+  const when =
+    last > 0
+      ? `, last on ${new Date(last).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`
+      : "";
+  return `${name} (${misses === 1 ? "once" : `${misses} times`}${when})`;
+}
 
 /** "no sharps or flats", "1 sharp", "3 flats". */
 export function describeSignature({ kind, count }: SignatureAnswer): string {
@@ -238,46 +252,61 @@ export function KeyQuiz({ route = { page: "quiz" }, onChange, random }: KeyQuizP
     if (route.seed === undefined) onChange?.({ ...route, seed: fallbackSeed }, { replace: true });
   }, [route, fallbackSeed, onChange]);
 
-  // The keys answered wrong, remembered between visits. Practising them again takes a copy,
-  // so the set does not shrink under the drill as the keys are answered right.
+  // The keys answered wrong, remembered between visits. Practising them takes a copy of the log
+  // when the set starts, so the set does not shrink under the drill as keys are answered right.
   const [log, setLog] = useState<MissLog>(loadMissLog);
-  const [redo, setRedo] = useState<readonly Key[] | undefined>();
+  const [copy, setCopy] = useState<MissLog>(log);
+  const [ownMissed, setOwnMissed] = useState(false);
+  const missed = onChange ? route.missed === true : ownMissed;
+  const [worst, setWorst] = useState(false);
 
-  const options = useMemo<KeyQuizOptions>(
-    () => ({
-      ...(route.keys ? { mode: route.keys } : {}),
-      maxAccidentals: upTo,
-      ...(redo ? { only: redo } : {}),
-    }),
-    [route.keys, upTo, redo],
-  );
   const missedHere = keysFor({
     ...(route.keys ? { mode: route.keys } : {}),
     maxAccidentals: upTo,
-    only: missedKeys(log),
+    only: missedKeys(missed ? copy : log),
   });
+  const onlyKeys = missed ? missedHere : undefined;
+  // The drill deals its first deck when it starts, and a new drill starts when these change.
+  const options: KeyQuizOptions = {
+    ...(route.keys ? { mode: route.keys } : {}),
+    maxAccidentals: upTo,
+    ...(onlyKeys ? { only: onlyKeys } : {}),
+    ...(worst ? { worstFirst: copy } : {}),
+  };
 
   const record = (k: Key, correct: boolean) => {
-    const next = recordResult(log, k, correct);
+    const next = recordResult(log, k, correct, clock());
     setLog(next);
     saveMissLog(next);
   };
 
-  const change = (next: { seed?: number; keys?: KeyMode | "all"; upTo?: number }) => {
+  const change = (next: {
+    seed?: number;
+    keys?: KeyMode | "all";
+    upTo?: number;
+    missed?: boolean;
+  }) => {
     const keys = next.keys === undefined ? route.keys : next.keys === "all" ? undefined : next.keys;
     const limit = next.upTo ?? upTo;
-    // The copy of the missed keys was made for the old choices.
-    if (next.keys !== undefined || next.upTo !== undefined) setRedo(undefined);
+    const nextMissed = next.missed ?? missed;
+    setCopy(log);
+    if (!onChange) setOwnMissed(nextMissed);
     onChange?.({
       page: "quiz",
       seed: next.seed ?? seed,
       ...(keys ? { keys } : {}),
       ...(limit < MAX_ACCIDENTALS ? { upTo: limit } : {}),
+      ...(nextMissed ? { missed: true as const } : {}),
     });
   };
 
   const count = keysFor(options).length * 2;
-  const missedNames = missedKeys(log).map(formatKey);
+  const worstList = worstKeys(log);
+  const fitting = keysFor({
+    ...(route.keys ? { mode: route.keys } : {}),
+    maxAccidentals: upTo,
+    only: missedKeys(log),
+  });
 
   return (
     <section className="quiz" aria-labelledby="quiz-heading">
@@ -326,31 +355,54 @@ export function KeyQuiz({ route = { page: "quiz" }, onChange, random }: KeyQuizP
         </button>
       </p>
 
-      <p className="spelling__hint">
-        {missedNames.length === 0
-          ? "No keys answered wrong yet."
-          : `Answered wrong: ${missedNames.join(", ")}.`}{" "}
+      <div className="spelling__hint">
+        {worstList.length === 0 ? (
+          "No keys answered wrong yet."
+        ) : (
+          <>
+            Answered wrong: {worstList.slice(0, 8).map(missText).join(", ")}
+            {worstList.length > 8 ? ` and ${worstList.length - 8} more` : ""}.
+          </>
+        )}{" "}
         <label className="spelling__group">
           <input
             type="checkbox"
-            checked={redo !== undefined}
-            disabled={redo === undefined && missedHere.length === 0}
-            onChange={(event) => setRedo(event.target.checked ? missedHere : undefined)}
+            checked={missed}
+            disabled={!missed && fitting.length === 0}
+            onChange={(event) => change({ missed: event.target.checked })}
           />
           Practise only the keys answered wrong
         </label>
-        {redo === undefined && missedNames.length > 0 && missedHere.length === 0 && (
+        <label className="spelling__group">
+          <input
+            type="checkbox"
+            checked={worst}
+            disabled={!worst && worstList.length === 0}
+            onChange={(event) => {
+              setCopy(log);
+              setWorst(event.target.checked);
+            }}
+          />
+          The worst first
+        </label>
+        {!missed && worstList.length > 0 && fitting.length === 0 && (
           <> None of them fit the choices above.</>
         )}
-      </p>
+      </div>
 
-      <Drill
-        key={`${seed}:${route.keys ?? "all"}:${upTo}:${redo ? redo.map(formatKey).join() : ""}`}
-        seed={seed}
-        options={options}
-        random={random}
-        onResult={record}
-      />
+      {missed && missedHere.length === 0 ? (
+        <p className="spelling__hint" role="status">
+          None of the keys answered wrong fit the choices above.
+        </p>
+      ) : (
+        <Drill
+          key={`${seed}:${route.keys ?? "all"}:${upTo}:${missed}:${worst}:${JSON.stringify(copy)}`}
+          seed={seed}
+          options={options}
+          random={random}
+          onResult={record}
+        />
+      )}
     </section>
   );
 }

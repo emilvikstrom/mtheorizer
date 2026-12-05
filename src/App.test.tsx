@@ -683,6 +683,55 @@ describe("App", () => {
     expect(window.location.hash).toBe("#/circle/G/major");
   });
 
+  it("keeps the key panel's topic and the mirror axis in the circle link", async () => {
+    const user = userEvent.setup();
+    window.location.hash = "#/circle/C/major";
+    render(<App />);
+    await user.click(screen.getByRole("tab", { name: "Negative harmony" }));
+    expect(window.location.hash).toBe("#/circle/C/major?topic=mirror");
+    await user.click(screen.getByRole("button", { name: "At the tonic" }));
+    expect(window.location.hash).toBe("#/circle/C/major?topic=mirror&axis=tonic");
+    // A new key keeps both.
+    await user.click(screen.getByRole("radio", { name: "G major" }));
+    expect(window.location.hash).toBe("#/circle/G/major?topic=mirror&axis=tonic");
+    const list = within(screen.getByRole("list", { name: "Negative chords" }));
+    expect(list.getAllByRole("listitem")[0]).toHaveTextContent("G → Cm");
+    await user.click(screen.getByRole("button", { name: "Between tonic and fifth" }));
+    expect(window.location.hash).toBe("#/circle/G/major?topic=mirror");
+    await user.click(screen.getByRole("tab", { name: "Chords in the key" }));
+    expect(window.location.hash).toBe("#/circle/G/major");
+  });
+
+  it("opens a shared circle link on its topic and axis", () => {
+    window.location.hash = "#/circle/C/major?topic=mirror&axis=root";
+    render(<App />);
+    expect(screen.getByRole("tab", { name: "Negative harmony" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Around each chord's root" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("keeps a mirrored progression in the link, with the filter", async () => {
+    const user = userEvent.setup();
+    window.location.hash = "#/progression/C/pop?tags=jazz";
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Mirror the progression" }));
+    expect(window.location.hash).toBe("#/progression/C/pop?tags=jazz&mirror=fifth");
+    const mirrored = within(screen.getByRole("list", { name: "Mirrored chords" }));
+    expect(mirrored.getAllByRole("listitem")[0]).toHaveTextContent("C → Cm");
+    const section = screen.getByRole("region", { name: /Negative harmony/ });
+    await user.click(within(section).getByRole("button", { name: "Around each chord's root" }));
+    expect(window.location.hash).toBe("#/progression/C/pop?tags=jazz&mirror=root");
+    await user.click(screen.getByRole("radio", { name: "Dorian" }));
+    expect(window.location.hash).toBe("#/progression/C/pop?tags=jazz&in=dorian&mirror=root");
+    await user.click(screen.getByRole("button", { name: "Mirror the progression" }));
+    expect(window.location.hash).toBe("#/progression/C/pop?tags=jazz&in=dorian");
+  });
+
   it("opens the pressed keys of a shared chord finder link", () => {
     window.location.hash = "#/identify?keys=57,60,64,67";
     render(<App />);

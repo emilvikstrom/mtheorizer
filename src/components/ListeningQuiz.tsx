@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { audioSupported, planPlayback, playNotes, stopPlayback } from "../audio/playback";
+import { loadMixupLog, saveMixupLog } from "../listeningLog";
 import { type QuizRoute } from "../route";
 import {
   type ChordQualityId,
@@ -7,12 +8,16 @@ import {
   LISTENING_LEVELS,
   type ListeningLevelId,
   type ListeningQuestion,
+  type MixupLog,
+  CHORD_QUALITIES,
   gradeListening,
   inversionName,
   listeningChoices,
   listeningChord,
   listeningDeck,
   listeningKeys,
+  mixupQualities,
+  recordMixup,
 } from "../theory";
 import { Piano } from "./Piano";
 
@@ -21,26 +26,35 @@ const randomSeed = () => Math.floor(Math.random() * SEED_LIMIT);
 
 const LEGEND = { root: "Root", tone: "Chord tone" };
 
-/** Plays the chord of the question, all tones at once. */
-function play(question: ListeningQuestion) {
+/** Plays the chord of the question, all tones at once, or one by one from the lowest as a hint. */
+function play(question: ListeningQuestion, mode: "together" | "broken" = "together") {
   stopPlayback();
   playNotes(
     planPlayback(
       listeningKeys(question).map((k) => k.midi),
-      "together",
+      mode,
     ),
   );
 }
+
+const nameOf = (id: ChordQualityId) => CHORD_QUALITIES[id].name;
 
 interface DrillProps {
   seed: number;
   level: ListeningLevelId;
   inversions: boolean;
+  /** The qualities of the mix-ups level, as they were when the set started. */
+  mixups: readonly ChordQualityId[];
   onNewSet: () => void;
+  /** A wrong answer: `played` was heard as `heard`. */
+  onMixup: (played: ChordQualityId, heard: ChordQualityId) => void;
 }
 
-function Drill({ seed, level, inversions, onNewSet }: DrillProps) {
-  const deck = useMemo(() => listeningDeck(seed, level, inversions), [seed, level, inversions]);
+function Drill({ seed, level, inversions, mixups, onNewSet, onMixup }: DrillProps) {
+  const deck = useMemo(
+    () => listeningDeck(seed, level, inversions, mixups),
+    [seed, level, inversions, mixups],
+  );
   const [index, setIndex] = useState(0);
   const [asked, setAsked] = useState(0);
   const [right, setRight] = useState(0);
@@ -69,6 +83,7 @@ function Drill({ seed, level, inversions, onNewSet }: DrillProps) {
     setAnswer(id);
     setAsked(asked + 1);
     if (gradeListening(question, id)) setRight(right + 1);
+    else onMixup(question.qualityId, id);
   };
 
   const next = () => {
@@ -93,13 +108,23 @@ function Drill({ seed, level, inversions, onNewSet }: DrillProps) {
       <p className="quiz__question">What kind of chord is this?</p>
 
       {sound ? (
-        <button
-          type="button"
-          className="play__button listening__play"
-          onClick={() => play(question)}
-        >
-          ▶ {answer === undefined && index === 0 && asked === 0 ? "Play the chord" : "Play again"}
-        </button>
+        <div className="play" role="group" aria-label="Listen">
+          <button
+            type="button"
+            className="play__button listening__play"
+            onClick={() => play(question)}
+          >
+            ▶ {answer === undefined && index === 0 && asked === 0 ? "Play the chord" : "Play again"}
+          </button>
+          <button
+            type="button"
+            className="play__button"
+            aria-label="Hint: play the notes one by one, from the lowest"
+            onClick={() => play(question, "broken")}
+          >
+            ▶ Note by note
+          </button>
+        </div>
       ) : (
         <p className="spelling__hint">
           This browser cannot play sound, so this drill needs one that can.
@@ -107,7 +132,7 @@ function Drill({ seed, level, inversions, onNewSet }: DrillProps) {
       )}
 
       <div className="listening__choices" role="group" aria-label="The chord is">
-        {listeningChoices(level).map(({ id, name }) => {
+        {listeningChoices(level, mixups).map(({ id, name }) => {
           const state =
             answer === undefined
               ? ""
@@ -169,6 +194,20 @@ export function ListeningQuiz({ route, onChange }: ListeningQuizProps) {
   const level = route.level ?? DEFAULT_LISTENING_LEVEL;
   const inversions = route.inversions === true;
 
+  // The mix-ups, remembered between visits. The level that practises them takes a copy when the
+  // set starts, so the answers do not change under the drill as new mix-ups are made.
+  const [log, setLog] = useState<MixupLog>(loadMixupLog);
+  const [practised, setPractised] = useState(() => mixupQualities(log));
+  const mixup = (played: ChordQualityId, heard: ChordQualityId) => {
+    const next = recordMixup(log, played, heard);
+    setLog(next);
+    saveMixupLog(next);
+  };
+  const forget = () => {
+    setLog([]);
+    saveMixupLog([]);
+  };
+
   // Put the seed in the link, replacing the entry so that Back does not come to a link without one.
   useEffect(() => {
     if (route.seed === undefined) onChange({ ...route, seed: fallbackSeed }, { replace: true });
@@ -177,6 +216,7 @@ export function ListeningQuiz({ route, onChange }: ListeningQuizProps) {
   const change = (next: { seed?: number; level?: ListeningLevelId; inversions?: boolean }) => {
     const nextLevel = next.level ?? level;
     const nextInversions = next.inversions ?? inversions;
+    setPractised(mixupQualities(log));
     onChange({
       page: "quiz",
       mode: "listening",
@@ -199,6 +239,7 @@ export function ListeningQuiz({ route, onChange }: ListeningQuizProps) {
             type="button"
             className="practice__mode"
             aria-pressed={level === id}
+            disabled={id === "mixups" && level !== id && log.length === 0}
             onClick={() => level !== id && change({ level: id })}
           >
             {name}
@@ -224,13 +265,42 @@ export function ListeningQuiz({ route, onChange }: ListeningQuizProps) {
         </button>
       </p>
 
-      <Drill
-        key={`${seed}:${level}:${inversions}`}
-        seed={seed}
-        level={level}
-        inversions={inversions}
-        onNewSet={() => change({ seed: randomSeed() })}
-      />
+      <div className="spelling__hint listening__mixups">
+        {log.length === 0 ? (
+          "No mix-ups yet. A wrong answer is remembered here, and My mix-ups practises them."
+        ) : (
+          <>
+            Mixed up so far:
+            <ul aria-label="Mix-ups">
+              {log.slice(0, 6).map(({ played, heard, count }) => (
+                <li key={`${played}:${heard}`}>
+                  {nameOf(played)} heard as {nameOf(heard)}: {count}{" "}
+                  {count === 1 ? "time" : "times"}
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="spelling__link" onClick={forget}>
+              Forget the mix-ups
+            </button>
+          </>
+        )}
+      </div>
+
+      {level === "mixups" && practised.length < 2 ? (
+        <p className="spelling__hint" role="status">
+          Nothing to practise yet: answer some chords on another level first.
+        </p>
+      ) : (
+        <Drill
+          key={`${seed}:${level}:${inversions}:${level === "mixups" ? practised.join() : ""}`}
+          seed={seed}
+          level={level}
+          inversions={inversions}
+          mixups={practised}
+          onNewSet={() => change({ seed: randomSeed() })}
+          onMixup={mixup}
+        />
+      )}
     </section>
   );
 }

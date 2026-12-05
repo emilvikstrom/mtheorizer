@@ -4,6 +4,7 @@ import { type Note, formatNote, mod12, note, noteEquals, parseNote, pitchClass }
 import { SCALES, buildScale } from "./scales";
 import {
   ALL_SPELLING_GROUPS,
+  type ChordSpelling,
   type SpellingQuestion,
   allSpellings,
   expectedNotes,
@@ -13,11 +14,15 @@ import {
   spellingQuestions,
   spellingRoots,
   spellingTitle,
+  missedSpellings,
+  recordSpelling,
+  spellingId,
+  spellingSequence,
 } from "./spellingQuiz";
 
 const names = (notes: readonly Note[]) => notes.map(formatNote);
 
-const chord = (root: string, qualityId: Parameters<typeof buildChord>[1]): SpellingQuestion => ({
+const chord = (root: string, qualityId: Parameters<typeof buildChord>[1]): ChordSpelling => ({
   kind: "chord",
   group: CHORD_QUALITIES[qualityId].group,
   root: parseNote(root),
@@ -233,5 +238,101 @@ describe("spellingDeck", () => {
 
   it("holds only the chosen groups", () => {
     expect(spellingDeck(3, ["scales"]).every((q) => q.kind === "scale")).toBe(true);
+  });
+});
+
+describe("spelling in order", () => {
+  const cMajor7 = chord("C", "major7");
+
+  it("asks for a chord from its root, or from its bass when it is turned over", () => {
+    expect(names(spellingSequence(cMajor7))).toEqual(["C", "E", "G", "B"]);
+    expect(names(spellingSequence({ ...cMajor7, inversion: 1 }))).toEqual(["E", "G", "B", "C"]);
+    expect(names(spellingSequence({ ...cMajor7, inversion: 3 }))).toEqual(["B", "C", "E", "G"]);
+    // Extensions stay on top.
+    expect(names(spellingSequence({ ...chord("C", "dominant9"), inversion: 1 }))).toEqual([
+      "E",
+      "G",
+      "B♭",
+      "C",
+      "D",
+    ]);
+    expect(spellingTitle({ ...cMajor7, inversion: 2 })).toBe("Cmaj7, 2nd inversion");
+  });
+
+  it("is right in order only when the order is asked for and kept", () => {
+    const shuffledNotes = ["E", "C", "G", "B"].map(parseNote);
+    expect(gradeSpelling(cMajor7, shuffledNotes).right).toBe(true);
+    const grade = gradeSpelling(cMajor7, shuffledNotes, true);
+    expect(grade).toMatchObject({ right: false, outOfOrder: true, missing: [], wrong: [] });
+    expect(gradeSpelling(cMajor7, ["C", "E", "G", "B"].map(parseNote), true).right).toBe(true);
+    const turned = { ...cMajor7, inversion: 1 };
+    expect(gradeSpelling(turned, ["E", "G", "B", "C"].map(parseNote), true).right).toBe(true);
+    expect(gradeSpelling(turned, ["C", "E", "G", "B"].map(parseNote), true).outOfOrder).toBe(true);
+  });
+
+  it("lets an optional tone be left out of the order", () => {
+    const q = chord("Eb", "minor7");
+    expect(gradeSpelling(q, ["Eb", "Gb", "Db"].map(parseNote), true).right).toBe(true);
+    expect(gradeSpelling(q, ["Eb", "Db", "Gb"].map(parseNote), true).outOfOrder).toBe(true);
+  });
+
+  it("is right in order for the sequence of every question, turned over or not", () => {
+    for (const order of ["root", "inversions"] as const) {
+      for (const q of spellingDeck(5, ALL_SPELLING_GROUPS, order)) {
+        expect(gradeSpelling(q, spellingSequence(q), true).right).toBe(true);
+      }
+    }
+  });
+
+  it("turns chords over by the seed, never with an optional tone in the bass, and never a scale", () => {
+    const deck = spellingDeck(8, ALL_SPELLING_GROUPS, "inversions");
+    expect(deck).toEqual(spellingDeck(8, ALL_SPELLING_GROUPS, "inversions"));
+    expect(deck.some((q) => q.kind === "chord" && (q.inversion ?? 0) > 0)).toBe(true);
+    for (const q of deck) {
+      if (q.kind === "scale") {
+        expect("inversion" in q).toBe(false);
+        continue;
+      }
+      const bass = spellingSequence(q)[0]!;
+      const { required } = expectedNotes(q);
+      expect(required.some((n) => noteEquals(n, bass))).toBe(true);
+    }
+    // The same questions in the same order as without inversions.
+    expect(deck.map(spellingId)).toEqual(spellingDeck(8).map(spellingId));
+  });
+});
+
+describe("the log of spellings answered wrong", () => {
+  const eb7 = chord("Eb", "minor7");
+  const fSharpDorian: SpellingQuestion = {
+    kind: "scale",
+    group: "scales",
+    tonic: parseNote("F#"),
+    scaleId: "dorian",
+  };
+
+  it("names a question without its inversion", () => {
+    expect(spellingId(eb7)).toBe("chord:Eb:minor7");
+    expect(spellingId({ ...eb7, inversion: 1 })).toBe("chord:Eb:minor7");
+    expect(spellingId(fSharpDorian)).toBe("scale:F#:dorian");
+  });
+
+  it("keeps a question until it is answered right", () => {
+    let log = recordSpelling([], eb7, false);
+    log = recordSpelling(log, fSharpDorian, false);
+    log = recordSpelling(log, eb7, false);
+    expect(log).toEqual(["scale:F#:dorian", "chord:Eb:minor7"]);
+    expect(recordSpelling(log, { ...eb7, inversion: 2 }, true)).toEqual(["scale:F#:dorian"]);
+    expect(missedSpellings([...log, "chord:H:nonsense"]).map(spellingTitle)).toEqual([
+      "F♯ Dorian scale",
+      "E♭m7",
+    ]);
+  });
+
+  it("deals only the logged questions, in the seed's order", () => {
+    const only = ["chord:Eb:minor7", "scale:F#:dorian"];
+    const deck = spellingDeck(3, ALL_SPELLING_GROUPS, "any", only);
+    expect(deck.map(spellingId).sort()).toEqual([...only].sort());
+    expect(spellingDeck(3, ["triads"], "any", only)).toEqual([]);
   });
 });

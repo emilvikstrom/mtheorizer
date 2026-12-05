@@ -132,9 +132,9 @@ Mål: Gå från att slå upp enskilda ackord till att förstå hur de hänger ih
 - **Symmetriska strukturer:** ett dim7-ackord delar oktaven i fyra lika delar, så C°7, E♭°7, G♭°7 och A°7 spelas på samma tangenter. Tonerna stavas ändå olika (C°7 har B𝄫 där A°7 har A), och vilken stavning som är rätt avgörs av ackordets funktion i tonarten. Förstorade treklanger, helton- och oktatonisk skala är symmetriska på liknande sätt.
 - **Kromatiska klassiker:** det neapolitanska sextackordet (♭II i första omvändning) och de övermåttliga sextackorden, där det tyska (A♭–C–E♭–F♯ i C) låter som A♭7 men stavas annorlunda och därför är ett bra exempel på vår regel att alltid stava toner.
 - **Tonnetz (neo-Riemannsk teori):** ett nät där treklanger är trianglar, och C-dur når Cm, Am och Em med ett enda tonflyttande steg (P, R och L). Experimentellt.
-- **Negativ harmoni:** ett ackord speglas runt axeln mellan grundton och kvint. C-dur blir C-moll. Experimentellt.
+- **Negativ harmoni:** ett ackord speglas runt axeln mellan grundton och kvint. C-dur blir C-moll. Axeln kan också läggas vid grundtonen eller vid varje ackords egen grundton, och en hel ackordföljd kan speglas. Experimentellt.
 
-## M9 – Öva 💡
+## M9 – Öva 🚧
 
 Mål: Appen blir även ett träningsverktyg: stava ackord och skalor själv, hör kvaliteten på ett ackord och koppla förtecken till tonart. Allt rättas av teorimodulen, och stavningen räknas (D♯ är fel där E♭ efterfrågas).
 
