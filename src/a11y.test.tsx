@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 import { App } from "./App";
@@ -50,6 +51,18 @@ describe("accessibility of every view", () => {
     await screen.findByRole("tablist", { name: "Views" });
     // Open every disclosure, so that what it hides is checked too.
     for (const details of document.querySelectorAll("details")) details.open = true;
+    expect(await violations()).toEqual([]);
+  });
+});
+
+describe("the circle of modes", () => {
+  it("has no axe violations, with a key and with a mode picked", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/#/circle/C/major");
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Modes" }));
+    expect(await violations()).toEqual([]);
+    await user.click(screen.getByRole("radio", { name: "D dorian" }));
     expect(await violations()).toEqual([]);
   });
 });

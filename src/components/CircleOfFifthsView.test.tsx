@@ -487,9 +487,14 @@ describe("CircleOfFifthsView", () => {
         expect(ring("dorian")[1]).not.toHaveClass("is-block");
       });
 
-      it("keeps the keys as radios and names the column in the legend", async () => {
+      it("makes every sector a radio and names the column in the legend", async () => {
         await showModes();
-        expect(screen.getAllByRole("radio")).toHaveLength(24);
+        expect(screen.getAllByRole("radio")).toHaveLength(84);
+        expect(screen.getByRole("radio", { name: "D dorian" })).toHaveAttribute(
+          "aria-checked",
+          "false",
+        );
+        expect(screen.getByRole("radio", { name: "C locrian / B♯ locrian" })).toBeInTheDocument();
         expect(document.querySelectorAll(".circle__segment--diminished")).toHaveLength(0);
         expect(screen.getByText(/C's sector holds the seven modes/)).toHaveTextContent(
           "one per ring from lydian outside to locrian inside: F, C, G, D, A, E, B",
@@ -513,10 +518,98 @@ describe("CircleOfFifthsView", () => {
         expect(screen.getByText(/A minor's sector/)).toHaveTextContent("A aeolian (i)");
       });
 
-      it("selects the position when you click a mode sector, keeping the mode", async () => {
+      it("picks a mode: its own panel, its chords numbered from its tonic", async () => {
         const user = await showModes();
-        await user.click(ring("dorian")[2] as Element);
-        expect(heading()).toHaveTextContent("D major");
+        await user.click(screen.getByRole("radio", { name: "D dorian" }));
+        expect(heading()).toHaveTextContent("D dorian");
+        expect(screen.getByRole("radio", { name: "D dorian" })).toHaveAttribute(
+          "aria-checked",
+          "true",
+        );
+        expect(screen.getByRole("radio", { name: "C major" })).toHaveAttribute(
+          "aria-checked",
+          "false",
+        );
+        expect(screen.getByText(/same notes as C major/)).toBeInTheDocument();
+        expect(screen.getByText(/Against D minor it has ♮6 \(B\)/)).toBeInTheDocument();
+        expect(listText("Notes in the scale")).toEqual(["D", "E", "F", "G", "A", "B", "C"]);
+        expect(listText("Chords in the mode")).toEqual([
+          "i Dm",
+          "ii Em",
+          "♭III F",
+          "IV G",
+          "v Am",
+          "vi° B°",
+          "♭VII C",
+        ]);
+        // The sector is numbered from D, and the outlines follow D.
+        expect(ring("dorian")[0]).toHaveTextContent("Di");
+        expect(ring("lydian")[0]).toHaveTextContent("F♭III");
+        expect(ring("ionian")[0]).toHaveTextContent("C♭VII");
+        expect(
+          Array.from(
+            screen.getByTestId("parallel-modes").querySelectorAll<SVGPathElement>("path"),
+          ).map((p) => Number(p.dataset.position)),
+        ).toEqual([3, 2, 1, 0, 11, 10, 9]);
+        expect(screen.getByText(/D dorian's sector/)).toHaveTextContent("D dorian (i)");
+        expect(document.querySelector(".circle__wheel")).toBeNull();
+
+        await user.click(screen.getByRole("link", { name: "Open D dorian in Scales" }));
+        await user.click(screen.getByRole("button", { name: "Show C major" }));
+        expect(heading()).toHaveTextContent("C major");
+      });
+
+      it("picks a mode in another sector, and a key again from the key rings", async () => {
+        const user = await showModes();
+        await user.click(ring("phrygian")[2] as Element);
+        expect(heading()).toHaveTextContent("F♯ phrygian");
+        await user.click(screen.getByRole("radio", { name: "A major" }));
+        expect(heading()).toHaveTextContent("A major");
+      });
+
+      it("keeps the spelling of the key at a position with two", async () => {
+        const user = await showModes();
+        await user.click(screen.getByRole("radio", { name: "F♯ major / G♭ major" }));
+        await user.click(screen.getByRole("radio", { name: "G♯ dorian / A♭ dorian" }));
+        expect(heading()).toHaveTextContent("G♯ dorian");
+        await user.click(screen.getByRole("button", { name: "Show F♯ major" }));
+        await user.click(
+          within(screen.getByRole("group", { name: "Spelling" })).getByRole("button", {
+            name: "G♭ major",
+          }),
+        );
+        await user.click(screen.getByRole("radio", { name: "G♯ dorian / A♭ dorian" }));
+        expect(heading()).toHaveTextContent("A♭ dorian");
+      });
+
+      it("moves between the rings and around the circle with the arrow keys", async () => {
+        const user = await showModes();
+        screen.getByRole("radio", { name: "C major" }).focus();
+        await user.keyboard("{ArrowUp}");
+        expect(heading()).toHaveTextContent("F lydian");
+        expect(screen.getByRole("radio", { name: "F lydian" })).toHaveFocus();
+        await user.keyboard("{ArrowUp}");
+        expect(heading()).toHaveTextContent("F lydian");
+        await user.keyboard("{ArrowDown}{ArrowDown}");
+        expect(heading()).toHaveTextContent("G mixolydian");
+        await user.keyboard("{ArrowRight}");
+        expect(heading()).toHaveTextContent("D mixolydian");
+        await user.keyboard("{ArrowDown}{ArrowDown}");
+        expect(heading()).toHaveTextContent("E minor");
+        expect(screen.getByRole("radio", { name: "E minor" })).toHaveFocus();
+        await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+        expect(heading()).toHaveTextContent("F♯ locrian");
+      });
+
+      it("lets the mode go when the rings change", async () => {
+        const user = await showModes();
+        await user.click(screen.getByRole("radio", { name: "D dorian" }));
+        await user.click(
+          within(screen.getByRole("group", { name: "Rings" })).getByRole("button", {
+            name: "Major + minor",
+          }),
+        );
+        expect(heading()).toHaveTextContent("C major");
       });
 
       it("opens the key's chord on a mode's tonic when a click opens chords", async () => {

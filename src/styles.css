@@ -584,6 +584,25 @@ body {
   }
 }
 
+/* The circle of modes has seven rings, so it gets the full width and the key panel goes below. */
+.circle-view--wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.circle-view--wide .circle {
+  max-width: 880px;
+}
+
+.mode-details__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mode-details__links a.toggle {
+  text-decoration: none;
+}
+
 .circle-view__figure {
   margin: 0;
 }
