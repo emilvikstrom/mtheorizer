@@ -9,19 +9,23 @@ import {
 import { type Letter, LETTERS, formatNote } from "./notes";
 
 /**
- * Open strings as link text: letter, `s` (sharp) or `b` (flat), octave; string 1 first.
- * E♭ standard is `Eb4,Bb3,Gb3,Db3,Ab2,Eb2`.
+ * Open strings as link text: letter, `s` (sharp) or `b` (flat), octave, and for a short string
+ * `/` and the fret it starts at; string 1 first. E♭ standard is `Eb4,Bb3,Gb3,Db3,Ab2,Eb2`, and the
+ * banjo in open G `D4,B3,G3,D3,G4/5`.
  */
 export function formatTune(strings: readonly OpenString[]): string {
   return strings
-    .map(({ note: { letter, accidental }, octave }) => {
+    .map(({ note: { letter, accidental }, octave, firstFret }) => {
       const mark = accidental >= 0 ? "s".repeat(accidental) : "b".repeat(-accidental);
-      return `${letter}${mark}${octave}`;
+      return `${letter}${mark}${octave}${firstFret !== undefined ? `/${firstFret}` : ""}`;
     })
     .join(",");
 }
 
-const STRING_PATTERN = /^([A-G])(s{1,2}|b{1,2})?(\d)$/;
+const STRING_PATTERN = /^([A-G])(s{1,2}|b{1,2})?(\d)(?:\/(\d{1,2}))?$/;
+
+/** The latest fret a short string can start at. */
+const MAX_FIRST_FRET = 12;
 
 /**
  * Open strings from link text. Text that isn't a list of `letter[s|b]octave` between
@@ -39,9 +43,12 @@ export function parseTune(text: string | null | undefined): OpenString[] | undef
     if (!match || !letter || !(LETTERS as readonly string[]).includes(letter)) return undefined;
     const mark = match[2] ?? "";
     const accidental = mark.startsWith("s") ? mark.length : -mark.length;
+    const firstFret = match[4] === undefined ? undefined : Number(match[4]);
+    if (firstFret !== undefined && (firstFret < 1 || firstFret > MAX_FIRST_FRET)) return undefined;
     strings.push({
       note: { letter: letter as Letter, accidental: mark === "" ? 0 : accidental },
       octave: Number(match[3]),
+      ...(firstFret !== undefined ? { firstFret } : {}),
     });
   }
   return strings;
@@ -112,12 +119,17 @@ export const TUNING_PRESETS: readonly TuningPreset[] = [
   preset("bass6", "Bass", "6-string bass, BEADGC", "C3,G2,D2,A1,E1,B0"),
   preset("mandolin", "Other", "Mandolin, GDAE", "E5,A4,D4,G3", { instrument: "mandolin" }),
   preset("mandola", "Other", "Mandola, CGDA", "A4,D4,G3,C3"),
+  preset("banjo", "Other", "Banjo, open G (gDGBD)", "D4,B3,G3,D3,G4/5", { instrument: "banjo" }),
+  preset("banjoDoubleC", "Other", "Banjo, double C (gCGCD)", "D4,C4,G3,C3,G4/5"),
 ];
 
 export const PRESET_GROUPS: readonly PresetGroup[] = ["Guitar", "Ukulele", "Bass", "Other"];
 
 const sameStrings = (a: readonly OpenString[], b: readonly OpenString[]) =>
-  a.length === b.length && a.every((s, i) => b[i] && openStringMidi(s) === openStringMidi(b[i]));
+  a.length === b.length &&
+  a.every(
+    (s, i) => b[i] && openStringMidi(s) === openStringMidi(b[i]) && s.firstFret === b[i].firstFret,
+  );
 
 /** The preset that tunes `strings` to the same pitches, if there is one. */
 export function presetFor(strings: readonly OpenString[]): TuningPreset | undefined {

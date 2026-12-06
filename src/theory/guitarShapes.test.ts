@@ -4,6 +4,7 @@ import { TUNING_IDS, TUNINGS } from "./fretboard";
 import {
   matchingShapes,
   sharedPlaces,
+  viewPitches,
   chordShapes,
   fingeringFor,
   formatFingering,
@@ -325,4 +326,27 @@ describe("matching shapes of two chords", () => {
   it("has nothing to match when a chord has no shape", () => {
     expect(matchingShapes([], shapesOf(0, "major"))).toBeUndefined();
   });
+});
+
+describe("the pitches a view sounds", () => {
+  it("plays open C as it is fretted", () => {
+    const openC = shapesOf(0, "major").find((v) => formatShape(v) === "x 3 2 0 1 0")!;
+    expect(viewPitches(openC)).toEqual([48, 52, 55, 60, 64]);
+  });
+
+  it.each(["major", "minor", "dominant7"] as const)(
+    "sounds only %s chord tones, lowest first and each once, on all 12 roots",
+    (quality) => {
+      for (const pc of PITCH_CLASSES) {
+        const chord = chordOnPitchClass(pc, quality);
+        const classes = new Set(chord.tones.map((t) => pitchClass(t.note)));
+        for (const shape of shapesOf(pc, quality)) {
+          const pitches = viewPitches(shape);
+          expect(pitches).toEqual([...new Set(pitches)].sort((a, b) => a - b));
+          expect(pitches.every((m) => classes.has(m % 12))).toBe(true);
+          expect(pitches).toHaveLength(new Set(shape.positions.map((p) => p.midi)).size);
+        }
+      }
+    },
+  );
 });

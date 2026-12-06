@@ -57,3 +57,88 @@ export function applyNote(state: HeldNotes, message: MidiNoteMessage): HeldNotes
     shown: shown.includes(note) ? shown : [...shown, note].sort((a, b) => a - b),
   };
 }
+
+// --- Playing what is played ------------------------------------------------------
+
+/** A message that changes what sounds: a key with how hard it was struck, or the sustain pedal. */
+export type MidiEvent =
+  | { readonly type: "on"; readonly note: number; readonly velocity: number }
+  | { readonly type: "off"; readonly note: number }
+  | { readonly type: "pedal"; readonly down: boolean };
+
+const CONTROL_CHANGE = 0xb0;
+/** Controller 64 is the sustain (damper) pedal: 64 or more is down. */
+const SUSTAIN_PEDAL = 64;
+
+/** Reads a note on (with its velocity, 1–127), a note off or the sustain pedal; undefined otherwise. */
+export function parseMidiEvent(data: ArrayLike<number>): MidiEvent | undefined {
+  if (data.length < 3) return undefined;
+  const kind = data[0]! & 0xf0;
+  if (kind === CONTROL_CHANGE) {
+    return data[1] === SUSTAIN_PEDAL ? { type: "pedal", down: data[2]! >= 64 } : undefined;
+  }
+  const note = parseMidiMessage(data);
+  if (!note) return undefined;
+  return note.type === "on"
+    ? { type: "on", note: note.note, velocity: Math.min(127, data[2]!) }
+    : { type: "off", note: note.note };
+}
+
+/** The keys held down, whether the pedal is down, and the notes that ring. */
+export interface LiveState {
+  readonly down: readonly number[];
+  readonly pedal: boolean;
+  /** Notes sounding: held by a key, or by the pedal after the key was let go. */
+  readonly ringing: readonly number[];
+}
+
+export const SILENCE: LiveState = { down: [], pedal: false, ringing: [] };
+
+/** What to do with the sound after an event: notes to start (with their velocity) and to stop. */
+export interface LiveChange {
+  readonly state: LiveState;
+  readonly start: readonly { readonly note: number; readonly velocity: number }[];
+  readonly stop: readonly number[];
+}
+
+/**
+ * How the sound follows the keyboard, as on a piano: a key starts its note (struck again, it stops
+ * and starts again), a released key stops it unless the pedal is down, and lifting the pedal stops
+ * every note whose key is up.
+ */
+export function applyLive(state: LiveState, event: MidiEvent): LiveChange {
+  switch (event.type) {
+    case "on": {
+      const again = state.ringing.includes(event.note);
+      return {
+        state: {
+          ...state,
+          down: state.down.includes(event.note) ? state.down : [...state.down, event.note],
+          ringing: again ? state.ringing : [...state.ringing, event.note],
+        },
+        start: [{ note: event.note, velocity: event.velocity }],
+        stop: again ? [event.note] : [],
+      };
+    }
+    case "off": {
+      const down = state.down.filter((n) => n !== event.note);
+      if (state.pedal || !state.ringing.includes(event.note)) {
+        return { state: { ...state, down }, start: [], stop: [] };
+      }
+      return {
+        state: { ...state, down, ringing: state.ringing.filter((n) => n !== event.note) },
+        start: [],
+        stop: [event.note],
+      };
+    }
+    case "pedal": {
+      if (event.down) return { state: { ...state, pedal: true }, start: [], stop: [] };
+      const stop = state.ringing.filter((n) => !state.down.includes(n));
+      return {
+        state: { ...state, pedal: false, ringing: state.ringing.filter((n) => !stop.includes(n)) },
+        start: [],
+        stop,
+      };
+    }
+  }
+}

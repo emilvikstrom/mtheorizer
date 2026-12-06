@@ -6,6 +6,7 @@ import type { Progression, ProgressionChord } from "./progressions";
 import {
   type NextChord,
   type Tonality,
+  chordSource,
   nextChords,
   tonality,
   tonalityKey,
@@ -52,8 +53,10 @@ export const MAX_BUILDER_CHORDS = 16;
 
 /** The key a major or natural minor tonality borrows from (C minor for C major), or undefined. */
 export function parallelTonality(t: Tonality): Tonality | undefined {
-  if (t.scale === "major") return tonality(t.tonic, "naturalMinor");
-  if (t.scale === "naturalMinor") return tonality(t.tonic, "major");
+  // A pentatonic tonality borrows as its parent key does.
+  const source = chordSource(t.scale);
+  if (source === "major") return tonality(t.tonic, "naturalMinor");
+  if (source === "naturalMinor") return tonality(t.tonic, "major");
   return undefined;
 }
 

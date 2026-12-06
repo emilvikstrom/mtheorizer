@@ -6,7 +6,11 @@ import {
   type Key,
   type Note,
   borrowedChords,
+  buildChord,
   camelotCode,
+  chordOnKeyboard,
+  keyTonality,
+  tonalitySignature,
   secondaryDominantArrow,
   secondaryDominants,
   circlePosition,
@@ -27,6 +31,7 @@ import type { KeyTopic } from "../route";
 import type { NegativeAxis } from "../theory";
 import { NegativeHarmony } from "./NegativeHarmony";
 import { PivotChords } from "./PivotChords";
+import { ProgressionStaff } from "./Staff";
 import { type TabItem, Tabs, panelId, tabId } from "./Tabs";
 
 const FUNCTION_LABELS: Record<HarmonicFunction, string> = {
@@ -253,14 +258,14 @@ function KeyChords({ value, onOpenChord }: TopicProps) {
               <button
                 type="button"
                 className={`triad triad--${triad.quality}`}
-                aria-label={`Open ${triad.symbol} in Chords`}
+                aria-label={`${triad.roman} ${triad.symbol}${triad.function ? ` ${FUNCTION_LABELS[triad.function]}` : ""}: open ${triad.symbol} in Chords`}
                 onClick={() => {
                   const root = triad.notes[0];
                   if (root) onOpenChord(root, triad.quality);
                 }}
               >
-                <span className="triad__roman">{triad.roman}</span>
-                <span className="triad__symbol">{triad.symbol}</span>
+                <span className="triad__roman">{triad.roman}</span>{" "}
+                <span className="triad__symbol">{triad.symbol}</span>{" "}
                 <span className="triad__function">
                   {triad.function && FUNCTION_LABELS[triad.function]}
                 </span>
@@ -268,6 +273,17 @@ function KeyChords({ value, onOpenChord }: TopicProps) {
             </li>
           ))}
         </ol>
+        <details className="key-details__staff">
+          <summary>The triads on the staff</summary>
+          <ProgressionStaff
+            bars={diatonicTriads(value).map((triad) => ({
+              symbol: triad.symbol,
+              tones: chordOnKeyboard(buildChord(triad.notes[0] ?? value.tonic, triad.quality)),
+            }))}
+            signature={tonalitySignature(keyTonality(value))}
+            name={`the diatonic triads of ${formatKey(value)}`}
+          />
+        </details>
         {harmonicDominant && (
           <p className="key-details__note">
             In harmonic minor the seventh is raised, so the dominant becomes major:{" "}
@@ -342,19 +358,19 @@ function SecondaryDominants({
             <button
               type="button"
               className="triad triad--secondary"
-              aria-label={`Open ${dominant.symbol} in Chords, ${dominant.roman}, resolves to ${dominant.targetSymbol}${
+              aria-label={`${dominant.roman} ${dominant.symbol} → ${dominant.targetSymbol}${
                 dominant.foreign.length > 0
-                  ? `, with ${dominant.foreign.map((n) => formatNote(n)).join(" and ")} from outside the key`
-                  : ", all notes in the key"
-              }`}
+                  ? `, ${dominant.foreign.map((n) => formatNote(n)).join(" ")} from outside the key`
+                  : ", in key"
+              }: open ${dominant.symbol} in Chords, resolves to ${dominant.targetSymbol}`}
               onClick={() => {
                 const root = dominant.notes[0];
                 if (root) onOpenChord(root, "dominant7");
               }}
             >
-              <span className="triad__roman">{dominant.roman}</span>
-              <span className="triad__symbol">{dominant.symbol}</span>
-              <span className="triad__function">→ {dominant.targetSymbol}</span>
+              <span className="triad__roman">{dominant.roman}</span>{" "}
+              <span className="triad__symbol">{dominant.symbol}</span>{" "}
+              <span className="triad__function">→ {dominant.targetSymbol}</span>{" "}
               <span className="triad__foreign" aria-hidden="true">
                 {dominant.foreign.length > 0
                   ? `● ${dominant.foreign.map((n) => formatNote(n)).join(" ")}`
@@ -366,7 +382,7 @@ function SecondaryDominants({
                 type="button"
                 className="toggle dominant-show"
                 aria-pressed={shown === dominant.target}
-                aria-label={`Show ${dominant.roman} on the circle`}
+                aria-label={`On circle: show ${dominant.roman} on the circle`}
                 onClick={() => onShow(shown === dominant.target ? undefined : dominant.target)}
               >
                 On circle
@@ -408,14 +424,14 @@ function BorrowedChords({ value, onOpenChord }: TopicProps) {
                 <button
                   type="button"
                   className={`triad triad--borrowed triad--${chord.quality}`}
-                  aria-label={`Open ${chord.symbol} in Chords, borrowed from ${formatKey(chord.origin)}`}
+                  aria-label={`${chord.roman} ${chord.symbol} ${formatKey(chord.origin)}: open ${chord.symbol} in Chords, borrowed from ${formatKey(chord.origin)}`}
                   onClick={() => {
                     const root = chord.notes[0];
                     if (root) onOpenChord(root, chord.quality);
                   }}
                 >
-                  <span className="triad__roman">{chord.roman}</span>
-                  <span className="triad__symbol">{chord.symbol}</span>
+                  <span className="triad__roman">{chord.roman}</span>{" "}
+                  <span className="triad__symbol">{chord.symbol}</span>{" "}
                   <span className="triad__function">{formatKey(chord.origin)}</span>
                 </button>
               </li>

@@ -8,7 +8,9 @@ import {
   defaultProgressionRoute,
   formatLegacyChordRoute,
   formatRoute,
+  namingOfHash,
   parseRoute,
+  withNaming,
   parseRouteStrict,
 } from "./route";
 import { hashOf } from "./saved";
@@ -32,6 +34,7 @@ import {
   commonSpellings,
   identifyQuality,
   TONALITY_IDS,
+  isPentatonicTonality,
   key,
   tonality,
   tonalitySpellings,
@@ -130,7 +133,7 @@ describe("parseRoute", () => {
     "#/C/toString",
     "#/C/scale",
     "#/C/scale/bebop",
-    "#/C/major/extra/parts?on=banjo",
+    "#/C/major/extra/parts?on=sitar",
     "#/%E0%A4%A/major",
     "#garbage",
   ])("falls back to C major for %j", (hash) => {
@@ -666,7 +669,10 @@ describe("progression links", () => {
     }
     for (const only of TONALITY_IDS) {
       const one = { page: "progression" as const, tonic: note("C"), id: "pop" as const, only };
-      expect(parseRouteStrict(formatRoute(one))).toEqual(one);
+      // No finished progression is pentatonic, so the filter leaves those out.
+      const back = parseRouteStrict(formatRoute(one));
+      if (isPentatonicTonality(only)) expect(back).not.toHaveProperty("only");
+      else expect(back).toEqual(one);
     }
   });
 
@@ -785,6 +791,37 @@ describe("tone display", () => {
     expect(formatRoute({ ...piano, instrument: "guitar" })).toBe(
       "#/C/major?on=guitar&show=intervals",
     );
+  });
+});
+
+describe("octave on the piano", () => {
+  it("writes an octave other than middle C's to the link, for chords and scales", () => {
+    expect(formatRoute({ ...defaultChordRoute(), octave: 3 })).toBe("#/C/major?on=piano&oct=3");
+    expect(formatRoute({ ...defaultChordRoute(), octave: 4 })).toBe("#/C/major?on=piano");
+    expect(
+      formatRoute({
+        page: "scale",
+        root: note("G"),
+        scaleId: "major",
+        instrument: "piano",
+        show: "steps",
+        octave: 2,
+      }),
+    ).toBe("#/G/scale/major?on=piano&show=steps&oct=2");
+  });
+
+  it("reads every octave back on every root, and ignores others", () => {
+    for (let pc = 0; pc < 12; pc++) {
+      for (const root of commonSpellings(pc)) {
+        for (const octave of [2, 3, 5] as const) {
+          const route: ChordRoute = { ...defaultChordRoute(), root, octave };
+          expect(parseRoute(formatRoute(route))).toEqual(route);
+        }
+      }
+    }
+    for (const bad of ["4", "1", "6", "x", ""]) {
+      expect(parseRoute(`#/C/major?on=piano&oct=${bad}`)).not.toHaveProperty("octave");
+    }
   });
 });
 
@@ -1029,5 +1066,27 @@ describe("build links", () => {
       expect(parseRoute(hash), hash).toEqual({ page: "build", tonality: cMajor, steps: [] });
       expect(parseRouteStrict(hash), hash).toBeUndefined();
     }
+  });
+});
+
+describe("note names in the link", () => {
+  it("reads names=h and names=do, and takes anything else as English", () => {
+    expect(namingOfHash("#/C/major?names=h")).toBe("german");
+    expect(namingOfHash("#/C/major?on=guitar&names=do")).toBe("solfege");
+    expect(namingOfHash("#/C/major?names=x")).toBe("english");
+    expect(namingOfHash("#/C/major")).toBeUndefined();
+  });
+
+  it("writes the naming last, replaces an old one and leaves English out", () => {
+    expect(withNaming("#/C/major", "german")).toBe("#/C/major?names=h");
+    expect(withNaming("#/C/major?on=guitar&tune=E2,A2", "solfege")).toBe(
+      "#/C/major?on=guitar&tune=E2,A2&names=do",
+    );
+    expect(withNaming("#/C/major?names=h&on=guitar", "english")).toBe("#/C/major?on=guitar");
+    expect(withNaming("#/C/major?names=h", "english")).toBe("#/C/major");
+  });
+
+  it("leaves the route itself alone", () => {
+    expect(parseRoute("#/Bb/major?names=h")).toEqual(parseRoute("#/Bb/major"));
   });
 });

@@ -58,15 +58,15 @@ export function LeadingToneChords({
             <button
               type="button"
               className="triad triad--leading"
-              aria-label={`Open ${chord.symbol} in Chords, ${chord.roman}, resolves to ${chord.targetSymbol}, with ${chord.foreign.map((n) => formatNote(n)).join(" and ")} from outside the key`}
+              aria-label={`${chord.roman} ${chord.symbol} → ${chord.targetSymbol}, ${chord.foreign.map((n) => formatNote(n)).join(" ")} from outside the key: open ${chord.symbol} in Chords, resolves to ${chord.targetSymbol}`}
               onClick={() => {
                 const root = chord.notes[0];
                 if (root) onOpenChord(root, chord.quality);
               }}
             >
-              <span className="triad__roman">{chord.roman}</span>
-              <span className="triad__symbol">{chord.symbol}</span>
-              <span className="triad__function">→ {chord.targetSymbol}</span>
+              <span className="triad__roman">{chord.roman}</span>{" "}
+              <span className="triad__symbol">{chord.symbol}</span>{" "}
+              <span className="triad__function">→ {chord.targetSymbol}</span>{" "}
               <span className="triad__foreign" aria-hidden="true">
                 ● {chord.foreign.map((n) => formatNote(n)).join(" ")}
               </span>

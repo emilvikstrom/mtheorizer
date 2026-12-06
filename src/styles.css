@@ -28,6 +28,8 @@
   --neck-nut: #3a3632;
   --neck-inlay: #d3c6b3;
 
+  /* Staff lines: the text colour, a little softer, so they show in both themes. */
+  --staff-ink: color-mix(in srgb, var(--text) 80%, var(--bg));
   color-scheme: light;
   font-family:
     system-ui,
@@ -36,6 +38,12 @@
     Roboto,
     sans-serif;
   line-height: 1.4;
+}
+
+/* A focus ring for any control without a focus style of its own (X-14). */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* The theme is set on <html> by the script in index.html and by ThemeSwitch. */
@@ -456,6 +464,11 @@ body {
   stroke: var(--key-white);
 }
 
+.key__root-mark {
+  fill: var(--on-accent);
+  pointer-events: none;
+}
+
 .key__label {
   font-size: 16px;
   font-weight: 700;
@@ -489,8 +502,11 @@ body {
   vertical-align: -1px;
 }
 
+/* The same shapes as on the neck: a diamond for the root, a round dot for the other tones. */
 .legend--root::before {
   background: var(--accent-root);
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.85);
 }
 
 .legend--bass::before {
@@ -501,6 +517,7 @@ body {
 
 .legend--tone::before {
   background: var(--accent-tone);
+  border-radius: 50%;
 }
 
 /* Tabs */
@@ -1166,11 +1183,16 @@ body {
   stroke-width: 1.5;
 }
 
-.fret-dot--root circle {
+.fret-dot__body {
+  stroke: var(--mark-ring);
+  stroke-width: 1.5;
+}
+
+.fret-dot--root .fret-dot__body {
   fill: var(--accent-root);
 }
 
-.fret-dot--tone circle {
+.fret-dot--tone .fret-dot__body {
   fill: var(--accent-tone);
 }
 
@@ -2308,6 +2330,20 @@ body {
   border: 2px solid var(--dominant);
 }
 
+/* A mark as well as the colour, with words for a screen reader in place of the sign (X-14). */
+.quiz__choice--right,
+.quiz__choice--wrong {
+  white-space: nowrap;
+}
+
+.quiz__choice--right::after {
+  content: " ✓" / ", the right answer";
+}
+
+.quiz__choice--wrong::after {
+  content: " ✗" / ", your answer";
+}
+
 /* An answer over the accidentals limit is greyed with a dashed outline, so it is not only colour. */
 .quiz__choice--over {
   border-style: dashed;
@@ -2395,8 +2431,21 @@ body {
 
 .staff__line,
 .staff__ledger {
-  stroke: var(--key-stroke);
+  stroke: var(--staff-ink);
   stroke-width: 1;
+}
+
+/* A grand staff: the treble and bass staves joined at the left. */
+.staff__system-line {
+  stroke: var(--staff-ink);
+  stroke-width: 1.2;
+}
+
+.staff__brace {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
 .staff__clef,
@@ -2423,7 +2472,7 @@ body {
 }
 
 .staff__barline {
-  stroke: var(--key-stroke);
+  stroke: var(--staff-ink);
   stroke-width: 1;
 }
 
@@ -2450,6 +2499,44 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.midi__options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.midi__field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.midi__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.fretboard__peg {
+  fill: var(--key-stroke);
+}
+
+.settings__short {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.midi__pedal {
+  margin: 0;
+  color: var(--muted);
+}
+
+.midi__pedal:empty {
+  display: none;
 }
 
 .midi__note,
@@ -2706,6 +2793,15 @@ body {
   min-height: 24px;
 }
 
+/* No fret here: below where a short string (the banjo's fifth) starts. */
+.fret-picker__cell.fret-picker__cell--none {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    color-mix(in srgb, var(--neck-fret) 35%, transparent) 6px 8px
+  );
+}
+
 .fret-picker__cell {
   position: relative;
   display: flex;
@@ -2907,8 +3003,20 @@ body {
   gap: 12px;
 }
 
+/* The app's own colours, not the browser's default button (WebKit's fails contrast in dark mode). */
 .tonnetz__open {
   min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tonnetz__open:hover {
+  border-color: var(--muted);
 }
 
 .tonnetz__toggle {
@@ -3602,9 +3710,14 @@ body {
   fill: var(--sounding);
 }
 
-.cadence__voices summary {
+.cadence__voices summary,
+.key-details__staff summary {
   cursor: pointer;
   font-size: 0.9rem;
+}
+
+.key-details__staff {
+  margin-top: 0.75rem;
 }
 
 .cadence__voice-step {
@@ -3873,4 +3986,91 @@ body {
 
 .tonnetz__play {
   justify-self: start;
+}
+
+/* Phones and touch screens (X-15): every target at least 44 px, and the play buttons of the view
+   stay at the bottom of the screen while the controls above them are in use. */
+@media (max-width: 640px), (pointer: coarse) {
+  .play__button,
+  .saved__open,
+  .saved__pin,
+  .finder__tag,
+  .toggle,
+  .pivots__select,
+  .sound__reset {
+    min-height: 44px;
+  }
+
+  .saved__open,
+  .saved__pin,
+  .fit__chord,
+  .tonnetz__button,
+  .quality-group__options .picker__option {
+    min-width: 44px;
+  }
+
+  .saved__clear,
+  .controls__note a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  details > summary,
+  .finder__tonality summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    list-style: none;
+  }
+
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* The marker that `display: flex` takes away from a summary, drawn again. */
+  details > summary::before {
+    content: "▸";
+    margin-right: 6px;
+  }
+
+  details[open] > summary::before {
+    content: "▾";
+  }
+
+  .tonnetz__toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .play--dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-inline: -8px;
+    padding: 8px;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(4px);
+  }
+}
+
+/* The neck takes sideways swipes itself (to step along it) and leaves up and down to the page. */
+.fretboard__swipe {
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Whoever asks for less motion gets none: no transitions or animations anywhere (X-14). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

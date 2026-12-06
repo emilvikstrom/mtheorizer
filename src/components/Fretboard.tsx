@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { swipeStep } from "../swipe";
 import {
+  viewPitches,
   STRING_INSTRUMENTS,
   type HighlightTone,
   type NeckTone,
@@ -21,6 +23,10 @@ const FRET_WIDTH = 72;
 const STRING_GAP = 30;
 const BOARD_PADDING = 14; // board edge above the top string and below the bottom one
 const DOT_RADIUS = 12;
+
+/** A square on its point, centred on (x, y), reaching `r` out from the centre. */
+const diamond = (x: number, y: number, r: number) =>
+  `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`;
 const NUT_WIDTH = 5;
 
 const NECK_START = NAME_COLUMN + OPEN_COLUMN;
@@ -108,7 +114,12 @@ function ToneDot({
         data-mark={mark}
       >
         {sounding && <circle className="fret-dot__sounding" cx={x} cy={y} r={DOT_RADIUS + 5} />}
-        <circle cx={x} cy={y} r={DOT_RADIUS} />
+        {position.isRoot ? (
+          // The root is a diamond as well as another colour, so it is found without seeing colour.
+          <path className="fret-dot__body" d={diamond(x, y, DOT_RADIUS + 3)} />
+        ) : (
+          <circle className="fret-dot__body" cx={x} cy={y} r={DOT_RADIUS} />
+        )}
         <text
           className="fret-dot__label"
           x={x}
@@ -196,8 +207,12 @@ function NeckDiagram({
   shared?: ReadonlySet<number>;
   marks?: ToneMarks;
 }) {
-  // The notes sounding come from the keyboard's voicing, so they match a dot by its pitch class.
+  // When the neck plays its own shape, exactly the places that sound are ringed. A sound voiced
+  // for the keyboard (a comparison, a progression) matches a dot by its pitch class instead.
+  const ownSound = view.positions.some((p) => sounding?.has(p.midi) === true);
   const soundingClasses = new Set([...(sounding ?? [])].map((midi) => midi % 12));
+  const isSounding = (midi: number) =>
+    ownSound ? sounding?.has(midi) === true : soundingClasses.has(midi % 12);
   const frets = Array.from({ length: view.frets }, (_, i) => view.firstFret + i);
   const neckEnd = NECK_START + view.frets * FRET_WIDTH;
   // A left-handed neck is the mirror image: the nut on the right, frets counting leftwards.
@@ -281,11 +296,21 @@ function NeckDiagram({
       {tuning.strings.map((open, index) => {
         const string = index + 1;
         const y = stringY(string);
+        // A short string (the banjo's fifth) begins at the fret it starts at, with a peg there (at
+        // the edge when it starts past the window, so the way it is shortened still shows).
+        const startsAt =
+          open.firstFret === undefined
+            ? 0
+            : Math.max(0, Math.min(view.frets, open.firstFret - view.firstFret + 1));
+        const startX = NECK_START + startsAt * FRET_WIDTH;
         return (
           <g key={string}>
+            {startsAt > 0 && startsAt <= view.frets && (
+              <circle className="fretboard__peg" cx={mx(startX)} cy={y} r={3.5} />
+            )}
             <line
               className="fretboard__string"
-              x1={mx(NECK_START)}
+              x1={mx(startX)}
               y1={y}
               x2={mx(neckEnd)}
               y2={y}
@@ -348,7 +373,7 @@ function NeckDiagram({
       {view.positions.map((position) => (
         <ToneDot
           display={display}
-          sounding={soundingClasses.has(position.midi % 12)}
+          sounding={isSounding(position.midi)}
           shared={shared?.has(position.midi % 12) === true}
           mark={marks?.labels.get(position.midi % 12)}
           key={`${position.string}-${position.fret}`}
@@ -385,6 +410,11 @@ interface FretboardProps {
   marks?: ToneMarks;
   /** The view to open on, one of `views`; the one nearest the nut when left out. */
   start?: NeckView;
+  /**
+   * Told the pitches of the view on show (`viewPitches`, lowest first) whenever they change, so
+   * the neck's own shape can be played. Pass a stable function, such as a state setter.
+   */
+  onPitches?: (midis: readonly number[]) => void;
 }
 
 /** A few frets of a guitar neck at a time, with arrows to step along it. */
@@ -401,15 +431,21 @@ export function Fretboard({
   shared,
   marks,
   start,
+  onPitches,
 }: FretboardProps) {
   // Remember where on the neck the player is rather than an index, so changing
   // the chord keeps the hand in the same area.
   const [wanted, setWanted] = useState<Wanted>(
     start ? { fret: start.firstFret, key: viewKey(start) } : { fret: 1, key: "" },
   );
+  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
   const index = nearestIndex(views, wanted);
   const view = views[index];
   const noun = kind === "shape" ? "Shape" : "Position";
+  const pitches = view ? viewPitches(view).join(",") : "";
+  useEffect(() => {
+    onPitches?.(pitches === "" ? [] : pitches.split(",").map(Number));
+  }, [pitches, onPitches]);
 
   if (!view) {
     return (
@@ -442,6 +478,15 @@ export function Fretboard({
     const next = views[index + delta];
     if (next) setWanted({ fret: next.firstFret, key: viewKey(next) });
   };
+  // A finger swiped sideways across the neck steps along it, like the arrows.
+  const onPointerDown = (e: React.PointerEvent) => {
+    swipeFrom.current = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY };
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const from = swipeFrom.current;
+    swipeFrom.current = null;
+    if (from) step(swipeStep(e.clientX - from.x, e.clientY - from.y, left));
+  };
 
   return (
     <figure className="fretboard">
@@ -469,16 +514,23 @@ export function Fretboard({
           →
         </button>
       </div>
-      <NeckDiagram
-        view={view}
-        description={description}
-        tuning={tuning}
-        left={left}
-        display={display}
-        sounding={sounding}
-        shared={shared}
-        marks={marks}
-      />
+      <div
+        className="fretboard__swipe"
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => (swipeFrom.current = null)}
+      >
+        <NeckDiagram
+          view={view}
+          description={description}
+          tuning={tuning}
+          left={left}
+          display={display}
+          sounding={sounding}
+          shared={shared}
+          marks={marks}
+        />
+      </div>
       {without && <p className="fretboard__omitted">{without}</p>}
       <ToneLegend
         {...legend}

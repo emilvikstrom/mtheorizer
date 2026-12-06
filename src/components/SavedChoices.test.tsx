@@ -14,11 +14,11 @@ describe("recent and favorite choices", () => {
   it("lists the choices made, newest first", async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(labels()).toEqual(["Open C (Piano)"]);
+    expect(labels()).toEqual(["Open C, Piano"]);
 
     await user.click(screen.getByRole("radio", { name: "D" }));
     await user.click(screen.getByRole("radio", { name: "Minor" }));
-    expect(labels()).toEqual(["Open Dm (Piano)", "Open D (Piano)", "Open C (Piano)"]);
+    expect(labels()).toEqual(["Open Dm, Piano", "Open D, Piano", "Open C, Piano"]);
   });
 
   it("restores the whole choice with one click", async () => {
@@ -30,7 +30,7 @@ describe("recent and favorite choices", () => {
     await user.click(screen.getByRole("radio", { name: "E" }));
     expect(window.location.hash).toBe("#/E/major?with=7&on=guitar");
 
-    await user.click(screen.getByRole("button", { name: "Open C7/E (Piano)" }));
+    await user.click(screen.getByRole("button", { name: "Open C7/E, Piano" }));
     expect(window.location.hash).toBe("#/C/major?with=7&on=piano&inv=1");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("C dominant seventh");
     expect(screen.getByRole("radio", { name: "1st inversion" })).toBeChecked();
@@ -67,8 +67,8 @@ describe("recent and favorite choices", () => {
     window.localStorage.setItem(RECENT_KEY, JSON.stringify(["#/Eb/minor7?on=piano"]));
     window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(["#/A/scale/dorian?on=guitar"]));
     render(<App />);
-    expect(screen.getByRole("button", { name: "Open E♭m7 (Piano)" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open A Dorian (Guitar)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open E♭m7, Piano" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open A Dorian, Guitar" })).toBeInTheDocument();
   });
 
   it("works when storage is blocked", async () => {
@@ -80,7 +80,7 @@ describe("recent and favorite choices", () => {
     try {
       render(<App />);
       await user.click(screen.getByRole("radio", { name: "D" }));
-      expect(labels()).toEqual(["Open D (Piano)", "Open C (Piano)"]);
+      expect(labels()).toEqual(["Open D, Piano", "Open C, Piano"]);
     } finally {
       Storage.prototype.setItem = original;
     }

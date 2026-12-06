@@ -9,7 +9,7 @@ import {
   commonSpellings,
   formatNote,
   midiOf,
-  openStringMidi,
+  placeMidi,
   scaleLabel,
   scalesContaining,
 } from "../theory";
@@ -83,7 +83,10 @@ export function ScaleFinder({ notes, tonic: chosen, onChange, onOpen }: ScaleFin
   const frets = [0, ...Array.from({ length: FRET_WINDOW }, (_, i) => from + i)];
   const picks: FretPick[] = tuning.strings.flatMap((open, i) =>
     frets
-      .filter((fret) => notes.includes((openStringMidi(open) + fret) % 12))
+      .filter((fret) => {
+        const midi = placeMidi(open, fret);
+        return midi !== undefined && notes.includes(midi % 12);
+      })
       .map((fret) => ({ string: i + 1, fret })),
   );
 
@@ -151,7 +154,8 @@ export function ScaleFinder({ notes, tonic: chosen, onChange, onOpen }: ScaleFin
             from={from}
             onToggle={({ string, fret }) => {
               const open = tuning.strings[string - 1];
-              if (open) toggle((openStringMidi(open) + fret) % 12);
+              const midi = open && placeMidi(open, fret);
+              if (midi !== undefined) toggle(midi % 12);
             }}
             name="neck"
           />

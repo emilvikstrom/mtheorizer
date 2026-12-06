@@ -36,8 +36,11 @@ services:
       dockerfile: Dockerfile.e2e
     depends_on:
       - app
+    # In the app container's network, so the app is at http://localhost: a browser allows service
+    # workers only on https and localhost, and the offline test needs one (e2e/tests/offline.e2e.ts).
+    network_mode: "service:app"
     environment:
-      BASE_URL: http://app
+      BASE_URL: http://localhost
     volumes:
       # Tests, baselines and reports live on the host; node_modules stays in the container.
       - ./e2e:/e2e

@@ -84,7 +84,37 @@ describe("Staff", () => {
       />,
     );
     expect(both.container.querySelectorAll(".staff__clef-group")).toHaveLength(2);
+    // The two staves are one grand staff, joined by a brace.
+    expect(both.container.querySelector(".staff__system .staff__brace")).not.toBeNull();
   });
+
+  it("joins only two staves with a brace", () => {
+    const { container } = render(
+      <Staff tones={chordOnKeyboard(chordOnPitchClass(0, "major"))} kind="chord" name="C" />,
+    );
+    expect(container.querySelector(".staff__system")).toBeNull();
+  });
+
+  it.each([2, 3, 4, 5])(
+    "puts every scale starting in octave %i on the clefs it reaches, for all 12 tonics",
+    (octave) => {
+      for (let pc = 0; pc < 12; pc++) {
+        const tones = scaleOnKeyboard(scaleOnPitchClass(pc, "major"), octave);
+        const { container, unmount } = render(<Staff tones={tones} kind="scale" name="scale" />);
+        const placed = heads(container);
+        // Written from middle C up in the treble clef and below it in the bass (B♯3 is below).
+        for (const h of placed) {
+          expect(h.clef, `${pc} ${octave} ${h.note}${h.octave}`).toBe(
+            Number(h.octave) >= 4 ? "treble" : "bass",
+          );
+        }
+        const spans =
+          placed.some((h) => Number(h.octave) < 4) && placed.some((h) => Number(h.octave) >= 4);
+        expect(container.querySelector(".staff__brace") !== null).toBe(spans);
+        unmount();
+      }
+    },
+  );
 
   it("moves the upper note of a second to the side", () => {
     const keys: KeyboardTone[] = [

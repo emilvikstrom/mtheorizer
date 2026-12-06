@@ -160,13 +160,16 @@ function shapesInWindow(
   first: number,
   rootInBass: boolean,
   openMaxFret: number,
+  optional: ReadonlySet<number>,
 ): Omit<ChordShape, "firstFret" | "frets">[] {
   const last = first + VIEW_FRETS - 1;
   const reachable = (p: NeckTone) =>
     (p.fret >= first && p.fret <= last) || (first === 1 && p.fret === 0);
-  const candidates = Array.from({ length: stringCount }, (_, i) =>
-    onNeck.filter((p) => p.string === i + 1 && reachable(p)),
-  );
+  // A short string (the banjo's fifth) may also be left unplayed: `null`.
+  const candidates: (NeckTone | null)[][] = Array.from({ length: stringCount }, (_, i) => [
+    ...onNeck.filter((p) => p.string === i + 1 && reachable(p)),
+    ...(optional.has(i + 1) ? [null] : []),
+  ]);
   const required = tones.filter((t) => !t.optional).map((t) => pitchClass(t.note));
 
   // Chords of two tones (power chords) are played on two or three of the lowest strings with the
@@ -180,14 +183,18 @@ function shapesInWindow(
       ? stringCount - SPARSE_BASS_STRINGS + 1
       : Math.min(MIN_STRINGS, stringCount);
   for (let bass = stringCount; bass >= lowestBass; bass--) {
-    const bassChoices = (candidates[bass - 1] ?? []).filter((p) => !rootInBass || p.isRoot);
+    const bassChoices = (candidates[bass - 1] ?? []).filter(
+      (p) => p === null || !rootInBass || p.isRoot,
+    );
     if (bassChoices.length === 0) continue;
     const topStrings = sparse
       ? Array.from({ length: SPARSE_MAX_STRINGS - SPARSE_MIN_STRINGS + 1 }, (_, i) => bass - 1 - i)
       : [1];
     for (const top of topStrings.filter((t) => t >= 1 && t < bass)) {
       const lists = [...candidates.slice(top - 1, bass - 1), bassChoices];
-      for (const positions of combinations(lists)) {
+      for (const combo of combinations(lists)) {
+        const positions = combo.filter((p): p is NeckTone => p !== null);
+        if (positions.length === 0) continue;
         const covered = new Set(positions.map((p) => pitchClass(p.note)));
         if (!required.every((pc) => covered.has(pc))) continue;
         const fretOf = new Map(positions.map((p) => [p.string, p.fret]));
@@ -277,6 +284,9 @@ export function chordShapes(
   }: { rootInBass?: boolean; openChordMaxFret?: number } = {},
 ): ChordShape[] {
   const onNeck = positionsOnNeck(tones, tuning, NECK_FRETS);
+  const optional = new Set(
+    tuning.flatMap((open, i) => (open.firstFret !== undefined ? [i + 1] : [])),
+  );
   const shapes = new Map<string, ChordShape>();
   for (let first = 1; first + VIEW_FRETS - 1 <= NECK_FRETS; first++) {
     for (const found of shapesInWindow(
@@ -286,6 +296,7 @@ export function chordShapes(
       first,
       rootInBass,
       openChordMaxFret,
+      optional,
     )) {
       const fretted = found.positions.map((p) => p.fret).filter((f) => f > 0);
       const usesOpen = found.positions.some((p) => p.fret === 0);
@@ -371,4 +382,12 @@ export function matchingShapes(
     }
   }
   return best?.pair;
+}
+
+/**
+ * The pitches a view sounds, lowest first and each once: what the strings actually play, so a
+ * chord shape is heard as it is fretted (open C is C3 E3 G3 C4 E4) and not as the piano voices it.
+ */
+export function viewPitches(view: NeckView): number[] {
+  return [...new Set(view.positions.map((p) => p.midi))].sort((a, b) => a - b);
 }

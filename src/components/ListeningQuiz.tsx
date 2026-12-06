@@ -20,6 +20,7 @@ import {
   recordMixup,
 } from "../theory";
 import { Piano } from "./Piano";
+import { useSounding } from "../audio/sounding";
 
 const SEED_LIMIT = 1_000_000_000;
 const randomSeed = () => Math.floor(Math.random() * SEED_LIMIT);
@@ -61,6 +62,8 @@ function Drill({ seed, level, inversions, mixups, onNewSet, onMixup }: DrillProp
   const [answer, setAnswer] = useState<ChordQualityId | undefined>();
   const question = deck[index];
   const sound = audioSupported();
+  // The keyboard is shown only after the answer, so it never lights up before it.
+  const sounding = useSounding();
 
   // Nothing keeps sounding when the drill goes away.
   useEffect(() => stopPlayback, []);
@@ -119,7 +122,7 @@ function Drill({ seed, level, inversions, mixups, onNewSet, onMixup }: DrillProp
           <button
             type="button"
             className="play__button"
-            aria-label="Hint: play the notes one by one, from the lowest"
+            aria-label="Note by note: a hint that plays the notes one at a time, from the lowest"
             onClick={() => play(question, "broken")}
           >
             ▶ Note by note
@@ -165,6 +168,7 @@ function Drill({ seed, level, inversions, mixups, onNewSet, onMixup }: DrillProp
             .
           </p>
           <Piano
+            sounding={sounding}
             tones={listeningKeys(question)}
             name={`${chord.name}${question.inversion > 0 ? `, ${inversionName(question.inversion).toLowerCase()}` : ""}`}
             legend={LEGEND}

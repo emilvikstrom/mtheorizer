@@ -1,5 +1,9 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import {
+  NOTE_NAMINGS,
+  type NoteNaming,
+  noteNaming,
+  setNoteNaming,
   ALL_SPELLING_GROUPS,
   type BuilderChord,
   DEFAULT_LISTENING_LEVEL,
@@ -44,6 +48,7 @@ import {
   isProgressionId,
   isReadableTonic,
   isSpellingGroup,
+  isPentatonicTonality,
   isTonalityId,
   isNegativeAxis,
   type NegativeAxis,
@@ -81,6 +86,7 @@ export type { GuitarOptions } from "./neck";
  *   #/C/major?on=piano&vs=A-minor  C major compared with A minor (`vs=Root-base`, qualities in `vsw`)
  *   #/C/major?on=piano&vsscale=A-dorian  C major held against the A dorian scale
  *   #/C/major?on=piano&show=intervals  chord with intervals (R 3 5) on the keys; also names, steps, none
+ *   #/C/major?on=piano&oct=3       the chord from C3, below middle C, on the piano and the staff
  *   #/circle/Bb/major              circle of fifths with B♭ major selected
  *   #/circle/A/minor?camelot=1     the same with the Camelot wheel (8A) shown
  *   #/circle/C/major?topic=mirror&axis=tonic  negative harmony, mirrored at the tonic
@@ -112,7 +118,7 @@ export type { GuitarOptions } from "./neck";
 
 /**
  * The piano, or a fretted instrument: `on=guitar`, `on=ukulele`, `on=bass`, `on=bass5`,
- * `on=mandolin`, or `on=custom` with the strings in `tune`.
+ * `on=mandolin`, `on=banjo`, or `on=custom` with the strings in `tune`.
  */
 export type Instrument = "piano" | StringInstrumentId;
 
@@ -122,7 +128,19 @@ export type Instrument = "piano" | StringInstrumentId;
  */
 export interface DisplayOptions {
   readonly show?: ToneDisplay;
+  /**
+   * The octave the piano and the staff start the chord or scale in: 3 starts C major on C3, below
+   * middle C. Left out for the usual 4.
+   */
+  readonly octave?: Octave;
 }
+
+/** The octaves a chord or scale can start in on the piano; 4 starts at middle C. */
+export const OCTAVES = [2, 3, 4, 5] as const;
+
+export type Octave = (typeof OCTAVES)[number];
+
+const isOctave = (value: number): value is Octave => (OCTAVES as readonly number[]).includes(value);
 
 /** The second chord of a comparison (the first is the route's own chord). */
 export interface ChordVs {
@@ -329,7 +347,10 @@ function rememberToneDisplay(show: ToneDisplay) {
 
 /** The display option of `route`, for carrying it over to another route. */
 export function displayOptions(route: LookupRoute): DisplayOptions {
-  return route.show ? { show: route.show } : {};
+  return {
+    ...(route.show ? { show: route.show } : {}),
+    ...(route.octave !== undefined && route.octave !== 4 ? { octave: route.octave } : {}),
+  };
 }
 
 /** The guitar options of `route`, for carrying them over to another route. */
@@ -426,7 +447,7 @@ function formatNeckOptions(instrument: Instrument, options: GuitarOptions): stri
 }
 
 function formatGuitarOptions(route: LookupRoute): string {
-  const show = route.show ? `&show=${route.show}` : "";
+  const show = `${route.show ? `&show=${route.show}` : ""}${route.octave !== undefined && route.octave !== 4 ? `&oct=${route.octave}` : ""}`;
   if (route.instrument === "piano") return show;
   return `${formatNeckOptions(route.instrument, guitarOptions(route))}${show}`;
 }
@@ -826,7 +847,7 @@ function parseLink(
           tonic: t.tonic,
           id,
           ...(tags.length > 0 ? { tags } : {}),
-          ...(only !== null && isTonalityId(only) ? { only } : {}),
+          ...(only !== null && isTonalityId(only) && !isPentatonicTonality(only) ? { only } : {}),
           ...(query.get("lt") === "half" ? { leading: "halfDiminished" as const } : {}),
           ...(isNegativeAxis(query.get("mirror"))
             ? { mirror: query.get("mirror") as NegativeAxis }
@@ -851,7 +872,11 @@ function parseLink(
   const instrument = isInstrument(onParam) ? onParam : fallbackInstrument;
   const options = parseNeckOptions(instrument, query);
   const showParam = query.get("show");
-  const display: DisplayOptions = isToneDisplay(showParam) ? { show: showParam } : {};
+  const octave = Number(query.get("oct"));
+  const display: DisplayOptions = {
+    ...(isToneDisplay(showParam) ? { show: showParam } : {}),
+    ...(isOctave(octave) && octave !== 4 ? { octave } : {}),
+  };
   const fallback = strict ? undefined : defaultChordRoute(instrument);
   const root = parseRouteNote(parts[0]);
   if (!root) return fallback;
@@ -890,6 +915,60 @@ function parseLink(
   };
 }
 
+// --- Note names: a display choice for every page, in the link and remembered ---
+
+const NAMING_STORAGE_KEY = "mtheorizer.noteNames";
+/** The value of `names=` in a link for each naming; English, the default, has none. */
+const NAMING_PARAMS: Record<Exclude<NoteNaming, "english">, string> = {
+  german: "h",
+  solfege: "do",
+};
+
+/** The naming a link asks for with `names=h` or `names=do`, if it asks. */
+export function namingOfHash(hash: string): NoteNaming | undefined {
+  const queryAt = hash.indexOf("?");
+  if (queryAt === -1) return undefined;
+  const value = new URLSearchParams(hash.slice(queryAt + 1)).get("names");
+  if (value === null) return undefined;
+  const found = Object.entries(NAMING_PARAMS).find(([, param]) => param === value);
+  return found ? (found[0] as NoteNaming) : "english";
+}
+
+/** `hash` with `names=` for `naming`, replacing any it had, and without one for English. */
+export function withNaming(hash: string, naming: NoteNaming): string {
+  const queryAt = hash.indexOf("?");
+  const path = queryAt === -1 ? hash : hash.slice(0, queryAt);
+  // Taken apart by hand: URLSearchParams would escape the commas and slashes other parameters use.
+  const rest =
+    queryAt === -1
+      ? []
+      : hash
+          .slice(queryAt + 1)
+          .split("&")
+          .filter((p) => !p.startsWith("names="));
+  if (naming !== "english") rest.push(`names=${NAMING_PARAMS[naming]}`);
+  return rest.length > 0 ? `${path}?${rest.join("&")}` : path;
+}
+
+/** The naming chosen last time, for links that do not say. */
+export function storedNaming(): NoteNaming {
+  try {
+    const value = window.localStorage.getItem(NAMING_STORAGE_KEY);
+    if ((NOTE_NAMINGS as readonly string[]).includes(value ?? "")) return value as NoteNaming;
+  } catch {
+    // Storage can be blocked; fall through to the default.
+  }
+  return "english";
+}
+
+function rememberNaming(naming: NoteNaming) {
+  try {
+    window.localStorage.setItem(NAMING_STORAGE_KEY, naming);
+  } catch {
+    // Not remembering is fine.
+  }
+}
+
 // --- The URL as app state ---------------------------------------------------
 
 const listeners = new Set<() => void>();
@@ -909,7 +988,7 @@ const currentHash = () => window.location.hash;
 
 /** Show `route`: adds a history entry, so the back button returns to the previous view. */
 export function navigate(route: Route, options: { replace?: boolean } = {}) {
-  const hash = formatRoute(route);
+  const hash = withNaming(formatRoute(route), noteNaming());
   if (route.page === "chord" || route.page === "scale") {
     rememberInstrument(route.instrument);
     const neck = neckOf(route);
@@ -919,6 +998,29 @@ export function navigate(route: Route, options: { replace?: boolean } = {}) {
   if (hash === window.location.hash) return;
   if (options.replace) window.history.replaceState(null, "", hash);
   else window.history.pushState(null, "", hash);
+  for (const listener of listeners) listener();
+}
+
+/**
+ * How notes are named: from the link when it says, else as chosen last time. Sets the naming the
+ * theory module formats notes with, so call it before anything is drawn.
+ */
+export function useNoteNaming(): NoteNaming {
+  const hash = useSyncExternalStore(subscribe, currentHash);
+  const fromLink = namingOfHash(hash);
+  const naming = fromLink ?? storedNaming();
+  setNoteNaming(naming);
+  useEffect(() => {
+    if (fromLink) rememberNaming(fromLink);
+  }, [fromLink]);
+  return naming;
+}
+
+/** Choose how notes are named, on this page and from now on. */
+export function chooseNaming(naming: NoteNaming) {
+  rememberNaming(naming);
+  setNoteNaming(naming);
+  window.history.replaceState(null, "", withNaming(window.location.hash || "#/", naming));
   for (const listener of listeners) listener();
 }
 

@@ -29,17 +29,17 @@ describe("Tonnetz", () => {
 
   it("offers P, L and R as buttons that name the neighbouring triads", () => {
     render(<Tonnetz triad={cMajor} onChange={() => {}} onOpenChord={() => {}} />);
-    expect(screen.getByRole("button", { name: "P, parallel: C minor" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "L, leading tone: E minor" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "R, relative: A minor" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /P, parallel: C minor$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /L, leading tone: E minor$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /R, relative: A minor$/ })).toBeInTheDocument();
   });
 
   it("moves to a neighbour on a click and on the keyboard", async () => {
     const onChange = vi.fn();
     render(<Tonnetz triad={cMajor} onChange={onChange} onOpenChord={() => {}} />);
-    await userEvent.click(screen.getByRole("button", { name: /^L, leading tone/ }));
+    await userEvent.click(screen.getByRole("button", { name: / L, leading tone/ }));
     expect(onChange).toHaveBeenLastCalledWith({ root: note("E"), mode: "minor" });
-    screen.getByRole("button", { name: /^R, relative/ }).focus();
+    screen.getByRole("button", { name: / R, relative/ }).focus();
     await userEvent.keyboard("{Enter}");
     expect(onChange).toHaveBeenLastCalledWith({ root: note("A"), mode: "minor" });
   });
@@ -52,9 +52,9 @@ describe("Tonnetz", () => {
         onOpenChord={() => {}}
       />,
     );
-    expect(screen.getByRole("button", { name: "L, leading tone: E major" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "R, relative: B major" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "P, parallel: A♭ major" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /L, leading tone: E major$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /R, relative: B major$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /P, parallel: A♭ major$/ })).toBeInTheDocument();
   });
 
   it("opens the triad as a chord", async () => {
@@ -72,10 +72,10 @@ describe("Tonnetz", () => {
 
   it("plays the chord you move to when asked, and stays quiet otherwise", async () => {
     render(<Tonnetz triad={cMajor} onChange={() => {}} onOpenChord={() => {}} />);
-    await userEvent.click(screen.getByRole("button", { name: /^P, parallel/ }));
+    await userEvent.click(screen.getByRole("button", { name: / P, parallel/ }));
     expect(audio.play).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("checkbox", { name: /play each chord/i }));
-    await userEvent.click(screen.getByRole("button", { name: /^P, parallel/ }));
+    await userEvent.click(screen.getByRole("button", { name: / P, parallel/ }));
     expect(audio.play).toHaveBeenCalledTimes(1);
     const plan = audio.play.mock.calls[0] as unknown as [{ midi: number }[]];
     // C minor: C, E♭, G.
@@ -142,7 +142,7 @@ describe("Tonnetz", () => {
     expect(
       container.querySelector(".tonnetz__triangle--selected .tonnetz__step"),
     ).toHaveTextContent(/^1/);
-    await userEvent.click(screen.getByRole("button", { name: "Play the chain from C major" }));
+    await userEvent.click(screen.getByRole("button", { name: "Play chain: from C major" }));
     expect(audio.play).toHaveBeenCalledTimes(1);
     const plan = audio.play.mock.calls[0] as unknown as [{ midi: number }[]];
     expect(plan[0]).toHaveLength(7 * 3);

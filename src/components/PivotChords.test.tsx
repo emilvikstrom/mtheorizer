@@ -14,7 +14,7 @@ describe("PivotChords", () => {
     const names = within(list)
       .getAllByRole("button")
       .map((b) => b.textContent);
-    expect(names).toEqual(["I → IVC", "iii → viEm", "V → IG", "vi → iiAm"]);
+    expect(names).toEqual(["I → IV C", "iii → vi Em", "V → I G", "vi → ii Am"]);
   });
 
   it("shows a route with keys in between when the target is far away", async () => {
@@ -39,8 +39,8 @@ describe("PivotChords", () => {
       within(list)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Imaj7 → IVmaj7Cmaj7", "iii7 → vi7Em7", "vi7 → ii7Am7"]);
-    await userEvent.click(within(list).getByRole("button", { name: /Open Em7 in Chords/ }));
+    ).toEqual(["Imaj7 → IVmaj7 Cmaj7", "iii7 → vi7 Em7", "vi7 → ii7 Am7"]);
+    await userEvent.click(within(list).getByRole("button", { name: /open Em7 in Chords/ }));
     expect(onOpenChord).toHaveBeenCalledWith(note("E"), "minor7");
   });
 
@@ -49,7 +49,9 @@ describe("PivotChords", () => {
     render(<PivotChords value={cMajor} onOpenChord={() => {}} onBuild={onBuild} />);
     const add = (name: string) =>
       userEvent.click(
-        screen.getByRole("button", { name: `Add ${name} to the progression in C major` }),
+        screen.getByRole("button", {
+          name: `+ Builder: add ${name} to the progression in C major`,
+        }),
       );
     await add("Am");
     expect(onBuild).toHaveBeenLastCalledWith(cMajor, { degree: 6, size: "triad" });
@@ -60,7 +62,7 @@ describe("PivotChords", () => {
   it("opens a pivot chord in the chord view", async () => {
     const onOpenChord = vi.fn();
     render(<PivotChords value={cMajor} onOpenChord={onOpenChord} />);
-    await userEvent.click(screen.getByRole("button", { name: /Open Am in Chords/ }));
+    await userEvent.click(screen.getByRole("button", { name: /open Am in Chords/ }));
     expect(onOpenChord).toHaveBeenCalledWith(note("A"), "minor");
   });
 });

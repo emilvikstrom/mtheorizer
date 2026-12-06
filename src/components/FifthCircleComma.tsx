@@ -16,11 +16,11 @@ const MIDDLE_C = 60;
 const fixed = (cents: number) => cents.toFixed(2);
 
 const PLAYS: readonly { temperament: Temperament; label: string; name: string }[] = [
-  { temperament: "pure", label: "▶ Play 12 pure fifths", name: "Play twelve pure fifths" },
+  { temperament: "pure", label: "▶ Play 12 pure fifths", name: "Play 12 pure fifths" },
   {
     temperament: "equal",
     label: "▶ Play 12 equal fifths",
-    name: "Play twelve equal-tempered fifths",
+    name: "Play 12 equal fifths, equal-tempered",
   },
 ];
 

@@ -63,7 +63,7 @@ describe("FifthCircleComma", () => {
 
   it("plays the pure fifths", async () => {
     render(<FifthCircleComma />);
-    await userEvent.click(screen.getByRole("button", { name: "Play twelve pure fifths" }));
+    await userEvent.click(screen.getByRole("button", { name: "Play 12 pure fifths" }));
     expect(audio.play).toHaveBeenCalledTimes(1);
     expect(audio.play).toHaveBeenCalledWith(
       planFifthCircle("pure", 60),
@@ -75,7 +75,7 @@ describe("FifthCircleComma", () => {
   it("plays the equal-tempered fifths", async () => {
     render(<FifthCircleComma />);
     await userEvent.click(
-      screen.getByRole("button", { name: "Play twelve equal-tempered fifths" }),
+      screen.getByRole("button", { name: "Play 12 equal fifths, equal-tempered" }),
     );
     expect(audio.play).toHaveBeenCalledWith(
       planFifthCircle("equal", 60),
@@ -86,7 +86,7 @@ describe("FifthCircleComma", () => {
 
   it("cuts off what is playing before it starts the next, and has a stop button", async () => {
     render(<FifthCircleComma />);
-    await userEvent.click(screen.getByRole("button", { name: "Play twelve pure fifths" }));
+    await userEvent.click(screen.getByRole("button", { name: "Play 12 pure fifths" }));
     expect(audio.stop).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole("button", { name: /stop/i }));
     expect(audio.stop).toHaveBeenCalledTimes(2);

@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// The app under test is the nginx image from docker-compose.yml (service "app"), reached over the compose network.
-const baseURL = process.env.BASE_URL ?? "http://app";
+// The app under test is the nginx image from docker-compose.yml (service "app"). The e2e container
+// shares its network, so it is at http://localhost.
+const baseURL = process.env.BASE_URL ?? "http://localhost";
 
 export default defineConfig({
   testDir: "./tests",
@@ -28,6 +29,17 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } },
+    },
+    // The smoke and functional tests in the two other engines; screenshots stay with Chromium.
+    {
+      name: "firefox",
+      use: { ...devices["Desktop Firefox"], viewport: { width: 1280, height: 900 } },
+      testMatch: ["smoke.e2e.ts", "chord.e2e.ts", "a11y.e2e.ts"],
+    },
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"], viewport: { width: 1280, height: 900 } },
+      testMatch: ["smoke.e2e.ts", "chord.e2e.ts", "a11y.e2e.ts"],
     },
   ],
 });

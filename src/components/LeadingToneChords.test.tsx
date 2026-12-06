@@ -31,7 +31,7 @@ describe("secondary leading-tone chords", () => {
     expect(column(".triad__foreign")).toEqual(["● C♯ B♭", "● D♯ F♯", "● B♭ D♭", "● F♯ E♭", "● G♯"]);
     expect(
       screen.getByRole("button", {
-        name: "Open F♯°7 in Chords, vii°7/V, resolves to G, with F♯ and E♭ from outside the key",
+        name: "vii°7/V F♯°7 → G, F♯ E♭ from outside the key: open F♯°7 in Chords, resolves to G",
       }),
     ).toBeInTheDocument();
   });
@@ -66,7 +66,7 @@ describe("secondary leading-tone chords", () => {
     await user.click(screen.getByRole("button", { name: "Half-diminished ø7" }));
     await user.click(
       screen.getByRole("button", {
-        name: "Open F♯m7♭5 in Chords, viiø7/V, resolves to G, with F♯ from outside the key",
+        name: "viiø7/V F♯m7♭5 → G, F♯ from outside the key: open F♯m7♭5 in Chords, resolves to G",
       }),
     );
     expect(opened).toHaveBeenLastCalledWith(note("F", 1), "halfDiminished7");
@@ -77,7 +77,7 @@ describe("secondary leading-tone chords", () => {
     render(<LeadingToneChords value={key(note("C"), "major")} onOpenChord={opened} />);
     await user.click(
       screen.getByRole("button", {
-        name: "Open F♯°7 in Chords, vii°7/V, resolves to G, with F♯ and E♭ from outside the key",
+        name: "vii°7/V F♯°7 → G, F♯ E♭ from outside the key: open F♯°7 in Chords, resolves to G",
       }),
     );
     expect(opened).toHaveBeenLastCalledWith(note("F", 1), "diminished7");

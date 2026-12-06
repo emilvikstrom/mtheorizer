@@ -1,6 +1,12 @@
 import { buildChord } from "./chords";
 import type { ProgressionChord } from "./progressions";
-import { type Tonality, type TonalityId, tonalityTriads } from "./tonality";
+import {
+  type Tonality,
+  type TonalityId,
+  chordSource,
+  isPentatonicTonality,
+  tonalityTriads,
+} from "./tonality";
 
 /**
  * Cadences of the modes and the other tonalities. A mode has no leading tone (or no major V), so
@@ -25,7 +31,13 @@ const cadence = (name: string, degrees: number[], description: string): ModalCad
   description,
 });
 
-const MODAL_CADENCES: Record<Exclude<TonalityId, "major">, readonly ModalCadence[]> = {
+const MODAL_CADENCES: Record<
+  Exclude<
+    TonalityId,
+    "major" | "majorPentatonic" | "minorPentatonic" | "majorBlues" | "minorBlues"
+  >,
+  readonly ModalCadence[]
+> = {
   naturalMinor: [
     cadence(
       "Aeolian",
@@ -140,9 +152,14 @@ const MODAL_CADENCES: Record<Exclude<TonalityId, "major">, readonly ModalCadence
   ],
 };
 
-/** The cadences of a tonality besides the four classical ones; none for major. */
-export const modalCadences = (id: TonalityId): readonly ModalCadence[] =>
-  id === "major" ? [] : MODAL_CADENCES[id];
+/**
+ * The cadences of a tonality besides the four classical ones; none for major. A pentatonic or
+ * blues tonality has its parent key's.
+ */
+export function modalCadences(id: TonalityId): readonly ModalCadence[] {
+  const source = chordSource(id);
+  return source === "major" || isPentatonicTonality(source) ? [] : MODAL_CADENCES[source];
+}
 
 /** The chords of `c` in `t`, with their step numbers. */
 export function modalCadenceChords(c: ModalCadence, t: Tonality): ProgressionChord[] {

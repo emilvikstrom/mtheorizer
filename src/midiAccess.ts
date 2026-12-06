@@ -1,5 +1,7 @@
 /** The part of the Web MIDI API this app uses. */
 interface MidiInputPort {
+  /** Unique per port in the browser; fakes in tests may leave it out. */
+  readonly id?: string;
   readonly name: string | null;
   onmidimessage: ((event: { readonly data: Uint8Array | null }) => void) | null;
 }
@@ -24,17 +26,23 @@ export interface MidiConnection {
   readonly close: () => void;
 }
 
+/** A connected keyboard: an id to choose it by, and its name. */
+export interface MidiInputInfo {
+  readonly id: string;
+  readonly name: string;
+}
+
 export type MidiFailure = "unsupported" | "denied";
 
 /**
  * Asks for access to the MIDI keyboards, which makes the browser prompt. Messages
- * from every input go to `onMessage`; `onInputs` gets the names of the connected
- * keyboards now and every time one is plugged in or removed.
+ * from every input go to `onMessage` with the id of the input; `onInputs` gets the
+ * connected keyboards now and every time one is plugged in or removed.
  * Rejects with "unsupported" or "denied".
  */
 export async function connectMidi(
-  onMessage: (data: Uint8Array) => void,
-  onInputs: (names: readonly string[]) => void,
+  onMessage: (data: Uint8Array, input: string) => void,
+  onInputs: (inputs: readonly MidiInputInfo[]) => void,
   nav: MidiNavigator = browserNavigator(),
 ): Promise<MidiConnection> {
   if (!nav.requestMIDIAccess) throw "unsupported" satisfies MidiFailure;
@@ -45,14 +53,16 @@ export async function connectMidi(
     throw "denied" satisfies MidiFailure;
   }
   const attach = () => {
-    const names: string[] = [];
+    const found: MidiInputInfo[] = [];
     for (const input of access.inputs.values()) {
+      const name = input.name ?? "MIDI keyboard";
+      const id = input.id ?? `${name} ${found.length + 1}`;
       input.onmidimessage = (event) => {
-        if (event.data) onMessage(event.data);
+        if (event.data) onMessage(event.data, id);
       };
-      names.push(input.name ?? "MIDI keyboard");
+      found.push({ id, name });
     }
-    onInputs(names);
+    onInputs(found);
   };
   access.onstatechange = attach;
   attach();

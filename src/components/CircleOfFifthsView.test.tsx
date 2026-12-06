@@ -54,6 +54,20 @@ const triadSymbols = () =>
     .map((item) => item.querySelector(".triad__symbol")?.textContent);
 
 describe("CircleOfFifthsView", () => {
+  it("writes the diatonic triads on a staff in the key's signature", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("radio", { name: "A major" }));
+    const staff = screen.getByRole("img", {
+      name: /Staff notation of the diatonic triads of A major/,
+    });
+    expect(staff.getAttribute("aria-label")).toMatch(/bar 1, A: A4 C♯5 E5; bar 2, Bm: B4 D5 F♯5/);
+    expect(staff.querySelectorAll(".staff__bar")).toHaveLength(7);
+    // Three sharps in the signature, so no note of the key needs an accidental of its own.
+    expect(staff.querySelectorAll(".staff__signature").length).toBeGreaterThanOrEqual(3);
+    expect(staff.querySelectorAll(".staff__accidental")).toHaveLength(0);
+  });
+
   it("starts on C major", () => {
     render(<Harness />);
     expect(heading()).toHaveTextContent("C major");
@@ -67,9 +81,9 @@ describe("CircleOfFifthsView", () => {
     const user = userEvent.setup();
     render(<Harness />);
     await user.click(screen.getByRole("radio", { name: "E♭ major" }));
-    await user.click(screen.getByRole("button", { name: "Open B♭ in Chords" }));
+    await user.click(screen.getByRole("button", { name: /: open B♭ in Chords$/ }));
     expect(opened).toHaveBeenLastCalledWith(note("B", -1), "major");
-    await user.click(screen.getByRole("button", { name: "Open D° in Chords" }));
+    await user.click(screen.getByRole("button", { name: /: open D° in Chords$/ }));
     expect(opened).toHaveBeenLastCalledWith(note("D"), "diminished");
   });
 
@@ -111,13 +125,13 @@ describe("CircleOfFifthsView", () => {
       const user = await showTopic("Borrowed chords");
       await user.click(
         screen.getByRole("button", {
-          name: "Open A♭ in Chords, borrowed from C minor",
+          name: /: open A♭ in Chords, borrowed from C minor$/,
         }),
       );
       expect(opened).toHaveBeenLastCalledWith(note("A", -1), "major");
       await user.click(
         screen.getByRole("button", {
-          name: "Open Fm in Chords, borrowed from C minor",
+          name: /: open Fm in Chords, borrowed from C minor$/,
         }),
       );
       expect(opened).toHaveBeenLastCalledWith(note("F"), "minor");
@@ -143,7 +157,7 @@ describe("CircleOfFifthsView", () => {
       expect(column(".triad__foreign")).toEqual(["● C♯", "● D♯ F♯", "● B♭", "● F♯", "● G♯"]);
       expect(
         screen.getByRole("button", {
-          name: "Open D7 in Chords, V7/V, resolves to G, with F♯ from outside the key",
+          name: "V7/V D7 → G, F♯ from outside the key: open D7 in Chords, resolves to G",
         }),
       ).toBeInTheDocument();
     });
@@ -155,7 +169,7 @@ describe("CircleOfFifthsView", () => {
       expect(column(".triad__foreign")[0]).toBe("in key");
       expect(
         screen.getByRole("button", {
-          name: "Open G7 in Chords, V7/III, resolves to C, all notes in the key",
+          name: "V7/III G7 → C, in key: open G7 in Chords, resolves to C",
         }),
       ).toBeInTheDocument();
     });
@@ -170,7 +184,7 @@ describe("CircleOfFifthsView", () => {
       const user = await showTopic("Secondary dominants");
       await user.click(
         screen.getByRole("button", {
-          name: "Open D7 in Chords, V7/V, resolves to G, with F♯ from outside the key",
+          name: "V7/V D7 → G, F♯ from outside the key: open D7 in Chords, resolves to G",
         }),
       );
       expect(opened).toHaveBeenLastCalledWith(note("D"), "dominant7");
@@ -191,7 +205,7 @@ describe("CircleOfFifthsView", () => {
       expect(faint()).toEqual(["V7/ii", "V7/iii", "V7/IV", "V7/V", "V7/vi"]);
       expect(screen.getByText(/^Arrows: each secondary dominant/)).toBeInTheDocument();
       // Picking one draws only that one, outlined.
-      await user.click(screen.getByRole("button", { name: "Show V7/V on the circle" }));
+      await user.click(screen.getByRole("button", { name: "On circle: show V7/V on the circle" }));
       expect(faint()).toEqual([]);
       await user.click(screen.getByRole("tab", { name: "Chords in the key" }));
       expect(document.querySelector('[data-testid="dominant-arrow"]')).toBeNull();
@@ -219,11 +233,10 @@ describe("CircleOfFifthsView", () => {
     it("draws an arrow from D7 one step counterclockwise to G, and says so in words", async () => {
       const user = await showTopic("Secondary dominants");
       expect(arrow()).toBeNull();
-      await user.click(screen.getByRole("button", { name: "Show V7/V on the circle" }));
-      expect(screen.getByRole("button", { name: "Show V7/V on the circle" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      await user.click(screen.getByRole("button", { name: "On circle: show V7/V on the circle" }));
+      expect(
+        screen.getByRole("button", { name: "On circle: show V7/V on the circle" }),
+      ).toHaveAttribute("aria-pressed", "true");
       expect(arrow()).toHaveAttribute("data-from", "2");
       expect(arrow()).toHaveAttribute("data-to", "1");
       expect(arrow()?.querySelector(".circle__dominant-badge")).toHaveTextContent("V7/V");
@@ -234,19 +247,19 @@ describe("CircleOfFifthsView", () => {
 
     it("draws E7 to Am on the minor ring under C, and hides the arrow when pressed again", async () => {
       const user = await showTopic("Secondary dominants");
-      await user.click(screen.getByRole("button", { name: "Show V7/vi on the circle" }));
+      await user.click(screen.getByRole("button", { name: "On circle: show V7/vi on the circle" }));
       expect(arrow()).toHaveAttribute("data-from", "4");
       expect(arrow()).toHaveAttribute("data-to", "0");
       expect(
         screen.getByText(/4 steps counterclockwise, on the minor ring under C major/),
       ).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Show V7/vi on the circle" }));
+      await user.click(screen.getByRole("button", { name: "On circle: show V7/vi on the circle" }));
       expect(arrow()).toBeNull();
     });
 
     it("moves the arrow with the key and removes it with the topic", async () => {
       const user = await showTopic("Secondary dominants");
-      await user.click(screen.getByRole("button", { name: "Show V7/V on the circle" }));
+      await user.click(screen.getByRole("button", { name: "On circle: show V7/V on the circle" }));
       await user.click(screen.getByRole("radio", { name: "G major" }));
       // A7 → D in G major.
       expect(arrow()).toHaveAttribute("data-from", "3");
@@ -258,7 +271,7 @@ describe("CircleOfFifthsView", () => {
     it("draws nothing for a degree the new key has no dominant for", async () => {
       const user = await showTopic("Secondary dominants");
       // V7/ii in C major; in A minor ii° has no secondary dominant.
-      await user.click(screen.getByRole("button", { name: "Show V7/ii on the circle" }));
+      await user.click(screen.getByRole("button", { name: "On circle: show V7/ii on the circle" }));
       await user.click(screen.getByRole("radio", { name: "A minor" }));
       expect(arrow()).toBeNull();
     });

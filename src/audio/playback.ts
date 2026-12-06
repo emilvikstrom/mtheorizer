@@ -179,3 +179,75 @@ export function playNotes(
   }
   return total;
 }
+
+// --- Notes played live, from a MIDI keyboard ------------------------------------
+
+/**
+ * The level of a note played live: louder the harder the key is struck (velocity 1–127, on a
+ * curve so soft playing stays audible), scaled by the volume setting. A few notes together stay
+ * below clipping.
+ */
+export function liveLevel(velocity: number, volume: number): number {
+  const v = Math.max(0, Math.min(127, velocity)) / 127;
+  return 0.12 * v ** 1.5 * volume;
+}
+
+/** Live notes by MIDI number, until their key (or the pedal) lets go. */
+const live = new Map<number, { osc: OscillatorNode; gain: GainNode }>();
+
+/** How quickly a live note dies away once it is let go, in seconds (a time constant). */
+const RELEASE = 0.08;
+
+/** Starts `midi` and keeps it sounding until `stopLiveNote`; a plucked tone dies away on its own. */
+export function startLiveNote(
+  midi: number,
+  velocity: number,
+  settings: AudioSettings = getAudioSettings(),
+): void {
+  if (!audioSupported()) return;
+  stopLiveNote(midi);
+  context ??= new AudioContext();
+  const ctx = context;
+  if (ctx.state === "suspended") void ctx.resume();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = settings.timbre === "pluck" ? "sawtooth" : settings.timbre;
+  osc.frequency.value = midiToFrequency(midi, settings.reference);
+  const now = ctx.currentTime;
+  const level = Math.max(liveLevel(velocity, settings.volume), SILENT);
+  gain.gain.setValueAtTime(SILENT, now);
+  gain.gain.exponentialRampToValueAtTime(level, now + 0.008);
+  // Held, the tone settles a little below its attack (a plucked one fades out completely).
+  gain.gain.setTargetAtTime(settings.timbre === "pluck" ? SILENT : level * 0.7, now + 0.01, 0.6);
+  if (settings.timbre === "pluck") {
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(5000, now);
+    filter.frequency.exponentialRampToValueAtTime(600, now + 1.2);
+    osc.connect(filter).connect(gain).connect(ctx.destination);
+  } else {
+    osc.connect(gain).connect(ctx.destination);
+  }
+  osc.start(now);
+  live.set(midi, { osc, gain });
+}
+
+/** Lets go of a live note: it dies away quickly. Does nothing when `midi` is not sounding. */
+export function stopLiveNote(midi: number): void {
+  const tone = live.get(midi);
+  if (!tone || !context) return;
+  live.delete(midi);
+  const now = context.currentTime;
+  try {
+    tone.gain.gain.cancelScheduledValues(now);
+    tone.gain.gain.setTargetAtTime(0, now, RELEASE);
+    tone.osc.stop(now + RELEASE * 6);
+  } catch {
+    // Already stopped.
+  }
+}
+
+/** Lets go of every live note, as when the keyboard is disconnected. */
+export function stopAllLiveNotes(): void {
+  for (const midi of [...live.keys()]) stopLiveNote(midi);
+}

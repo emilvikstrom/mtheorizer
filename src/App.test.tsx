@@ -217,7 +217,7 @@ describe("App", () => {
 
       await user.click(screen.getByRole("radio", { name: "D" }));
       expect(heading()).toHaveTextContent("D7♭5♭9");
-      await user.click(screen.getByRole("button", { name: "Open C7♭5♭9 (Piano)" }));
+      await user.click(screen.getByRole("button", { name: "Open C7♭5♭9, Piano" }));
       expect(heading()).toHaveTextContent("C7♭5♭9");
       expect(quality("♭9")).toHaveAttribute("aria-pressed", "true");
       expect(window.location.hash).toBe("#/C/major?with=7,flat5,flat9&on=piano");
@@ -241,8 +241,10 @@ describe("App", () => {
       window.location.hash = "#/progression/Ab/pop";
       const user = userEvent.setup();
       render(<App />);
-      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("I–V–vi–IV in A♭ major");
-      await user.click(screen.getByRole("button", { name: "Open Fm in Chords" }));
+      expect(screen.getByRole("heading", { level: 2, name: /^I–V–vi–IV/ })).toHaveTextContent(
+        "I–V–vi–IV in A♭ major",
+      );
+      await user.click(screen.getByRole("button", { name: /: open Fm in Chords$/ }));
       expect(window.location.hash).toBe("#/F/minor?on=piano");
       expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("F minor");
     });
@@ -490,7 +492,7 @@ describe("App", () => {
     render(<App />);
     await user.click(screen.getByRole("tab", { name: "Circle of fifths" }));
     await user.click(screen.getByRole("radio", { name: "A minor" }));
-    await user.click(screen.getByRole("button", { name: "Open B° in Chords" }));
+    await user.click(screen.getByRole("button", { name: /: open B° in Chords$/ }));
 
     expect(screen.getByRole("tab", { name: "Chords" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("B diminished");
@@ -529,7 +531,7 @@ describe("App", () => {
     await user.click(screen.getByRole("tab", { name: "Tonnetz" }));
     expect(window.location.hash).toBe("#/tonnetz/C/major");
     expect(screen.getByRole("heading", { level: 2, name: "Tonnetz" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /^L, leading tone: E minor/ }));
+    await user.click(screen.getByRole("button", { name: /L, leading tone: E minor$/ }));
     expect(window.location.hash).toBe("#/tonnetz/E/minor");
     await user.click(screen.getByRole("tab", { name: "Chords" }));
     await user.click(screen.getByRole("tab", { name: "Tonnetz" }));
@@ -546,7 +548,7 @@ describe("App", () => {
       screen.getByRole("combobox", { name: "Mark the chords of a key" }),
       "D minor",
     );
-    await user.click(screen.getByRole("button", { name: /^L, leading tone: E minor/ }));
+    await user.click(screen.getByRole("button", { name: /L, leading tone: E minor$/ }));
     expect(window.location.hash).toBe("#/tonnetz/E/minor?chain=PLPLPL&key=D-minor");
     await user.click(screen.getByRole("button", { name: "Clear chain" }));
     expect(window.location.hash).toBe("#/tonnetz/E/minor?key=D-minor");
@@ -644,7 +646,7 @@ describe("App", () => {
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label") ?? "");
     expect(names.length).toBeGreaterThan(0);
-    expect(names.every((n) => n.endsWith(", major"))).toBe(true);
+    expect(names.every((n) => n.includes(", Major · "))).toBe(true);
   });
 
   it("sends a pivot chord to the builder, after the progression in the same key", async () => {
@@ -657,13 +659,13 @@ describe("App", () => {
     window.location.hash = "#/circle/C/major";
     render(<App />);
     // Nothing is built yet: start from the tonic.
-    await send("#/circle/C/major", "Add Am to the progression in C major");
+    await send("#/circle/C/major", "+ Builder: add Am to the progression in C major");
     expect(window.location.hash).toBe("#/build/C/major?c=1,6");
     // The same key goes on from there.
-    await send("#/circle/C/major", "Add Em7 to the progression in C major");
+    await send("#/circle/C/major", "+ Builder: add Em7 to the progression in C major");
     expect(window.location.hash).toBe("#/build/C/major?c=1,6,3s");
     // Another key starts over.
-    await send("#/circle/A/minor", "Add C to the progression in A minor");
+    await send("#/circle/A/minor", "+ Builder: add C to the progression in A minor");
     expect(window.location.hash).toBe("#/build/A/minor?c=1,3");
   });
 
@@ -787,6 +789,20 @@ describe("App", () => {
     expect(chordNotes()).toEqual(["C", "E", "G"]);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("C/E");
     expect(window.location.hash).toBe("#/C/major?on=piano&inv=1");
+  });
+
+  it("moves the chord down an octave on the piano and onto the bass clef", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await user.click(screen.getByRole("radio", { name: "C3" }));
+    expect(window.location.hash).toBe("#/C/major?on=piano&oct=3");
+    expect(highlightedKeys(container)).toEqual(["48:root", "52:third", "55:fifth"]);
+    const clefs = [...container.querySelectorAll(".staff .staff__clef-group")].map(
+      (g) => (g as SVGElement).dataset.clef,
+    );
+    expect(clefs).toEqual(["bass"]);
+    await user.click(screen.getByRole("radio", { name: "C4 (middle C)" }));
+    expect(window.location.hash).toBe("#/C/major?on=piano");
   });
 
   it("shows B major across the octave break", async () => {
@@ -1594,7 +1610,7 @@ describe("playback", () => {
     vi.stubGlobal("AudioContext", FakeContext);
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: "Play C major together" }));
+    await user.click(screen.getByRole("button", { name: "Play chord: C major, together" }));
     expect(freqs).toEqual([262, 330, 392]);
   });
 

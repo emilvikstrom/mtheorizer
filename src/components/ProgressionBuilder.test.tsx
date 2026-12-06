@@ -37,15 +37,15 @@ describe("ProgressionBuilder", () => {
   it("starts empty and says so", () => {
     setup([]);
     expect(screen.getByText(/No chords yet/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Play your progression/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Play progression: yours/ })).toBeNull();
   });
 
   it("adds the key's chords from the palette", async () => {
     const onChange = setup([triad(1)]);
-    await userEvent.click(screen.getByRole("button", { name: "Add G (V)" }));
+    await userEvent.click(screen.getByRole("button", { name: "V G: add G" }));
     expect(onChange).toHaveBeenLastCalledWith(c, [triad(1), triad(5)]);
     await userEvent.click(screen.getByRole("radio", { name: "Sevenths" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add G7 (V7)" }));
+    await userEvent.click(screen.getByRole("button", { name: "V7 G7: add G7" }));
     expect(onChange).toHaveBeenLastCalledWith(c, [triad(1), { degree: 5, size: "seventh" }]);
   });
 
@@ -96,16 +96,16 @@ describe("ProgressionBuilder", () => {
     );
     expect(screen.getByText(/D dorian scale: D E F G A B C/)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Add G (IV), holds the dorian colour" }),
+      screen.getByRole("button", { name: "IV G colour: add G, holds the dorian colour" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add C (♭VII)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "♭VII C: add C" })).toBeInTheDocument();
     expect(screen.getByText(/natural minor: ♮6/)).toBeInTheDocument();
   });
 
   it("suggests where to start, then what could follow the last chord", async () => {
     const onChange = setup([]);
     expect(screen.getByRole("heading", { name: "Where to start" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Add C (I) next" }));
+    await userEvent.click(screen.getByRole("button", { name: "I C: add C next" }));
     expect(onChange).toHaveBeenLastCalledWith(c, [triad(1)]);
   });
 
@@ -113,9 +113,9 @@ describe("ProgressionBuilder", () => {
     const onChange = setup([triad(1), triad(5)]);
     expect(screen.getByRole("heading", { name: "What could come after G?" })).toBeInTheDocument();
     const ideas = screen.getAllByRole("button", { name: / next$/ }).map((b) => b.textContent);
-    expect(ideas[0]).toBe("IC");
-    expect(ideas).toContain("viAm");
-    await userEvent.click(screen.getByRole("button", { name: "Add Am (vi) next" }));
+    expect(ideas[0]).toBe("I C");
+    expect(ideas).toContain("vi Am");
+    await userEvent.click(screen.getByRole("button", { name: "vi Am: add Am next" }));
     expect(onChange).toHaveBeenLastCalledWith(c, [triad(1), triad(5), triad(6)]);
   });
 
@@ -124,11 +124,11 @@ describe("ProgressionBuilder", () => {
     try {
       setup([triad(1), triad(5)]);
       await userEvent.click(screen.getByRole("button", { name: "Loop" }));
-      await userEvent.click(screen.getByRole("button", { name: /Play your progression/ }));
+      await userEvent.click(screen.getByRole("button", { name: /Play progression: yours/ }));
       expect(audio.play).toHaveBeenCalledTimes(1);
       await vi.advanceTimersByTimeAsync(4100);
       expect(audio.play).toHaveBeenCalledTimes(2);
-      await userEvent.click(screen.getByRole("button", { name: "Stop your progression" }));
+      await userEvent.click(screen.getByRole("button", { name: "Stop: your progression" }));
       expect(audio.stop).toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(10000);
       expect(audio.play).toHaveBeenCalledTimes(2);
@@ -141,11 +141,11 @@ describe("ProgressionBuilder", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       setup([triad(1), triad(5)]);
-      await userEvent.click(screen.getByRole("button", { name: /Play your progression/ }));
+      await userEvent.click(screen.getByRole("button", { name: /Play progression: yours/ }));
       await vi.advanceTimersByTimeAsync(10000);
       expect(audio.play).toHaveBeenCalledTimes(1);
       expect(
-        await screen.findByRole("button", { name: /Play your progression/ }),
+        await screen.findByRole("button", { name: /Play progression: yours/ }),
       ).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
@@ -161,13 +161,15 @@ describe("ProgressionBuilder", () => {
         .map((b) => b.querySelector(".triad__symbol")?.textContent),
     ).toEqual(["D°", "E♭", "Fm", "A♭", "B♭"]);
     await userEvent.click(
-      screen.getByRole("button", { name: "Add A♭ (♭VI), borrowed from C minor" }),
+      screen.getByRole("button", { name: "♭VI A♭ borrowed: add A♭, borrowed from C minor" }),
     );
     expect(onChange).toHaveBeenLastCalledWith(c, [
       triad(1),
       { degree: 6, size: "triad", from: "borrowed" },
     ]);
-    await userEvent.click(screen.getByRole("button", { name: "Add A7 (V7/ii), resolves to Dm" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "V7/ii A7 → Dm: add A7, resolves to Dm" }),
+    );
     expect(onChange).toHaveBeenLastCalledWith(c, [
       triad(1),
       { degree: 2, size: "seventh", from: "secondary" },
@@ -175,7 +177,7 @@ describe("ProgressionBuilder", () => {
     // With sevenths chosen, the borrowed chords are sevenths too.
     await userEvent.click(screen.getByRole("radio", { name: "Sevenths" }));
     await userEvent.click(
-      screen.getByRole("button", { name: "Add B♭7 (♭VII7), borrowed from C minor" }),
+      screen.getByRole("button", { name: "♭VII7 B♭7 borrowed: add B♭7, borrowed from C minor" }),
     );
     expect(onChange).toHaveBeenLastCalledWith(c, [
       triad(1),
@@ -209,7 +211,7 @@ describe("ProgressionBuilder", () => {
         .map((b) => b.querySelector(".triad__symbol")?.textContent);
     expect(symbols()).toEqual(["C♯°7", "D♯°7", "E°7", "F♯°7", "G♯°7"]);
     await userEvent.click(
-      screen.getByRole("button", { name: "Add F♯°7 (vii°7/V), leads up a half step to G" }),
+      screen.getByRole("button", { name: "vii°7/V F♯°7 → G: add F♯°7, leads up a half step to G" }),
     );
     expect(onChange).toHaveBeenLastCalledWith(c, [
       triad(1),
@@ -219,7 +221,9 @@ describe("ProgressionBuilder", () => {
     // Only the chords before F and G change: Dm, Em and Am keep their °7.
     expect(symbols()).toEqual(["C♯°7", "D♯°7", "Em7♭5", "F♯m7♭5", "G♯°7"]);
     await userEvent.click(
-      screen.getByRole("button", { name: "Add F♯m7♭5 (viiø7/V), leads up a half step to G" }),
+      screen.getByRole("button", {
+        name: "viiø7/V F♯m7♭5 → G: add F♯m7♭5, leads up a half step to G",
+      }),
     );
     expect(onChange).toHaveBeenLastCalledWith(c, [
       triad(1),
@@ -234,7 +238,7 @@ describe("ProgressionBuilder", () => {
     ).getAllByRole("listitem");
     expect(items[1]).toHaveTextContent("vii°7/ii");
     expect(items[1]).toHaveTextContent("C♯ E G B♭ · leading-tone chord of Dm");
-    expect(screen.getByRole("button", { name: "Add Dm (ii) next" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ii Dm: add Dm next" })).toBeInTheDocument();
   });
 
   it("offers the chords shared with another key, as triads or sevenths", async () => {
@@ -245,7 +249,9 @@ describe("ProgressionBuilder", () => {
         .getAllByRole("button")
         .map((b) => b.querySelector(".triad__symbol")?.textContent);
     expect(names()).toEqual(["C", "Em", "G", "Am"]);
-    await userEvent.click(screen.getByRole("button", { name: "Add Am (vi), also ii in G major" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "vi → ii Am: add Am, also ii in G major" }),
+    );
     expect(onChange).toHaveBeenLastCalledWith(c, [triad(1), triad(6)]);
     await userEvent.click(screen.getByRole("radio", { name: "Sevenths" }));
     expect(names()).toEqual(["Cmaj7", "Em7", "Am7"]);
@@ -266,7 +272,7 @@ describe("ProgressionBuilder", () => {
   it("suggests the target after a secondary dominant", () => {
     setup([triad(1), { degree: 6, size: "seventh", from: "secondary" }]);
     expect(screen.getByRole("heading", { name: "What could come after E7?" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Am (vi) next" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "vi Am: add Am next" })).toBeInTheDocument();
   });
 
   it("offers no borrowed chords in a mode, and drops them when the tonality changes", async () => {
@@ -283,7 +289,9 @@ describe("ProgressionBuilder", () => {
       screen.getByRole("list", { name: "Voice leading between the chords" }),
     ).toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole("button", { name: "Play your progression in C major with smooth voicing" }),
+      screen.getByRole("button", {
+        name: "Play progression: yours, in C major with smooth voicing",
+      }),
     );
     expect(audio.play).toHaveBeenCalledOnce();
   });
@@ -313,5 +321,35 @@ describe("ProgressionBuilder", () => {
     // F follows C and A♭ in the inversion that moves least: C stays.
     expect(smooth).not.toBe(rootPosition);
     expect(smooth).toContain("bar 1, C: C4 E4 G4");
+  });
+});
+
+describe("ProgressionBuilder in a pentatonic tonality", () => {
+  it("builds from the parent key's chords and marks those inside the scale", async () => {
+    const onChange = vi.fn();
+    setup([], onChange, tonality(note("A"), "minorBlues"));
+    expect(screen.getByText(/A blues scale: A C D E♭ E G/)).toBeInTheDocument();
+    expect(screen.getByText(/the chords come from A minor/)).toHaveTextContent("add B and F");
+    // Am and C use only the scale's notes; the others are not marked.
+    expect(
+      screen.getByRole("button", { name: "i Am in scale: add Am, in scale" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "♭III C in scale: add C, in scale" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "iv Dm: add Dm" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "iv Dm: add Dm" }));
+    expect(onChange).toHaveBeenLastCalledWith(tonality(note("A"), "minorBlues"), [
+      { degree: 4, size: "triad" },
+    ]);
+  });
+
+  it("offers the pentatonic and blues tonalities", async () => {
+    const onChange = vi.fn();
+    setup([{ degree: 1, size: "triad" }], onChange);
+    await userEvent.click(screen.getByRole("radio", { name: "Major pentatonic" }));
+    expect(onChange).toHaveBeenLastCalledWith(tonality(note("C"), "majorPentatonic"), [
+      { degree: 1, size: "triad" },
+    ]);
   });
 });

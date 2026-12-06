@@ -147,9 +147,9 @@ Mål: Appen blir även ett träningsverktyg: stava ackord och skalor själv, hö
 - ✅ Visning på gitarrhals som alternativ till pianot (X-07), fyra band i taget med spelbara ackordgrepp och skallägen (G-01). Andra stämningar och vänsterhänt hals finns (G-02). Fingersättning, varianter av grepp och kvintackord med dämpade strängar finns också (G-03–G-05).
 - ✅ Tonvisning: tangenter och band kan visa tonnamn, intervall (R, ♭3, 5, ♭7), steg eller ingenting, där facit visas på begäran (X-10).
 - ✅ Mörkt tema med växel (System, Light, Dark) som kommer ihåg valet och sätts före första ritningen (X-09).
-- ⏳ Förslag på gränssnitt: senaste och favoriter (X-11), jämför två ackord (X-12), notskrift (X-13), tillgänglighet (X-14) och mobilanpassning (X-15).
-- ⏳ Språk och notnamn: svenska/engelska och B/H, solfège och Nashville-nummer (X-16).
-- ⏳ Ljud och in/ut: fler klanger och tempo (X-17), Web MIDI (X-18), dela och exportera (X-19).
-- ⏳ Fler instrument: ukulele, bas, mandolin och banjo (G-06).
+- ✅ Förslag på gränssnitt: senaste och favoriter (X-11), jämför två ackord (X-12), notskrift (X-13), tillgänglighet (X-14, prov med riktig skärmläsare kvar som X-14b) och mobilanpassning (X-15).
+- ⏳ Språk och notnamn: B/H och solfège finns (X-16a). Nashville-nummer och svenska i gränssnittet återstår (X-16b–X-16d).
+- ✅ Ljud och in/ut: fler klanger och tempo (X-17), Web MIDI (X-18), dela och exportera (X-19).
+- ✅ Fler instrument: ukulele, bas, mandolin och banjo med kort femte sträng (G-06, G-06b).
 - ✅ Städning av gränssnittet (UI-01–UI-04, fortsatt i UI-02b–UI-04b): ackord och skalor i var sin flik, en inställningssida för stränginstrumentet (antal strängar, stämning per sträng, förval) i stället för en lista med instrument, fler skalor och "Find from notes" (vilka skalor har de här tonerna), och tonartspanelen vid kvintcirkeln uppdelad i ämnen med en rad om var ämnet syns på cirkeln. Inställningssidan har förhandsvisning av halsen och samlar ljud och tema, och skalsökningen tar tonerna från pianot, halsen eller MIDI med valfri tonika.
-- ⏳ Teknik: PWA som fungerar offline (X-20) och Playwright-tester mot den byggda imagen (X-21).
+- ✅ Teknik: PWA som fungerar offline (X-20, provad offline i Playwright i X-20b) och Playwright-tester mot den byggda imagen i Chromium, Firefox och WebKit, med skärmbilder i ljust, mörkt och på mobil (X-21, X-21b). Ett eget notfont ligger som X-21c.

@@ -21,13 +21,15 @@ test("a chord symbol is spelled with the right accidentals", async ({ page }) =>
   await expect(page.getByRole("img", { name: /E♭ minor: E♭, G♭, B♭/ })).toBeVisible();
 });
 
-test("chords: C major screenshot", async ({ page }) => {
+test("chords: C major screenshot", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Baselines are rendered with Chromium");
   await page.goto("/#/C/major");
   await expect(page.getByRole("img", { name: /Piano keyboard showing C major/ })).toBeVisible();
   await expect(page).toHaveScreenshot("lookup-c-major.png", { fullPage: true });
 });
 
-test("circle of fifths screenshot", async ({ page }) => {
+test("circle of fifths screenshot", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Baselines are rendered with Chromium");
   await page.goto("/#/circle");
   await expect(page.getByRole("tab", { name: "Circle of fifths" })).toHaveAttribute(
     "aria-selected",

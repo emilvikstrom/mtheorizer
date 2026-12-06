@@ -1,7 +1,21 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { type KeyboardTone, commonSpellings, formatNote, identifyChords } from "../theory";
-import { type MidiConnection, type MidiNavigator, connectMidi, midiSupported } from "../midiAccess";
-import { NO_HELD_NOTES, applyNote, parseMidiMessage } from "../midi";
+import {
+  type MidiConnection,
+  type MidiInputInfo,
+  type MidiNavigator,
+  connectMidi,
+  midiSupported,
+} from "../midiAccess";
+import {
+  NO_HELD_NOTES,
+  SILENCE,
+  applyLive,
+  applyNote,
+  parseMidiEvent,
+  parseMidiMessage,
+} from "../midi";
+import { audioSupported, startLiveNote, stopAllLiveNotes, stopLiveNote } from "../audio/playback";
 import { Piano } from "./Piano";
 
 const MAX_SUGGESTIONS = 3;
@@ -15,24 +29,42 @@ interface MidiInputProps {
   nav?: MidiNavigator;
 }
 
+/** Every connected keyboard is listened to, or just the one chosen. */
+const ALL_INPUTS = "all";
+
 /**
- * Play on a connected MIDI keyboard and see the notes on a keyboard and the chords
- * they form. Nothing is changed in the finder until "Use these keys" is pressed.
+ * Play on a connected MIDI keyboard, hear it through the app's sound (with how hard each key is
+ * struck, and the sustain pedal), and see the notes on a keyboard and the chords they form.
+ * Nothing is changed in the finder until "Use these keys" is pressed.
  */
 export function MidiInput({ onUse, nav }: MidiInputProps) {
   const [held, dispatch] = useReducer(applyNote, NO_HELD_NOTES);
   const [status, setStatus] = useState<Status>("idle");
-  const [inputs, setInputs] = useState<readonly string[]>([]);
+  const [inputs, setInputs] = useState<readonly MidiInputInfo[]>([]);
+  const [chosen, setChosen] = useState(ALL_INPUTS);
+  const [sound, setSound] = useState(true);
+  const [pedal, setPedal] = useState(false);
   const connection = useRef<MidiConnection | undefined>(undefined);
   const mounted = useRef(true);
+  // Read by the MIDI callback, which outlives a render.
+  const listenTo = useRef(ALL_INPUTS);
+  const soundOn = useRef(true);
+  const live = useRef(SILENCE);
 
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
       connection.current?.close();
+      stopAllLiveNotes();
     };
   }, []);
+
+  const silence = () => {
+    stopAllLiveNotes();
+    live.current = SILENCE;
+    setPedal(false);
+  };
 
   const environment: MidiNavigator =
     nav ?? (typeof navigator === "undefined" ? {} : (navigator as unknown as MidiNavigator));
@@ -42,12 +74,21 @@ export function MidiInput({ onUse, nav }: MidiInputProps) {
     setStatus("connecting");
     try {
       const next = await connectMidi(
-        (data) => {
+        (data, input) => {
+          if (listenTo.current !== ALL_INPUTS && input !== listenTo.current) return;
           const message = parseMidiMessage(data);
           if (message) dispatch(message);
+          const event = parseMidiEvent(data);
+          if (!event) return;
+          const change = applyLive(live.current, event);
+          live.current = change.state;
+          if (event.type === "pedal" && mounted.current) setPedal(event.down);
+          if (!soundOn.current) return;
+          for (const midi of change.stop) stopLiveNote(midi);
+          for (const { note, velocity } of change.start) startLiveNote(note, velocity);
         },
-        (names) => {
-          if (mounted.current) setInputs(names);
+        (found) => {
+          if (mounted.current) setInputs(found);
         },
         environment,
       );
@@ -65,6 +106,7 @@ export function MidiInput({ onUse, nav }: MidiInputProps) {
   const disconnect = () => {
     connection.current?.close();
     connection.current = undefined;
+    silence();
     setInputs([]);
     setStatus("idle");
   };
@@ -111,11 +153,52 @@ export function MidiInput({ onUse, nav }: MidiInputProps) {
         <p className="midi__note" role="status">
           {inputs.length === 0
             ? "No MIDI keyboard is connected. Plug one in and it appears here."
-            : `Connected: ${inputs.join(", ")}`}
+            : `Connected: ${inputs.map((i) => i.name).join(", ")}`}
         </p>
         <button type="button" className="midi__button" onClick={disconnect}>
           Disconnect
         </button>
+      </div>
+
+      <div className="midi__options">
+        {inputs.length > 1 && (
+          <label className="midi__field">
+            <span>Listen to</span>
+            <select
+              className="pivots__select"
+              value={inputs.some((i) => i.id === chosen) ? chosen : ALL_INPUTS}
+              onChange={(e) => {
+                listenTo.current = e.target.value;
+                setChosen(e.target.value);
+                silence();
+              }}
+            >
+              <option value={ALL_INPUTS}>All keyboards</option>
+              {inputs.map((input) => (
+                <option key={input.id} value={input.id}>
+                  {input.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {audioSupported() && (
+          <label className="midi__toggle">
+            <input
+              type="checkbox"
+              checked={sound}
+              onChange={(e) => {
+                soundOn.current = e.target.checked;
+                setSound(e.target.checked);
+                if (!e.target.checked) stopAllLiveNotes();
+              }}
+            />
+            <span>Play the notes through the app's sound</span>
+          </label>
+        )}
+        <p className="midi__pedal" aria-live="polite">
+          {pedal ? "Sustain pedal down: the notes ring on." : ""}
+        </p>
       </div>
 
       <Piano

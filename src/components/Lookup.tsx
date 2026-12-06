@@ -25,6 +25,8 @@ import {
   guitarOptions,
   type Instrument,
   type LookupRoute,
+  OCTAVES,
+  type Octave,
   type ScaleRoute,
   storedToneDisplay,
   withNeck,
@@ -73,6 +75,12 @@ import {
 } from "../theory";
 
 export type View = "chord" | "scale";
+
+/** Where the chord or scale starts on the piano: C4 is middle C. */
+const OCTAVE_OPTIONS: readonly PickerOption<string>[] = OCTAVES.map((octave) => ({
+  value: String(octave),
+  label: octave === 4 ? "C4 (middle C)" : `C${octave}`,
+}));
 
 /** The piano, or the fretted instrument set up on the settings page. */
 const INSTRUMENT_OPTIONS: readonly PickerOption<"piano" | "neck">[] = [
@@ -250,6 +258,20 @@ export function Lookup({ route, onChange: onRoute }: LookupProps) {
       }
     />
   );
+  const octavePicker = instrument === "piano" && (
+    <OptionPicker
+      legend="Octave"
+      name="octave"
+      options={OCTAVE_OPTIONS}
+      value={String(route.octave ?? 4)}
+      onChange={(value) => {
+        const octave = Number(value) as Octave;
+        const rest = { ...route };
+        delete rest.octave;
+        onChange(octave === 4 ? rest : { ...rest, octave });
+      }}
+    />
+  );
   const neckSummary = instrument !== "piano" && (
     <p className="controls__note">
       {presetFor(neckTuning.strings)?.label ?? `${neckTuning.strings.length} strings`}:{" "}
@@ -279,6 +301,7 @@ export function Lookup({ route, onChange: onRoute }: LookupProps) {
             {instrumentPicker}
             {neckSummary}
             {displayPicker}
+            {octavePicker}
             {instrument === "piano" && (
               <InversionPicker
                 chord={chordFromSpec(root, route.spec)}
@@ -297,6 +320,7 @@ export function Lookup({ route, onChange: onRoute }: LookupProps) {
               {instrumentPicker}
               {displayPicker}
             </div>
+            {octavePicker}
             {neckSummary}
           </>
         )}
@@ -386,6 +410,8 @@ interface InstrumentViewProps {
   display: ToneDisplay;
   /** A chord whose tones are marked among the scale's. */
   marks?: ToneMarks;
+  /** Told the pitches of the shape or position on the neck, to play those. */
+  onNeckPitches?: (midis: readonly number[]) => void;
 }
 
 function InstrumentView({
@@ -399,6 +425,7 @@ function InstrumentView({
   left,
   display,
   marks,
+  onNeckPitches,
 }: InstrumentViewProps) {
   const sounding = useSounding();
   // Choosing another chord or scale ends the sound of the old one, so nothing stays lit.
@@ -424,6 +451,7 @@ function InstrumentView({
       display={display}
       sounding={sounding}
       marks={marks}
+      {...(onNeckPitches ? { onPitches: onNeckPitches } : {})}
     />
   );
 }
@@ -491,11 +519,19 @@ function ChordView({
   );
   // The inversion is clamped to what this chord has: a triad has no third inversion.
   const inversion = Math.min(route.inversion, inversionCount(chord));
-  const keys = chordOnKeyboard(chord, 4, inversion);
+  const keys = chordOnKeyboard(chord, route.octave ?? 4, inversion);
+  // On the neck the shape shown is played as it is fretted.
+  const [neckPitches, setNeckPitches] = useState<readonly number[]>([]);
+  const onNeck = instrument !== "piano" && neckPitches.length > 0;
   return (
     <>
       <ChordInfo chord={chord} symbol={inversionSymbol(chord, inversion)} />
-      <PlayButtons midis={keys.map((k) => k.midi)} kind="chord" name={chord.name} />
+      <PlayButtons
+        midis={onNeck ? neckPitches : keys.map((k) => k.midi)}
+        kind="chord"
+        name={chord.name}
+        dock
+      />
       <ShareExport key={chord.name} title={chord.name} notes={chord.tones.map((t) => t.note)} />
       <InstrumentView
         instrument={instrument}
@@ -507,6 +543,7 @@ function ChordView({
         tuning={tuning}
         left={route.left === true}
         display={display}
+        onNeckPitches={setNeckPitches}
       />
       <Notation tones={keys} kind="chord" name={chord.name} hidden={display === "none"} />
       <ChordCompare
@@ -553,16 +590,24 @@ function ScaleView({
   const chord = over && chordFromSpec(over.root, over.spec);
   const found = chord && chordInScale(chord, scale);
   const tones = scaleHighlights(scale);
-  const keys = scaleOnKeyboard(scale);
+  const keys = scaleOnKeyboard(scale, route.octave ?? 4);
   const tuning = tuningFor(
     route.instrument === "piano" ? "guitar" : route.instrument,
     route.tuning,
     route.strings,
   );
+  // On the neck the position shown is played from its lowest note up.
+  const [neckPitches, setNeckPitches] = useState<readonly number[]>([]);
+  const onNeck = route.instrument !== "piano" && neckPitches.length > 0;
   return (
     <>
       <ScaleInfo scale={scale} />
-      <PlayButtons midis={keys.map((k) => k.midi)} kind="scale" name={scale.name} />
+      <PlayButtons
+        midis={onNeck ? neckPitches : keys.map((k) => k.midi)}
+        kind="scale"
+        name={scale.name}
+        dock
+      />
       <ShareExport key={scale.name} title={scale.name} notes={scale.tones.map((t) => t.note)} />
       <InstrumentView
         instrument={route.instrument}
@@ -575,6 +620,7 @@ function ScaleView({
         left={route.left === true}
         display={display}
         marks={chord && found && toneMarks(chord, found.inside)}
+        onNeckPitches={setNeckPitches}
       />
       {over && chord && found && (
         <div className="scale-mark" role="group" aria-label={`Tones of ${chord.symbol}`}>

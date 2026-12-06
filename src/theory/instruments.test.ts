@@ -5,6 +5,9 @@ import {
   TUNINGS,
   fretboardPositions,
   openStringMidi,
+  pickedMidi,
+  placeMidi,
+  positionsOnNeck,
   tuningFor,
 } from "./fretboard";
 import { chordShapes, formatShape, lowestString, scalePositions } from "./guitarShapes";
@@ -77,7 +80,7 @@ describe("string instruments", () => {
     expect(lowest?.role).toBe("third");
   });
 
-  it("keeps the open-chord limit in the tuning: four frets on ukulele and mandolin, three elsewhere", () => {
+  it("keeps the open-chord limit in the tuning: four frets on ukulele, mandolin and banjo, three elsewhere", () => {
     expect(Object.values(TUNINGS).map((t) => [t.id, t.openChordMaxFret])).toEqual([
       ["standard", 3],
       ["dropD", 3],
@@ -86,6 +89,7 @@ describe("string instruments", () => {
       ["bass", 3],
       ["bass5", 3],
       ["mandolin", 4],
+      ["banjo", 4],
     ]);
   });
 
@@ -200,4 +204,78 @@ describe("string instruments", () => {
       }
     });
   });
+});
+
+describe("the banjo", () => {
+  const banjo = TUNINGS.banjo;
+  const fifth = banjo.strings[4]!;
+  const shapes = (pc: number, quality: ChordQualityId) =>
+    chordShapes(chordHighlights(chordOnPitchClass(pc, quality)), banjo.strings, {
+      rootInBass: banjo.rootInBass,
+      openChordMaxFret: banjo.openChordMaxFret,
+    });
+
+  it("is tuned gDGBD with the high g on a short fifth string from the fifth fret", () => {
+    expect(banjo.strings.map(openStringMidi)).toEqual([62, 59, 55, 50, 67]);
+    expect(fifth.firstFret).toBe(5);
+    expect(tuningFor("banjo")).toBe(banjo);
+    expect(lowestString(banjo.strings)).toBe(4);
+  });
+
+  it("has no frets on the fifth string below the fifth, and counts up from its open g", () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 12].map((fret) => placeMidi(fifth, fret))).toEqual([
+      67,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      68,
+      69,
+      74,
+    ]);
+    expect(pickedMidi([{ string: 5, fret: 3 }], banjo.strings)).toEqual([]);
+    expect(pickedMidi([{ string: 5, fret: 7 }], banjo.strings)).toEqual([69]);
+  });
+
+  it("finds the familiar open chords, written from the fifth string to the first", () => {
+    const first = (pc: number, quality: ChordQualityId) => formatShape(shapes(pc, quality)[0]!, 5);
+    expect(first(7, "major")).toBe("0 0 0 0 0");
+    expect(first(0, "major")).toBe("0 2 0 1 2");
+    expect(first(4, "minor")).toBe("0 2 0 0 2");
+    expect(first(9, "minor")).toBe("x 2 2 1 2");
+    // D has no g, so the drone string is left out.
+    expect(shapes(2, "major").map((s) => formatShape(s, 5))).toContain("x 0 2 3 4");
+  });
+
+  it.each(PITCH_CLASSES)(
+    "never uses a fret below the fifth string's start, for chords and scales on pitch class %i",
+    (pc) => {
+      for (const quality of ["major", "minor", "dominant7", "minor7", "sus4"] as const) {
+        const chord = chordOnPitchClass(pc, quality);
+        const required = chord.tones.filter((t) => !t.optional).map((t) => pitchClass(t.note));
+        const found = shapes(pc, quality);
+        expect(found.length, `${pc} ${quality}`).toBeGreaterThan(0);
+        for (const shape of found) {
+          const sounded = new Set(shape.positions.map((p) => pitchClass(p.note)));
+          expect(required.every((r) => sounded.has(r))).toBe(true);
+          // The four long strings are always played; the short one may be left out.
+          for (const string of [1, 2, 3, 4]) expect(shape.muted).not.toContain(string);
+          for (const p of shape.positions) {
+            expect(placeMidi(banjo.strings[p.string - 1]!, p.fret)).toBe(p.midi);
+          }
+        }
+      }
+      for (const id of SCALE_IDS) {
+        const tones = scaleHighlights(scaleOnPitchClass(pc, id));
+        for (const p of positionsOnNeck(tones, banjo.strings, 15)) {
+          if (p.string === 5) expect(p.fret === 0 || p.fret > 5).toBe(true);
+        }
+        for (const view of scalePositions(tones, banjo.strings)) {
+          for (const p of view.positions)
+            expect(p.string !== 5 || p.fret === 0 || p.fret > 5).toBe(true);
+        }
+      }
+    },
+  );
 });

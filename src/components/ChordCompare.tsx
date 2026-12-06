@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { audioSupported, planProgression, playNotes } from "../audio/playback";
+import { audioSupported } from "../audio/playback";
 import type { ChordVs, ChordVsScale } from "../route";
 import type { ToneDisplay } from "../toneLabels";
 import {
@@ -36,6 +36,9 @@ import {
 import { ChordSymbolField } from "./ChordSymbolField";
 import { Fretboard } from "./Fretboard";
 import { Piano } from "./Piano";
+import { ProgressionStaff } from "./Staff";
+import { usePlayChain } from "./usePlayChain";
+import { useSounding } from "../audio/sounding";
 
 interface ChordCompareProps {
   /** The chord that is open. */
@@ -51,6 +54,9 @@ interface ChordCompareProps {
 }
 
 const LEGEND = { root: "Root", tone: "Chord tone" };
+
+/** The `sounding` prop, or nothing. */
+const lit = (sounding: ReadonlySet<number> | undefined) => (sounding ? { sounding } : {});
 
 /** The chord a fifth up (C → G), the starting point when a comparison is opened. */
 function startingChord(root: Note, spec: ChordSpec): ChordVs {
@@ -108,12 +114,15 @@ function NecksOf({
   shared,
   neck,
   display,
+  sounding,
 }: {
   first: Chord;
   second: Chord;
   shared: ReadonlySet<number>;
   neck: { tuning: Tuning; left: boolean };
   display: ToneDisplay;
+  /** What sounds on each neck: only the chord being played lights up. */
+  sounding: readonly [ReadonlySet<number> | undefined, ReadonlySet<number> | undefined];
 }) {
   const { tuning } = neck;
   const firstShapes = useMemo(() => shapesOf(first, tuning), [first, tuning]);
@@ -121,7 +130,12 @@ function NecksOf({
   const pair = matchingShapes(firstShapes, secondShapes);
   // A new pair of chords opens on their new matching shapes.
   const key = `${first.name}|${second.name}|${tuning.strings.map(openStringMidi).join(",")}`;
-  const one = (chord: Chord, shapes: readonly NeckView[], start: NeckView | undefined) => (
+  const one = (
+    chord: Chord,
+    shapes: readonly NeckView[],
+    start: NeckView | undefined,
+    lit: ReadonlySet<number> | undefined,
+  ) => (
     <Fretboard
       key={`${chord === first ? "first" : "second"}|${key}`}
       views={shapes}
@@ -134,12 +148,13 @@ function NecksOf({
       display={display}
       shared={shared}
       {...(start ? { start } : {})}
+      {...(lit ? { sounding: lit } : {})}
     />
   );
   return (
     <>
-      {one(first, firstShapes, pair?.[0])}
-      {one(second, secondShapes, pair?.[1])}
+      {one(first, firstShapes, pair?.[0], sounding[0])}
+      {one(second, secondShapes, pair?.[1], sounding[1])}
     </>
   );
 }
@@ -176,11 +191,38 @@ export function ChordCompare({
     );
   }
 
+  return (
+    <Comparison
+      root={root}
+      spec={spec}
+      inversion={inversion}
+      vs={vs}
+      onChange={onChange}
+      display={display}
+      {...(neck ? { neck } : {})}
+    />
+  );
+}
+
+/** The comparison itself, once a second chord is chosen. */
+function Comparison({
+  root,
+  spec,
+  inversion,
+  vs,
+  onChange,
+  display,
+  neck,
+}: ChordCompareProps & { vs: ChordVs }) {
+  const sounding = useSounding();
   const first = chordFromSpec(root, spec);
   const second = chordFromSpec(vs.root, vs.spec);
   const { common, sharedPitchClasses } = compareChords(first, second);
   const firstKeys = chordOnKeyboard(first, 4, inversion);
   const secondKeys = chordOnKeyboard(second, 4);
+  // Only the chord that sounds lights up, even where the two share a key.
+  const chain = usePlayChain([firstKeys.map((k) => k.midi), secondKeys.map((k) => k.midi)]);
+  const litFor = (i: number) => (chain.index === i ? sounding : undefined);
   const spelledDifferently = common.filter((tone) => !tone.sameSpelling);
 
   return (
@@ -229,6 +271,7 @@ export function ChordCompare({
           shared={sharedPitchClasses}
           neck={neck}
           display={display}
+          sounding={[litFor(0), litFor(1)]}
         />
       ) : (
         <>
@@ -238,6 +281,7 @@ export function ChordCompare({
             legend={LEGEND}
             display={display}
             shared={sharedPitchClasses}
+            {...lit(litFor(0))}
           />
           <Piano
             tones={secondKeys}
@@ -245,8 +289,19 @@ export function ChordCompare({
             legend={LEGEND}
             display={display}
             shared={sharedPitchClasses}
+            {...lit(litFor(1))}
           />
         </>
+      )}
+      {display !== "none" && (
+        <ProgressionStaff
+          bars={[
+            { symbol: first.symbol, tones: firstKeys },
+            { symbol: second.symbol, tones: secondKeys },
+          ]}
+          signature={[]}
+          name={`${first.symbol} then ${second.symbol}`}
+        />
       )}
       <div className="compare__actions">
         {audioSupported() && (
@@ -254,13 +309,9 @@ export function ChordCompare({
             type="button"
             className="play__button"
             aria-label={`Play ${first.symbol} then ${second.symbol}`}
-            onClick={() =>
-              playNotes(
-                planProgression([firstKeys.map((k) => k.midi), secondKeys.map((k) => k.midi)]),
-              )
-            }
+            onClick={chain.play}
           >
-            ▶ Play {first.symbol} → {second.symbol}
+            ▶ Play {first.symbol} then {second.symbol}
           </button>
         )}
         <button type="button" className="play__button" onClick={() => onChange(undefined)}>

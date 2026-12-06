@@ -28,6 +28,19 @@ describe("tuning link text", () => {
     expect(parseTune("Bb3,B3")?.map(openStringMidi)).toEqual([58, 59]);
   });
 
+  it("marks a short string with the fret it starts at", () => {
+    const banjo = parseTune("D4,B3,G3,D3,G4/5");
+    expect(banjo?.[4]).toEqual({ note: { letter: "G", accidental: 0 }, octave: 4, firstFret: 5 });
+    expect(banjo?.[0]).not.toHaveProperty("firstFret");
+    expect(formatTune(banjo ?? [])).toBe("D4,B3,G3,D3,G4/5");
+    expect(presetFor(banjo ?? [])?.id).toBe("banjo");
+    // The same pitches with a full-length fifth string are another tuning.
+    expect(presetFor(parseTune("D4,B3,G3,D3,G4") ?? [])).toBeUndefined();
+    for (const bad of ["D4,G4/0", "D4,G4/13", "D4,G4/", "D4,G4/x"]) {
+      expect(parseTune(bad), bad).toBeUndefined();
+    }
+  });
+
   it("gives nothing for text that is not a tuning", () => {
     for (const bad of [
       "",
@@ -63,6 +76,7 @@ describe("presets", () => {
       "bass",
       "bass5",
       "mandolin",
+      "banjo",
     ]);
     for (const preset of builtIn) {
       const id = preset.builtIn?.tuning ?? preset.builtIn?.instrument;

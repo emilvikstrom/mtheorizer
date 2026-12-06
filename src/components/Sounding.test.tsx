@@ -127,7 +127,7 @@ describe("playing a chord in the app", () => {
   it("lights the keys while the chord sounds and puts them out afterwards", () => {
     const { container } = render(<App />);
     expect(soundingKeys(container)).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Play C major together" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play chord: C major, together" }));
     act(() => {
       vi.advanceTimersByTime(100);
     });
@@ -140,7 +140,9 @@ describe("playing a chord in the app", () => {
 
   it("steps up through a broken chord", () => {
     const { container } = render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Play C major broken" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Play broken: C major, one note at a time" }),
+    );
     act(() => {
       vi.advanceTimersByTime(100);
     });
@@ -153,7 +155,7 @@ describe("playing a chord in the app", () => {
 
   it("puts the keys out at once when another chord is chosen", () => {
     const { container } = render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Play C major together" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play chord: C major, together" }));
     act(() => {
       vi.advanceTimersByTime(100);
     });
@@ -163,5 +165,51 @@ describe("playing a chord in the app", () => {
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
     expect(soundingKeys(container)).toEqual([]);
+  });
+});
+
+const soundingDots = (container: HTMLElement) =>
+  [...container.querySelectorAll('.fret-dot[data-sounding="true"]')]
+    .map((dot) => `${dot.getAttribute("data-string")}.${dot.getAttribute("data-fret")}`)
+    .sort();
+
+describe("playing in more views", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("AudioContext", FakeContext);
+  });
+  afterEach(() => {
+    stopPlayback();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("lights only the comparison keyboard of the chord that sounds", () => {
+    window.location.hash = "#/C/major?on=piano&vs=A-minor";
+    const { container } = render(<App />);
+    const pianos = () => [...container.querySelectorAll(".compare .piano")] as HTMLElement[];
+    fireEvent.click(screen.getByRole("button", { name: "Play C then Am" }));
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(soundingKeys(pianos()[0]!)).toEqual([60, 64, 67]);
+    expect(soundingKeys(pianos()[1]!)).toEqual([]);
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(soundingKeys(pianos()[0]!)).toEqual([]);
+    expect(soundingKeys(pianos()[1]!)).toEqual([69, 72, 76]);
+  });
+
+  it("plays the shape on the neck as it is fretted and rings exactly those places", () => {
+    window.location.hash = "#/C/major?on=guitar";
+    const { container } = render(<App />);
+    const neck = container.querySelector(".fretboard") as HTMLElement;
+    fireEvent.click(screen.getByRole("button", { name: "Play chord: C major, together" }));
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    // Open C: x 3 2 0 1 0, each string's own pitch, and not the open low E (it is muted).
+    expect(soundingDots(neck)).toEqual(["1.0", "2.1", "3.0", "4.2", "5.3"]);
   });
 });

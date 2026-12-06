@@ -114,6 +114,18 @@ describe("ChordCompare", () => {
     expect(onChange).toHaveBeenLastCalledWith(undefined);
   });
 
+  it("writes both chords on a staff, one to a bar", () => {
+    renderCompare({ vs: { root: note("E", -1), spec: specOf("major") } });
+    const staff = screen.getByRole("img", { name: /Staff notation of C then E♭/ });
+    expect(staff.getAttribute("aria-label")).toMatch(/bar 1, C: C4 E4 G4; bar 2, E♭: E♭4 G4 B♭4/);
+    expect(staff.querySelectorAll(".staff__bar")).toHaveLength(2);
+  });
+
+  it("hides the staff while the tone labels are off", () => {
+    renderCompare({ display: "none" });
+    expect(screen.queryByRole("img", { name: /Staff notation/ })).not.toBeInTheDocument();
+  });
+
   it("plays both chords when Web Audio exists", () => {
     vi.stubGlobal("AudioContext", class {});
     renderCompare();

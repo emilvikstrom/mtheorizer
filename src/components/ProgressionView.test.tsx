@@ -66,6 +66,9 @@ const chords = () =>
 const cadenceList = () =>
   within(screen.getByRole("region", { name: /^Cadences in/ })).getAllByRole("listitem");
 
+/** The progression's name, the level 2 heading after "Find a progression". */
+const progressionName = () => screen.getAllByRole("heading", { level: 2 }).at(-1);
+
 describe("ProgressionView", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -74,25 +77,25 @@ describe("ProgressionView", () => {
 
   it("starts with I–V–vi–IV in C major, with step numbers", () => {
     render(<Harness />);
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("I–V–vi–IV in C major");
-    expect(chords()).toEqual(["IC", "VG", "viAm", "IVF"]);
+    expect(progressionName()).toHaveTextContent("I–V–vi–IV in C major");
+    expect(chords()).toEqual(["I C", "V G", "vi Am", "IV F"]);
   });
 
   it("spells the chords in the chosen tonic", async () => {
     const user = userEvent.setup();
     render(<Harness />);
     await user.click(screen.getByRole("radio", { name: "G♯/A♭" }));
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("in A♭ major");
-    expect(chords()).toEqual(["IA♭", "VE♭", "viFm", "IVD♭"]);
+    expect(progressionName()).toHaveTextContent("in A♭ major");
+    expect(chords()).toEqual(["I A♭", "V E♭", "vi Fm", "IV D♭"]);
   });
 
   it("offers a choice of spelling for a black key and follows it", async () => {
     const user = userEvent.setup();
     render(<Harness start={note("D", -1)} />);
-    expect(chords()).toEqual(["ID♭", "VA♭", "viB♭m", "IVG♭"]);
+    expect(chords()).toEqual(["I D♭", "V A♭", "vi B♭m", "IV G♭"]);
     await user.click(screen.getByRole("radio", { name: "C♯" }));
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("in C♯ major");
-    expect(chords()).toEqual(["IC♯", "VG♯", "viA♯m", "IVF♯"]);
+    expect(progressionName()).toHaveTextContent("in C♯ major");
+    expect(chords()).toEqual(["I C♯", "V G♯", "vi A♯m", "IV F♯"]);
   });
 
   it("shows the 12-bar blues as twelve bars", async () => {
@@ -100,18 +103,18 @@ describe("ProgressionView", () => {
     render(<Harness />);
     await user.click(screen.getByRole("button", { name: /^12-bar blues:/ }));
     expect(chords()).toEqual([
-      "I7C7",
-      "I7C7",
-      "I7C7",
-      "I7C7",
-      "IV7F7",
-      "IV7F7",
-      "I7C7",
-      "I7C7",
-      "V7G7",
-      "IV7F7",
-      "I7C7",
-      "V7G7",
+      "I7 C7",
+      "I7 C7",
+      "I7 C7",
+      "I7 C7",
+      "IV7 F7",
+      "IV7 F7",
+      "I7 C7",
+      "I7 C7",
+      "V7 G7",
+      "IV7 F7",
+      "I7 C7",
+      "V7 G7",
     ]);
   });
 
@@ -119,8 +122,8 @@ describe("ProgressionView", () => {
     const user = userEvent.setup();
     render(<Harness start={note("E", -1)} />);
     await user.click(screen.getByRole("button", { name: /^Aeolian loop:/ }));
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("in E♭ minor");
-    expect(chords()).toEqual(["iE♭m", "♭VIC♭", "♭IIIG♭", "♭VIID♭"]);
+    expect(progressionName()).toHaveTextContent("in E♭ minor");
+    expect(chords()).toEqual(["i E♭m", "♭VI C♭", "♭III G♭", "♭VII D♭"]);
   });
 
   it("respells the tonic when it would not read well in the new tonality", async () => {
@@ -128,10 +131,8 @@ describe("ProgressionView", () => {
     render(<Harness start={note("D", -1)} />);
     await user.click(screen.getByRole("button", { name: /^Classical minor:/ }));
     // D♭ harmonic minor would need eight flats and a double flat.
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
-      "i–iv–V–i in C♯ harmonic minor",
-    );
-    expect(chords()).toEqual(["iC♯m", "ivF♯m", "VG♯", "iC♯m"]);
+    expect(progressionName()).toHaveTextContent("i–iv–V–i in C♯ harmonic minor");
+    expect(chords()).toEqual(["i C♯m", "iv F♯m", "V G♯", "i C♯m"]);
   });
 
   it("finds progressions by keyword and tonality", async () => {
@@ -140,20 +141,21 @@ describe("ProgressionView", () => {
     const list = () =>
       within(screen.getByRole("list", { name: "Progressions" }))
         .getAllByRole("button")
-        .map((b) => b.getAttribute("aria-label"));
+        // The name without the keywords, which follow a " · ".
+        .map((b) => b.getAttribute("aria-label")?.split(" · ")[0]);
     await user.click(screen.getByRole("button", { name: "metal", pressed: false }));
-    expect(list().every((name) => /phrygian|minor/.test(name ?? ""))).toBe(true);
+    expect(list().every((name) => /, (Phrygian|Minor)$/.test(name ?? ""))).toBe(true);
     await user.click(screen.getByRole("button", { name: "loop", pressed: false }));
     expect(list()).toEqual([
-      "Minor climb: i–♭VI–♭VII–i, minor",
-      "Phrygian vamp: i–♭II, phrygian",
-      "Phrygian riff: i–♭II–♭III–♭II, phrygian",
+      "Minor climb: i–♭VI–♭VII–i, Minor",
+      "Phrygian vamp: i–♭II, Phrygian",
+      "Phrygian riff: i–♭II–♭III–♭II, Phrygian",
     ]);
     await user.click(screen.getByRole("radio", { name: "Phrygian" }));
     expect(list()).toHaveLength(2);
-    await user.click(screen.getByRole("button", { name: "Phrygian vamp: i–♭II, phrygian" }));
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("i–♭II in C phrygian");
-    expect(chords()).toEqual(["iCm", "♭IID♭"]);
+    await user.click(screen.getByRole("button", { name: /^Phrygian vamp: i–♭II, Phrygian/i }));
+    expect(progressionName()).toHaveTextContent("i–♭II in C phrygian");
+    expect(chords()).toEqual(["i Cm", "♭II D♭"]);
     await user.click(screen.getByRole("button", { name: "Clear keywords" }));
     await user.click(screen.getByRole("radio", { name: "Any" }));
     expect(list().length).toBeGreaterThan(30);
@@ -162,8 +164,8 @@ describe("ProgressionView", () => {
   it("shows a mode's own cadences, and hides chromatic chords, which are about keys", async () => {
     const user = userEvent.setup();
     render(<Harness startId="dorianVamp" />);
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("i7–IV7 in C dorian");
-    expect(chords()).toEqual(["i7Cm7", "IV7F7"]);
+    expect(progressionName()).toHaveTextContent("i7–IV7 in C dorian");
+    expect(chords()).toEqual(["i7 Cm7", "IV7 F7"]);
     expect(screen.getByRole("region", { name: "Cadences in C dorian" })).toBeInTheDocument();
     expect(cadenceList().map((item) => item.textContent)).toEqual([
       expect.stringContaining("Dorian plagalIV–i: F → Cm"),
@@ -202,7 +204,7 @@ describe("ProgressionView", () => {
   it("opens a chord in the chord view", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByRole("button", { name: "Open Am in Chords" }));
+    await user.click(screen.getByRole("button", { name: /: open Am in Chords$/ }));
     expect(opened).toHaveBeenCalledWith(note("A"), "minor");
   });
 
@@ -211,7 +213,9 @@ describe("ProgressionView", () => {
     vi.stubGlobal("AudioContext", FakeContext);
     const user = userEvent.setup();
     render(<Harness />);
-    await user.click(screen.getByRole("button", { name: "Play I–V–vi–IV in C major" }));
+    await user.click(
+      screen.getByRole("button", { name: "Play progression: I–V–vi–IV in C major" }),
+    );
     // Four triads, three tones each, one block of tones per chord.
     expect(starts).toHaveLength(12);
     expect(new Set(starts.map((t) => +t.at.toFixed(3))).size).toBe(4);
@@ -299,14 +303,18 @@ describe("ProgressionView", () => {
     };
 
     // In root position G major sounds from G4 (392 Hz) up to D5.
-    await user.click(screen.getByRole("button", { name: "Play I–V–vi–IV in C major" }));
+    await user.click(
+      screen.getByRole("button", { name: "Play progression: I–V–vi–IV in C major" }),
+    );
     expect(Math.max(...secondChord())).toBeGreaterThan(550);
 
     // Smoothly voiced it sounds B3–D4–G4, just under the C major chord, so nothing goes above G4.
     starts.length = 0;
     await user.click(screen.getByRole("button", { name: "Smooth voicing" }));
     await user.click(
-      screen.getByRole("button", { name: "Play I–V–vi–IV in C major with smooth voicing" }),
+      screen.getByRole("button", {
+        name: "Play progression: I–V–vi–IV in C major with smooth voicing",
+      }),
     );
     expect(starts).toHaveLength(12);
     expect(Math.max(...secondChord())).toBeLessThan(400);

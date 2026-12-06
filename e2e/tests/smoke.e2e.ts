@@ -48,7 +48,7 @@ test("a link opens the view it names", async ({ page }) => {
   );
 });
 
-test("the page does not scroll sideways on a phone", async ({ page }) => {
+test("the page does not scroll sideways on a narrow window", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   for (const name of TABS) {
