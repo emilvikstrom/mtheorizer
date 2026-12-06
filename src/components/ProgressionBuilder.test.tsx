@@ -315,3 +315,29 @@ describe("ProgressionBuilder", () => {
     expect(smooth).toContain("bar 1, C: C4 E4 G4");
   });
 });
+
+describe("ProgressionBuilder in a pentatonic tonality", () => {
+  it("builds from the parent key's chords and marks those inside the scale", async () => {
+    const onChange = vi.fn();
+    setup([], onChange, tonality(note("A"), "minorBlues"));
+    expect(screen.getByText(/A blues scale: A C D E♭ E G/)).toBeInTheDocument();
+    expect(screen.getByText(/the chords come from A minor/)).toHaveTextContent("add B and F");
+    // Am and C use only the scale's notes; the others are not marked.
+    expect(screen.getByRole("button", { name: "Add Am (i), in scale" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add C (♭III), in scale" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Dm (iv)" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Add Dm (iv)" }));
+    expect(onChange).toHaveBeenLastCalledWith(tonality(note("A"), "minorBlues"), [
+      { degree: 4, size: "triad" },
+    ]);
+  });
+
+  it("offers the pentatonic and blues tonalities", async () => {
+    const onChange = vi.fn();
+    setup([{ degree: 1, size: "triad" }], onChange);
+    await userEvent.click(screen.getByRole("radio", { name: "Major pentatonic" }));
+    expect(onChange).toHaveBeenLastCalledWith(tonality(note("C"), "majorPentatonic"), [
+      { degree: 1, size: "triad" },
+    ]);
+  });
+});

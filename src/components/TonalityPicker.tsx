@@ -3,6 +3,7 @@ import {
   type Tonality,
   type TonalityId,
   formatNote,
+  isPentatonicTonality,
   noteEquals,
   pitchClass,
   tonalityLabel,
@@ -17,6 +18,10 @@ export const TONALITY_GROUPS: readonly { name: string; ids: readonly TonalityId[
   { name: "Major & minor", ids: ["major", "naturalMinor", "harmonicMinor", "melodicMinor"] },
   { name: "Modes", ids: ["dorian", "phrygian", "lydian", "mixolydian", "locrian"] },
   { name: "More colours", ids: ["phrygianDominant", "lydianDominant", "mixolydianFlat6"] },
+  {
+    name: "Pentatonic & blues",
+    ids: ["majorPentatonic", "minorPentatonic", "majorBlues", "minorBlues"],
+  },
 ];
 
 interface TonalityPickerProps {
@@ -27,6 +32,8 @@ interface TonalityPickerProps {
   onChange: (id: TonalityId | undefined) => void;
   /** Offer "Any" (value undefined) first, for a filter. */
   anyLabel?: string;
+  /** Leave out the pentatonic and blues tonalities (no finished progression is in one). */
+  sevenNotesOnly?: boolean;
 }
 
 /** Major, minor and the modes, grouped like the scale picker. */
@@ -36,6 +43,7 @@ export function TonalityPicker({
   value,
   onChange,
   anyLabel,
+  sevenNotesOnly = false,
 }: TonalityPickerProps) {
   const option = (id: TonalityId | undefined, label: string) => (
     <label key={id ?? "any"} className="picker__option">
@@ -59,7 +67,9 @@ export function TonalityPicker({
             <div className="quality-group__options">{option(undefined, anyLabel)}</div>
           </div>
         )}
-        {TONALITY_GROUPS.map((group) => (
+        {TONALITY_GROUPS.filter(
+          (group) => !sevenNotesOnly || !group.ids.some(isPentatonicTonality),
+        ).map((group) => (
           <div key={group.name} className="quality-group" role="group" aria-label={group.name}>
             <span className="quality-group__name" aria-hidden="true">
               {group.name}

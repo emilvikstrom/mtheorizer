@@ -39,7 +39,11 @@ import {
   retune,
   tonality,
   tonalityName,
+  tonalityNotes,
   tonalityScale,
+  insideTonality,
+  isPentatonicTonality,
+  parentTonality,
   tonalitySevenths,
   tonalityTriads,
   voiceProgression,
@@ -193,8 +197,20 @@ export function ProgressionBuilder({
               : chords.map(({ step }) => step.roman).join("–")}
           </h2>
           <p className="progression__scale">
-            {name} scale: {tonalityScale(value).map(formatNote).join(" ")}
+            {name} scale: {tonalityNotes(value).map(formatNote).join(" ")}
           </p>
+          {isPentatonicTonality(value.scale) && (
+            <p className="progression__scale">
+              The {tonalityName(value.scale)} scale has too few notes to build a chord on every
+              step, so the chords come from {formatTonality(parentTonality(value))}. Those marked
+              “in scale” use only the scale's notes; the others add{" "}
+              {tonalityScale(value)
+                .filter((n) => !insideTonality(value, [n]))
+                .map(formatNote)
+                .join(" and ")}
+              .
+            </p>
+          )}
           <p className="progression__description">
             {TONALITY_DESCRIPTIONS[value.scale]}
             {colour.labels.length > 0 &&
@@ -214,19 +230,21 @@ export function ProgressionBuilder({
           <ul className="builder__choices">
             {palette.map((choice) => {
               const coloured = colour.chordDegrees.includes(choice.degree);
+              const inScale =
+                isPentatonicTonality(value.scale) && insideTonality(value, choice.notes);
               return (
                 <li key={choice.degree}>
                   <button
                     type="button"
                     className={`triad${coloured ? " triad--colour" : ""}`}
                     disabled={full}
-                    aria-label={`Add ${choice.symbol} (${choice.roman})${coloured ? `, holds the ${tonalityName(value.scale)} colour` : ""}`}
+                    aria-label={`Add ${choice.symbol} (${choice.roman})${coloured ? `, holds the ${tonalityName(value.scale)} colour` : ""}${inScale ? ", in scale" : ""}`}
                     onClick={() => add(choice.degree)}
                   >
                     <span className="triad__roman">{choice.roman}</span>
                     <span className="triad__symbol">{choice.symbol}</span>
                     <span className="triad__function" aria-hidden="true">
-                      {coloured ? "colour" : ""}
+                      {coloured ? "colour" : inScale ? "in scale" : ""}
                     </span>
                   </button>
                 </li>

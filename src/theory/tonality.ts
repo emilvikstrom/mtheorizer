@@ -16,6 +16,11 @@ import {
  * D dorian, G mixolydian or A harmonic minor. Stacking thirds within the scale gives seven triads
  * and seven seventh chords, just as in a major or minor key, and their step numbers are written
  * against the major scale: dorian has a major IV, mixolydian a ♭VII, phrygian a ♭II.
+ *
+ * The pentatonic and blues scales have five or six notes, too few to stack thirds on every one.
+ * As tonalities they take their chords from the major or minor key they fit in (their parent:
+ * C major for C major pentatonic, A minor for A minor pentatonic and A blues), and the scale
+ * itself says which of those chords stay inside it.
  */
 
 export const TONALITY_IDS = [
@@ -31,12 +36,31 @@ export const TONALITY_IDS = [
   "phrygianDominant",
   "lydianDominant",
   "mixolydianFlat6",
+  "majorPentatonic",
+  "minorPentatonic",
+  "majorBlues",
+  "minorBlues",
 ] as const satisfies readonly ScaleId[];
 
 export type TonalityId = (typeof TONALITY_IDS)[number];
 
 export const isTonalityId = (id: string): id is TonalityId =>
   (TONALITY_IDS as readonly string[]).includes(id);
+
+/** The tonalities with fewer than seven notes, each with the key whose chords it uses. */
+const PARENTS = {
+  majorPentatonic: "major",
+  majorBlues: "major",
+  minorPentatonic: "naturalMinor",
+  minorBlues: "naturalMinor",
+} as const satisfies Partial<Record<TonalityId, TonalityId>>;
+
+/** Whether the tonality is a pentatonic or blues scale that borrows its parent key's chords. */
+export const isPentatonicTonality = (id: TonalityId): id is keyof typeof PARENTS => id in PARENTS;
+
+/** The seven-note tonality the chords come from: the parent key, or the tonality itself. */
+export const chordSource = (id: TonalityId): TonalityId =>
+  isPentatonicTonality(id) ? PARENTS[id] : id;
 
 export interface Tonality {
   readonly tonic: Note;
@@ -59,6 +83,10 @@ const TONALITY_NAMES: Record<TonalityId, string> = {
   phrygianDominant: "phrygian dominant",
   lydianDominant: "lydian dominant",
   mixolydianFlat6: "mixolydian ♭6",
+  majorPentatonic: "major pentatonic",
+  minorPentatonic: "minor pentatonic",
+  majorBlues: "major blues",
+  minorBlues: "blues",
 };
 
 /** One line on how each tonality sounds, for a picker or a heading. */
@@ -75,6 +103,10 @@ export const TONALITY_DESCRIPTIONS: Record<TonalityId, string> = {
   phrygianDominant: "Phrygian with a major third: flamenco and Middle-Eastern colour.",
   lydianDominant: "Lydian with a ♭7: a bright dominant sound with a ♯4.",
   mixolydianFlat6: "Major third with a ♭6 and ♭7: bittersweet, between major and minor.",
+  majorPentatonic: "Major without its fourth and seventh: open, with no note that clashes.",
+  minorPentatonic: "Minor without its second and sixth: the riff and solo scale of rock and blues.",
+  majorBlues: "Major pentatonic with a ♭3 between the second and third: country and gospel.",
+  minorBlues: "Minor pentatonic with the ♭5 blue note between the fourth and fifth.",
 };
 
 /** The name of a tonality after its tonic: "minor", "dorian", "harmonic minor". */
@@ -90,23 +122,49 @@ export const tonalityLabel = (id: TonalityId): string => {
 export const formatTonality = (t: Tonality): string =>
   `${formatNote(t.tonic)} ${TONALITY_NAMES[t.scale]}`;
 
-/** The seven notes of the tonality, from the tonic. */
-export const tonalityScale = (t: Tonality): Note[] => buildScale(t.tonic, SCALES[t.scale]);
+/**
+ * The seven degrees the tonality's chords stand on, from the tonic: its own scale, or the parent
+ * key's for a pentatonic or blues tonality (C D E F G A B for C major pentatonic).
+ */
+export const tonalityScale = (t: Tonality): Note[] =>
+  buildScale(t.tonic, SCALES[chordSource(t.scale)]);
+
+/** The notes of the tonality's own scale: five for C major pentatonic (C D E G A). */
+export const tonalityNotes = (t: Tonality): Note[] => buildScale(t.tonic, SCALES[t.scale]);
+
+/** The tonality whose chords `t` uses: `t` itself, or C major for C major pentatonic. */
+export const parentTonality = (t: Tonality): Tonality => tonality(t.tonic, chordSource(t.scale));
 
 /** A key of the circle as a tonality: major stays major, minor is natural minor. */
 export const keyTonality = (k: Key): Tonality =>
   tonality(k.tonic, k.mode === "major" ? "major" : "naturalMinor");
 
-/** The key of the circle for a major or (natural) minor tonality; undefined for the others. */
+/**
+ * The key of the circle for a major or (natural) minor tonality, and for a pentatonic or blues one
+ * the key it takes its chords from; undefined for the others.
+ */
 export function tonalityKey(t: Tonality): Key | undefined {
-  if (t.scale === "major") return key(t.tonic, "major");
-  if (t.scale === "naturalMinor") return key(t.tonic, "minor");
+  const source = chordSource(t.scale);
+  if (source === "major") return key(t.tonic, "major");
+  if (source === "naturalMinor") return key(t.tonic, "minor");
   return undefined;
 }
 
-/** Whether the third above the tonic is major (major, lydian, mixolydian …) or minor. */
+/**
+ * Whether the tonality is major (major, lydian, mixolydian …) or minor: whether the third above
+ * the tonic is major, or for a pentatonic or blues tonality whether its parent is.
+ */
 export const isMajorTonality = (id: TonalityId): boolean =>
-  (SCALES[id].degrees[2]?.semitones ?? 0) === 4;
+  (SCALES[chordSource(id)].degrees[2]?.semitones ?? 0) === 4;
+
+/**
+ * Whether every note of `notes` is in the tonality's own scale: for a pentatonic or blues tonality,
+ * whether a chord of the parent key stays inside it (C and Am do in C major pentatonic, F does not).
+ */
+export function insideTonality(t: Tonality, notes: readonly Note[]): boolean {
+  const own = new Set(tonalityNotes(t).map(pitchClass));
+  return notes.every((n) => own.has(pitchClass(n)));
+}
 
 // --- Spelling of the tonic ----------------------------------------------------
 
@@ -115,7 +173,7 @@ const MAX_ACCIDENTALS = 7;
 
 /** The tonic on pitch class `pc` with the fewest accidentals: D♭ major, C♯ minor, E♭ dorian. */
 export const tonalityOnPitchClass = (pc: number, id: TonalityId): Tonality =>
-  tonality(preferredTonicSpelling(pc, SCALES[id]), id);
+  tonality(preferredTonicSpelling(pc, SCALES[chordSource(id)]), id);
 
 /**
  * The spellings of the tonic on `pc` that make a readable tonality: at most seven accidentals and
@@ -125,13 +183,15 @@ export const tonalityOnPitchClass = (pc: number, id: TonalityId): Tonality =>
  * offered, so every pitch class has at least one.
  */
 export function tonalitySpellings(pc: number, id: TonalityId): Note[] {
-  const usual = preferredTonicSpelling(pc, SCALES[id]);
+  // A pentatonic tonality is spelled as its parent key: C♯ and D♭ major pentatonic.
+  const scale = SCALES[chordSource(id)];
+  const usual = preferredTonicSpelling(pc, scale);
   return spellingsOf(pc).filter(
     (n) =>
       (n.letter === usual.letter && n.accidental === usual.accidental) ||
       (Math.abs(n.accidental) <= 1 &&
-        keySignatureAccidentals(n, SCALES[id]) <= MAX_ACCIDENTALS &&
-        buildScale(n, SCALES[id]).every((x) => Math.abs(x.accidental) <= 1)),
+        keySignatureAccidentals(n, scale) <= MAX_ACCIDENTALS &&
+        buildScale(n, scale).every((x) => Math.abs(x.accidental) <= 1)),
   );
 }
 
@@ -231,6 +291,7 @@ interface Stacked {
 }
 
 function stack(t: Tonality): Stacked[] {
+  // A pentatonic tonality stacks its parent key's degrees.
   const scale = tonalityScale(t);
   const at = (i: number) => scale[i % 7] ?? t.tonic;
   const above = (i: number, by: number) => mod12(pitchClass(at(i + by)) - pitchClass(at(i)));
@@ -304,7 +365,8 @@ const accidentalName = (diff: number): string => (diff < 0 ? "♭" : diff > 0 ? 
  * a ♭7, so iii°, v and ♭VII do. Major and natural minor have none.
  */
 export function characteristic(id: TonalityId): Characteristic {
-  const own = SCALES[id].degrees.map((d) => d.semitones);
+  // A pentatonic tonality has its parent key's chords, so its parent's colour (none).
+  const own = SCALES[chordSource(id)].degrees.map((d) => d.semitones);
   const reference = isMajorTonality(id) ? "major" : "naturalMinor";
   const theirs = (reference === "major" ? MAJOR_SCALE : NATURAL_MINOR_SCALE).degrees.map(
     (d) => d.semitones,

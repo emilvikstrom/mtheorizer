@@ -287,6 +287,7 @@ function ProgressionFinder({ selected, onPick, filter, onFilter }: FinderProps) 
           value={only}
           onChange={setOnly}
           anyLabel="Any"
+          sevenNotesOnly
         />
       </details>
       <p className="finder__count" aria-live="polite">

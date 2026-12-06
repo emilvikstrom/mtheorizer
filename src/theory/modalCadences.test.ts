@@ -5,12 +5,14 @@ import { formatNote, note, pitchClass } from "./notes";
 import {
   TONALITY_IDS,
   characteristic,
+  chordSource,
   tonality,
   tonalityScale,
   tonalitySpellings,
 } from "./tonality";
 
-const NOT_MAJOR = TONALITY_IDS.filter((id) => id !== "major");
+// The pentatonic and blues tonalities have their parent key's cadences (none for major).
+const NOT_MAJOR = TONALITY_IDS.filter((id) => chordSource(id) !== "major");
 
 /** Every readable tonic of every tonality but major. */
 const TONALITIES = NOT_MAJOR.flatMap((id) =>
@@ -85,5 +87,14 @@ describe("modalCadences", () => {
         );
       }
     }
+  });
+});
+
+describe("cadences of the pentatonic and blues tonalities", () => {
+  it("are the parent key's", () => {
+    expect(modalCadences("majorPentatonic")).toEqual([]);
+    expect(modalCadences("majorBlues")).toEqual([]);
+    expect(modalCadences("minorPentatonic")).toEqual(modalCadences("naturalMinor"));
+    expect(modalCadences("minorBlues")).toEqual(modalCadences("naturalMinor"));
   });
 });

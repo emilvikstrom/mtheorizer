@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { identifyChords } from "./identify";
 import { diatonicSevenths, diatonicTriads, key, keysAt } from "./keys";
 import { type Note, formatNote, note, pitchClass } from "./notes";
 import {
   TONALITY_IDS,
   type TonalityId,
   characteristic,
+  chordSource,
+  insideTonality,
+  isMajorTonality,
+  isPentatonicTonality,
+  parentTonality,
+  tonalityNotes,
   formatTonality,
   isReadableTonic,
   keyTonality,
@@ -40,6 +47,11 @@ const ON_C: Record<TonalityId, [string, string]> = {
   phrygianDominant: ["C D♭ E° Fm G° A♭+ B♭m", "I ♭II iii° iv v° ♭VI+ ♭vii"],
   lydianDominant: ["C D E° F♯° Gm Am B♭+", "I II iii° ♯iv° v vi ♭VII+"],
   mixolydianFlat6: ["C D° E° Fm Gm A♭+ B♭", "I ii° iii° iv v ♭VI+ ♭VII"],
+  // The pentatonic and blues tonalities use the chords of their parent key.
+  majorPentatonic: ["C Dm Em F G Am B°", "I ii iii IV V vi vii°"],
+  majorBlues: ["C Dm Em F G Am B°", "I ii iii IV V vi vii°"],
+  minorPentatonic: ["Cm D° E♭ Fm Gm A♭ B♭", "i ii° ♭III iv v ♭VI ♭VII"],
+  minorBlues: ["Cm D° E♭ Fm Gm A♭ B♭", "i ii° ♭III iv v ♭VI ♭VII"],
 };
 
 describe("tonality chords", () => {
@@ -203,5 +215,76 @@ describe("nextChords", () => {
         }
       }
     }
+  });
+});
+
+describe("pentatonic and blues tonalities", () => {
+  const PENTATONIC = TONALITY_IDS.filter(isPentatonicTonality);
+  // Degrees of the parent key's triads that use only the scale's notes.
+  const INSIDE: Record<(typeof PENTATONIC)[number], number[]> = {
+    majorPentatonic: [1, 6],
+    majorBlues: [1, 6],
+    minorPentatonic: [1, 3],
+    minorBlues: [1, 3],
+  };
+
+  it("are exactly the four pentatonic and blues scales", () => {
+    expect(PENTATONIC).toEqual(["majorPentatonic", "minorPentatonic", "majorBlues", "minorBlues"]);
+  });
+
+  it.each(PENTATONIC)("%s takes its parent key's chords, on all 12 tonics", (id) => {
+    const parent = chordSource(id);
+    expect(parent).toBe(id.startsWith("major") ? "major" : "naturalMinor");
+    for (const pc of PITCH_CLASSES) {
+      for (const tonic of tonalitySpellings(pc, id)) {
+        const t = on(tonic, id);
+        const p = parentTonality(t);
+        expect(p.scale).toBe(parent);
+        expect(tonalityTriads(t)).toEqual(tonalityTriads(p));
+        expect(tonalitySevenths(t)).toEqual(tonalitySevenths(p));
+        expect(tonalityScale(t)).toEqual(tonalityScale(p));
+        expect(tonalityKey(t)).toEqual(tonalityKey(p));
+        expect(isMajorTonality(id)).toBe(parent === "major");
+        expect(characteristic(id).labels).toEqual([]);
+        // Every chord is named the same by identifyChords.
+        for (const chord of [...tonalityTriads(t), ...tonalitySevenths(t)]) {
+          const named = identifyChords(chord.notes.map(pitchClass), {
+            bass: pitchClass(chord.notes[0]!),
+          });
+          expect(
+            named.some(
+              (m) =>
+                pitchClass(m.chord.root) === pitchClass(chord.notes[0]!) &&
+                m.chord.quality.id === chord.quality,
+            ),
+            chord.symbol,
+          ).toBe(true);
+        }
+        // The scale's own notes are a part of the parent's (but the blue notes).
+        const own = tonalityNotes(t);
+        expect(own).toHaveLength(id.endsWith("Blues") ? 6 : 5);
+        const degrees = tonalityTriads(t)
+          .filter((c) => insideTonality(t, c.notes))
+          .map((c) => c.degree);
+        expect(degrees, `${formatTonality(t)}`).toEqual(INSIDE[id]);
+      }
+      // The tonic is spelled as the parent key spells it.
+      expect(tonalitySpellings(pc, id)).toEqual(tonalitySpellings(pc, parent));
+      expect(tonalityOnPitchClass(pc, id).tonic).toEqual(tonalityOnPitchClass(pc, parent).tonic);
+    }
+  });
+
+  it("names A blues and lists its notes", () => {
+    const t = on(note("A"), "minorBlues");
+    expect(formatTonality(t)).toBe("A blues");
+    expect(tonalityNotes(t).map(formatNote).join(" ")).toBe("A C D E♭ E G");
+    expect(tonalityLabel("minorPentatonic")).toBe("Minor pentatonic");
+    expect(insideTonality(t, [note("E", -1)])).toBe(true);
+    expect(insideTonality(t, [note("F")])).toBe(false);
+  });
+
+  it("suggests next chords from the parent key", () => {
+    const t = on(note("E"), "minorPentatonic");
+    expect(nextChords(t, 1)).toEqual(nextChords(parentTonality(t), 1));
   });
 });

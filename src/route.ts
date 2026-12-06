@@ -44,6 +44,7 @@ import {
   isProgressionId,
   isReadableTonic,
   isSpellingGroup,
+  isPentatonicTonality,
   isTonalityId,
   isNegativeAxis,
   type NegativeAxis,
@@ -826,7 +827,7 @@ function parseLink(
           tonic: t.tonic,
           id,
           ...(tags.length > 0 ? { tags } : {}),
-          ...(only !== null && isTonalityId(only) ? { only } : {}),
+          ...(only !== null && isTonalityId(only) && !isPentatonicTonality(only) ? { only } : {}),
           ...(query.get("lt") === "half" ? { leading: "halfDiminished" as const } : {}),
           ...(isNegativeAxis(query.get("mirror"))
             ? { mirror: query.get("mirror") as NegativeAxis }

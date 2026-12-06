@@ -32,6 +32,7 @@ import {
   commonSpellings,
   identifyQuality,
   TONALITY_IDS,
+  isPentatonicTonality,
   key,
   tonality,
   tonalitySpellings,
@@ -666,7 +667,10 @@ describe("progression links", () => {
     }
     for (const only of TONALITY_IDS) {
       const one = { page: "progression" as const, tonic: note("C"), id: "pop" as const, only };
-      expect(parseRouteStrict(formatRoute(one))).toEqual(one);
+      // No finished progression is pentatonic, so the filter leaves those out.
+      const back = parseRouteStrict(formatRoute(one));
+      if (isPentatonicTonality(only)) expect(back).not.toHaveProperty("only");
+      else expect(back).toEqual(one);
     }
   });
 
