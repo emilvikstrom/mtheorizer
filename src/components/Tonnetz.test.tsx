@@ -148,6 +148,20 @@ describe("Tonnetz", () => {
     expect(plan[0]).toHaveLength(7 * 3);
   });
 
+  it("plays a long cycle as loud as a short one", async () => {
+    render(<WithChain />);
+    const voices = async (cycle: string) => {
+      audio.play.mockClear();
+      await userEvent.click(screen.getByRole("button", { name: cycle }));
+      await userEvent.click(screen.getByRole("button", { name: "Play chain: from C major" }));
+      const [plan, , count] = audio.play.mock.calls[0] as unknown as [unknown[], unknown, number];
+      return { tones: plan.length, count };
+    };
+    expect(await voices("PL cycle (6 moves)")).toEqual({ tones: 7 * 3, count: 3 });
+    // Three tones sound at a time, however many chords the chain has.
+    expect(await voices("LR cycle (24 moves)")).toEqual({ tones: 25 * 3, count: 3 });
+  });
+
   it("builds a chain move by move, undoes and clears it", async () => {
     render(<WithChain />);
     expect(screen.getByRole("button", { name: "Undo last move" })).toBeDisabled();

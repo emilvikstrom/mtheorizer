@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { audioSupported, planProgression, playNotes, stopPlayback } from "../audio/playback";
+import {
+  audioSupported,
+  planProgression,
+  playNotes,
+  progressionVoices,
+  stopPlayback,
+} from "../audio/playback";
 import {
   type BuilderChord,
   type ChordQualityId,
@@ -120,8 +126,10 @@ export function CircleOfFifthsView({
   // The chain stops sounding when the key changes, when it is hidden and when the view is left.
   useEffect(() => () => stopPlayback(), [selected, fall]);
 
-  const playFall = () =>
-    playNotes(planProgression(chain.map(({ chord }) => chordOnKeyboard(chord).map((t) => t.midi))));
+  const playFall = () => {
+    const chords = chain.map(({ chord }) => chordOnKeyboard(chord).map((t) => t.midi));
+    playNotes(planProgression(chords), undefined, progressionVoices(chords));
+  };
 
   return (
     <>

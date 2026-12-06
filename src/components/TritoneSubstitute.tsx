@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { audioSupported, planProgression, playNotes } from "../audio/playback";
+import { audioSupported, planProgression, playNotes, progressionVoices } from "../audio/playback";
 import {
   type Chord,
   type ChordQualityId,
@@ -81,7 +81,10 @@ export function TritoneSubstitute({ chord, onOpen }: TritoneSubstituteProps) {
             type="button"
             className="play__button"
             aria-label={`Play ${original.symbol} then ${substitute.symbol}`}
-            onClick={() => playNotes(planProgression([midis(original), midis(substitute)]))}
+            onClick={() => {
+              const chords = [midis(original), midis(substitute)];
+              playNotes(planProgression(chords), undefined, progressionVoices(chords));
+            }}
           >
             ▶ Play {original.symbol} then {substitute.symbol}
           </button>

@@ -8,12 +8,22 @@ import {
   planPlayback,
   planProgression,
   playNotes,
+  progressionVoices,
   startLiveNote,
   stopAllLiveNotes,
   stopLiveNote,
   stopPlayback,
 } from "./playback";
 import { DEFAULT_AUDIO_SETTINGS, TIMBRES } from "./settings";
+
+describe("progressionVoices", () => {
+  it("is the size of the largest chord, however many chords there are", () => {
+    expect(progressionVoices([[60, 64, 67]])).toBe(3);
+    expect(progressionVoices(Array.from({ length: 25 }, () => [60, 64, 67]))).toBe(3);
+    expect(progressionVoices([[60, 64, 67], [55, 59, 62, 65], [60]])).toBe(4);
+    expect(progressionVoices([])).toBe(1);
+  });
+});
 
 describe("planProgression", () => {
   it("plays the chords one after another, each as a block", () => {
@@ -250,6 +260,22 @@ describe("playNotes", () => {
     peaks.length = 0;
     playNotes(planPlayback([60], "together"), { ...DEFAULT_AUDIO_SETTINGS, volume: 0.5 });
     expect(Math.max(...peaks)).toBeCloseTo(loud / 2, 9);
+  });
+
+  it("plays a long progression as loud as a short one", () => {
+    const chain = (length: number) =>
+      Array.from({ length }, (_, i) => (i % 2 === 0 ? [60, 64, 67] : [60, 63, 67]));
+    const peak = (chords: number[][]) => {
+      peaks.length = 0;
+      playNotes(planProgression(chords), DEFAULT_AUDIO_SETTINGS, progressionVoices(chords));
+      return Math.max(...peaks);
+    };
+    const short = peak(chain(7));
+    expect(peak(chain(25))).toBe(short);
+    // As loud as one of its chords played on its own.
+    peaks.length = 0;
+    playNotes(planPlayback([60, 64, 67], "together"), DEFAULT_AUDIO_SETTINGS);
+    expect(Math.max(...peaks)).toBe(short);
   });
 
   it("stopPlayback cuts off every tone that plays or is scheduled, and only once", () => {
