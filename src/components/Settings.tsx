@@ -205,6 +205,9 @@ export function Settings() {
                       </option>
                     ))}
                   </select>
+                  {open.firstFret !== undefined && (
+                    <span className="settings__short">short, starts at fret {open.firstFret}</span>
+                  )}
                 </li>
               );
             })}

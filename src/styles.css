@@ -2485,6 +2485,15 @@ body {
   min-height: 44px;
 }
 
+.fretboard__peg {
+  fill: var(--key-stroke);
+}
+
+.settings__short {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .midi__pedal {
   margin: 0;
   color: var(--muted);
@@ -2746,6 +2755,15 @@ body {
 
 .fret-picker__fret-number {
   min-height: 24px;
+}
+
+/* No fret here: below where a short string (the banjo's fifth) starts. */
+.fret-picker__cell.fret-picker__cell--none {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    color-mix(in srgb, var(--neck-fret) 35%, transparent) 6px 8px
+  );
 }
 
 .fret-picker__cell {

@@ -114,7 +114,7 @@ export type { GuitarOptions } from "./neck";
 
 /**
  * The piano, or a fretted instrument: `on=guitar`, `on=ukulele`, `on=bass`, `on=bass5`,
- * `on=mandolin`, or `on=custom` with the strings in `tune`.
+ * `on=mandolin`, `on=banjo`, or `on=custom` with the strings in `tune`.
  */
 export type Instrument = "piano" | StringInstrumentId;
 

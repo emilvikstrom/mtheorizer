@@ -85,6 +85,19 @@ describe("ChordFinder on a string instrument", () => {
     expect(document.querySelectorAll('.fret-picker__cell[aria-pressed="true"]')).toHaveLength(0);
   });
 
+  it("starts the banjo's short fifth string at the fifth fret", async () => {
+    const user = await playOn("banjo");
+    expect(screen.getByRole("group", { name: "Frets of the banjo" })).toBeInTheDocument();
+    // The fifth string can be played open (G) and from the fifth fret, where it is still G.
+    expect(cell(5, 0)).toHaveAttribute("aria-label", "String 5, open, G");
+    for (const fret of [1, 2, 3, 4, 5]) expect(cell(5, fret)).toBeNull();
+    expect(cell(5, 6)).toHaveAttribute("aria-label", "String 5, fret 6, G♯");
+    expect(document.querySelectorAll(".fret-picker__cell--none")).toHaveLength(5);
+    // Open G: all five strings open is G major over the D of the fourth string.
+    for (const string of [1, 2, 3, 4, 5]) await user.click(cell(string, 0));
+    expect(symbols()[0]).toBe("G/D");
+  });
+
   it("uses the tuning of the instrument: GCEA on the ukulele", async () => {
     const user = await playOn("ukulele");
     expect(document.querySelectorAll('.fret-picker__cell[data-fret="0"]')).toHaveLength(4);

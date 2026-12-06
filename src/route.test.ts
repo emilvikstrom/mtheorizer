@@ -131,7 +131,7 @@ describe("parseRoute", () => {
     "#/C/toString",
     "#/C/scale",
     "#/C/scale/bebop",
-    "#/C/major/extra/parts?on=banjo",
+    "#/C/major/extra/parts?on=sitar",
     "#/%E0%A4%A/major",
     "#garbage",
   ])("falls back to C major for %j", (hash) => {

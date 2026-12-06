@@ -6,6 +6,11 @@ import { midiOf } from "./voicing";
 export interface OpenString {
   readonly note: Note;
   readonly octave: number;
+  /**
+   * The fret a short string starts at, as the banjo's fifth string starts at the fifth: its open
+   * note sounds there, and it can only be fretted above it. Left out for a full-length string.
+   */
+  readonly firstFret?: number;
 }
 
 /**
@@ -22,7 +27,8 @@ export const STANDARD_TUNING: readonly OpenString[] = [
 ];
 
 /** The fretted string instruments the app shows besides the piano. */
-export type StringInstrumentId = "guitar" | "ukulele" | "bass" | "bass5" | "mandolin" | "custom";
+export type StringInstrumentId =
+  "guitar" | "ukulele" | "bass" | "bass5" | "mandolin" | "banjo" | "custom";
 
 export const STRING_INSTRUMENTS: Readonly<Record<StringInstrumentId, { readonly label: string }>> =
   {
@@ -31,6 +37,7 @@ export const STRING_INSTRUMENTS: Readonly<Record<StringInstrumentId, { readonly 
     bass: { label: "Bass" },
     bass5: { label: "5-string bass" },
     mandolin: { label: "Mandolin" },
+    banjo: { label: "Banjo" },
     // Any number of strings in any tuning, set on the settings page.
     custom: { label: "Custom" },
   };
@@ -38,7 +45,8 @@ export const STRING_INSTRUMENTS: Readonly<Record<StringInstrumentId, { readonly 
 export const STRING_INSTRUMENT_IDS = Object.keys(STRING_INSTRUMENTS) as StringInstrumentId[];
 
 /** The guitar tunings, then the one tuning of each other instrument (named after it). */
-export type TuningId = "standard" | "dropD" | "dadgad" | "ukulele" | "bass" | "bass5" | "mandolin";
+export type TuningId =
+  "standard" | "dropD" | "dadgad" | "ukulele" | "bass" | "bass5" | "mandolin" | "banjo";
 
 export interface Tuning {
   readonly id: TuningId | "custom";
@@ -124,6 +132,19 @@ export const TUNINGS: Readonly<Record<TuningId, Tuning>> = {
     rootInBass: false,
     openChordMaxFret: 4,
   },
+  // Five-string banjo in open G (gDGBD): the high g on the short fifth string starts at the fifth
+  // fret and is mostly left ringing as a drone, or not played.
+  banjo: {
+    id: "banjo",
+    label: "Open G (gDGBD)",
+    instrument: "banjo",
+    strings: [
+      ...stringsOf(["D", 4], ["B", 3], ["G", 3], ["D", 3]),
+      { note: note("G"), octave: 4, firstFret: 5 },
+    ],
+    rootInBass: false,
+    openChordMaxFret: 4,
+  },
 };
 
 /** The tunings the guitar can be in. The other instruments have one each. */
@@ -187,6 +208,17 @@ export function openStringMidi(open: OpenString): number {
 }
 
 /**
+ * The MIDI number `fret` sounds on `open` (0 = the open string), or undefined where the string
+ * has no such fret: frets 1–5 of the banjo's short fifth string, which starts at the fifth.
+ */
+export function placeMidi(open: OpenString, fret: number): number | undefined {
+  const start = open.firstFret ?? 0;
+  if (fret === 0) return openStringMidi(open);
+  if (fret <= start) return undefined;
+  return openStringMidi(open) + fret - start;
+}
+
+/**
  * Every place on the neck, from the open string up to `frets`, where one of
  * `tones` can be played. Each position carries the tone it belongs to, so it is
  * spelled as in the chord or scale (E♭ in E♭ minor, never D♯).
@@ -199,9 +231,9 @@ export function positionsOnNeck<T extends { readonly note: Note }>(
   const toneByPitchClass = new Map(tones.map((tone) => [pitchClass(tone.note), tone]));
   const positions: (T & NeckPlace)[] = [];
   tuning.forEach((open, index) => {
-    const openMidi = openStringMidi(open);
     for (let fret = 0; fret <= frets; fret++) {
-      const midi = openMidi + fret;
+      const midi = placeMidi(open, fret);
+      if (midi === undefined) continue;
       const tone = toneByPitchClass.get(midi % 12);
       if (tone) positions.push({ ...tone, string: index + 1, fret, midi });
     }
@@ -246,7 +278,8 @@ export function pickedMidi(
   return picks
     .flatMap((pick) => {
       const open = tuning[pick.string - 1];
-      return open ? [openStringMidi(open) + pick.fret] : [];
+      const midi = open && placeMidi(open, pick.fret);
+      return midi === undefined ? [] : [midi];
     })
     .sort((a, b) => a - b);
 }

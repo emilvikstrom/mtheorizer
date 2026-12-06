@@ -30,7 +30,8 @@ describe("ukulele, bass and mandolin in the route", () => {
     expect(formatRoute({ ...defaultChordRoute("ukulele"), tuning: "dropD", left: true })).toBe(
       "#/C/major?on=ukulele&hand=left",
     );
-    expect(parseRoute("#/G/scale/major?on=banjo")).toMatchObject({ instrument: "piano" });
+    expect(parseRoute("#/G/scale/major?on=sitar")).toMatchObject({ instrument: "piano" });
+    expect(parseRoute("#/G/scale/major?on=banjo")).toMatchObject({ instrument: "banjo" });
   });
 });
 
@@ -77,6 +78,25 @@ describe("the instrument picker", () => {
     expect(
       screen.getByRole("img", { name: /^5-string bass neck showing C major scale/ }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the banjo with its short fifth string and the open G chord", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Preset" }), "banjo");
+    expect(screen.getByText(/short, starts at fret 5/)).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Chords" }));
+    await user.click(screen.getByRole("radio", { name: "Fretboard" }));
+    expect(window.location.hash).toBe("#/C/major?on=banjo");
+    expect(container.querySelectorAll(".fretboard__string")).toHaveLength(5);
+    expect(container.querySelectorAll(".fretboard__peg")).toHaveLength(1);
+    expect(screen.getByRole("img", { name: /^Banjo neck showing C major/ })).toBeInTheDocument();
+    // No note is placed on the fifth string below the fifth fret.
+    for (const dot of highlightedFrets(container).filter((d) => d.startsWith("5/"))) {
+      const fret = Number(dot.split("/")[1]!.split(":")[0]);
+      expect(fret === 0 || fret >= 5, dot).toBe(true);
+    }
   });
 
   it("opens a left-handed bass from a link and names it in the saved choices", async () => {

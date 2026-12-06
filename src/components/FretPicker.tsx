@@ -4,7 +4,7 @@ import {
   type Tuning,
   commonSpellings,
   formatNote,
-  openStringMidi,
+  placeMidi,
 } from "../theory";
 
 interface FretPickerProps {
@@ -21,8 +21,9 @@ interface FretPickerProps {
 /** The note a place sounds, spelled the more common way (a place can't say C♯ from D♭). */
 function soundingName(tuning: Tuning, string: number, fret: number): string {
   const open = tuning.strings[string - 1];
-  if (!open) return "";
-  const [spelling] = commonSpellings((openStringMidi(open) + fret) % 12);
+  const midi = open && placeMidi(open, fret);
+  if (midi === undefined) return "";
+  const [spelling] = commonSpellings(midi % 12);
   return spelling ? formatNote(spelling) : "";
 }
 
@@ -52,6 +53,16 @@ export function FretPicker({ tuning, picks, onToggle, from = 1, name }: FretPick
               {formatNote(open.note)}
             </span>,
             ...FRETS.map((fret) => {
+              // A short string (the banjo's fifth) has no frets below where it starts.
+              if (placeMidi(open, fret) === undefined) {
+                return (
+                  <span
+                    key={`${string}-${fret}`}
+                    className="fret-picker__cell fret-picker__cell--none"
+                    aria-hidden="true"
+                  />
+                );
+              }
               const pressed = pressedAt.has(`${string}-${fret}`);
               const note = soundingName(tuning, string, fret);
               return (

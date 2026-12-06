@@ -286,11 +286,21 @@ function NeckDiagram({
       {tuning.strings.map((open, index) => {
         const string = index + 1;
         const y = stringY(string);
+        // A short string (the banjo's fifth) begins at the fret it starts at, with a peg there (at
+        // the edge when it starts past the window, so the way it is shortened still shows).
+        const startsAt =
+          open.firstFret === undefined
+            ? 0
+            : Math.max(0, Math.min(view.frets, open.firstFret - view.firstFret + 1));
+        const startX = NECK_START + startsAt * FRET_WIDTH;
         return (
           <g key={string}>
+            {startsAt > 0 && startsAt <= view.frets && (
+              <circle className="fretboard__peg" cx={mx(startX)} cy={y} r={3.5} />
+            )}
             <line
               className="fretboard__string"
-              x1={mx(NECK_START)}
+              x1={mx(startX)}
               y1={y}
               x2={mx(neckEnd)}
               y2={y}
