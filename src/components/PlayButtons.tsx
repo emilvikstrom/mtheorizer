@@ -7,13 +7,15 @@ interface PlayButtonsProps {
   kind: "chord" | "scale";
   /** What is played, for the accessible names, e.g. "C major". */
   name: string;
+  /** The view's own buttons, kept at the bottom of a phone's screen while the page scrolls. */
+  dock?: boolean;
 }
 
 /** Buttons that play the chord (together or broken) or the scale through Web Audio. */
-export function PlayButtons({ midis, kind, name }: PlayButtonsProps) {
+export function PlayButtons({ midis, kind, name, dock = false }: PlayButtonsProps) {
   if (!audioSupported()) return null;
   return (
-    <div className="play" role="group" aria-label="Listen">
+    <div className={dock ? "play play--dock" : "play"} role="group" aria-label="Listen">
       {kind === "chord" ? (
         <>
           <button

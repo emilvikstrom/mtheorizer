@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { swipeStep } from "../swipe";
 import {
   viewPitches,
   STRING_INSTRUMENTS,
@@ -428,6 +429,7 @@ export function Fretboard({
   const [wanted, setWanted] = useState<Wanted>(
     start ? { fret: start.firstFret, key: viewKey(start) } : { fret: 1, key: "" },
   );
+  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
   const index = nearestIndex(views, wanted);
   const view = views[index];
   const noun = kind === "shape" ? "Shape" : "Position";
@@ -467,6 +469,15 @@ export function Fretboard({
     const next = views[index + delta];
     if (next) setWanted({ fret: next.firstFret, key: viewKey(next) });
   };
+  // A finger swiped sideways across the neck steps along it, like the arrows.
+  const onPointerDown = (e: React.PointerEvent) => {
+    swipeFrom.current = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY };
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const from = swipeFrom.current;
+    swipeFrom.current = null;
+    if (from) step(swipeStep(e.clientX - from.x, e.clientY - from.y, left));
+  };
 
   return (
     <figure className="fretboard">
@@ -494,16 +505,23 @@ export function Fretboard({
           →
         </button>
       </div>
-      <NeckDiagram
-        view={view}
-        description={description}
-        tuning={tuning}
-        left={left}
-        display={display}
-        sounding={sounding}
-        shared={shared}
-        marks={marks}
-      />
+      <div
+        className="fretboard__swipe"
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => (swipeFrom.current = null)}
+      >
+        <NeckDiagram
+          view={view}
+          description={description}
+          tuning={tuning}
+          left={left}
+          display={display}
+          sounding={sounding}
+          shared={shared}
+          marks={marks}
+        />
+      </div>
       {without && <p className="fretboard__omitted">{without}</p>}
       <ToneLegend
         {...legend}

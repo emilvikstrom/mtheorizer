@@ -530,6 +530,7 @@ function ChordView({
         midis={onNeck ? neckPitches : keys.map((k) => k.midi)}
         kind="chord"
         name={chord.name}
+        dock
       />
       <ShareExport key={chord.name} title={chord.name} notes={chord.tones.map((t) => t.note)} />
       <InstrumentView
@@ -605,6 +606,7 @@ function ScaleView({
         midis={onNeck ? neckPitches : keys.map((k) => k.midi)}
         kind="scale"
         name={scale.name}
+        dock
       />
       <ShareExport key={scale.name} title={scale.name} notes={scale.tones.map((t) => t.note)} />
       <InstrumentView

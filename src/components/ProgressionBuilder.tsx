@@ -487,7 +487,7 @@ export function ProgressionBuilder({
         </div>
 
         {audioSupported() && steps.length > 0 && (
-          <div className="play" role="group" aria-label="Listen">
+          <div className="play play--dock" role="group" aria-label="Listen">
             <button
               type="button"
               className="play__button"

@@ -3939,3 +3939,78 @@ body {
 .tonnetz__play {
   justify-self: start;
 }
+
+/* Phones and touch screens (X-15): every target at least 44 px, and the play buttons of the view
+   stay at the bottom of the screen while the controls above them are in use. */
+@media (max-width: 640px), (pointer: coarse) {
+  .play__button,
+  .saved__open,
+  .saved__pin,
+  .finder__tag,
+  .toggle,
+  .pivots__select,
+  .sound__reset {
+    min-height: 44px;
+  }
+
+  .saved__open,
+  .saved__pin,
+  .fit__chord,
+  .tonnetz__button,
+  .quality-group__options .picker__option {
+    min-width: 44px;
+  }
+
+  .saved__clear,
+  .controls__note a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  details > summary,
+  .finder__tonality summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    list-style: none;
+  }
+
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* The marker that `display: flex` takes away from a summary, drawn again. */
+  details > summary::before {
+    content: "▸";
+    margin-right: 6px;
+  }
+
+  details[open] > summary::before {
+    content: "▾";
+  }
+
+  .tonnetz__toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .play--dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-inline: -8px;
+    padding: 8px;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(4px);
+  }
+}
+
+/* The neck takes sideways swipes itself (to step along it) and leaves up and down to the page. */
+.fretboard__swipe {
+  touch-action: pan-y pinch-zoom;
+}
