@@ -1,5 +1,5 @@
 import { type CSSProperties, useState } from "react";
-import { audioSupported, planProgression, playNotes } from "../audio/playback";
+import { audioSupported, planProgression, playNotes, progressionVoices } from "../audio/playback";
 import {
   type BuilderChord,
   CADENCES,
@@ -163,7 +163,9 @@ function Cadences({ t }: { t: Tonality }) {
                 type="button"
                 className="play__button"
                 aria-label={`Play ${cadenceName.toLowerCase()} cadence in ${name}`}
-                onClick={() => playNotes(planProgression(midis))}
+                onClick={() =>
+                  playNotes(planProgression(midis), undefined, progressionVoices(midis))
+                }
               >
                 ▶ Play
               </button>
