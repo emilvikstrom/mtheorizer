@@ -32,28 +32,67 @@ Idéer i ungefärlig prioritetsordning inom varje grupp. Bryt ner och flytta upp
 
 ### M8 – Harmoni och progressioner (fördjupande teori)
 
-_Inget just nu._
+Från en genomgång av appen med jazzmusikerns ögon (2026-12-06). Felen först, sedan det som saknas.
+
+Fel:
+
+- [ ] **M8-14** Skalor över förminskade septimackord: C°7 visar ingen "Scales that fit" alls. `diminished7` saknas i `CHORD_SCALES` (`chordScales.ts`), och reservvägen tittar bara på sjutonsskalor, så den åttatoniga hel–halv-skalan kan aldrig komma med
+  - Acceptans: °7 på alla 12 grundtoner föreslår hel–halv förminskad skala först (tabelltest), och reservvägen kan ge skalor med fler än sju toner när ett ackord saknar egen lista
+- [ ] **M8-15** Skalor över 7♯9 och 7♭9: 7♯9 föreslår bara alterad skala, men halv–hel förminskad har både ♯9 och ren 13 och hör hemma där. För 7♭9 står frygisk dominant före halv–hel, vilket bara stämmer på väg till moll; förklara skillnaden (♭13 eller 13) i stället för att bara ordna listan
+  - Acceptans: 7♯9 ger alterad och halv–hel, 7♭9 ger halv–hel, frygisk dominant och alterad med en rad om när vilken passar, tabelltestat på alla 12 grundtoner
+- [ ] **M8-16** Ingen tritonussubstitution för sus-ackord: C7sus4 får i dag F♯7sus4, som inte delar någon ton och som ingen spelar. Panelen visas bara när ackordet har en tritonus mellan ters och septima (eller ett förminskat ackord som delas, som vid 7♭9)
+  - Acceptans: 7sus4, 9sus4, 13sus4 och 7sus4♭9 visar ingen tritonuspanel; 7, 7♭9, 7♯9 och 13 gör det som förut (komponenttest)
+
+Saknas:
+
+- [ ] **M8-17** Shell voicings och ledtonslinjer: ett visningsval för ackord och progressioner med bara grundton, ters och septima (shell), och i progressionsvyn ledtonslinjen (3 och 7) genom en ii–V–I, där septiman faller ett halvt steg till nästa ters
+  - Acceptans: ii7–V7–Imaj7 i alla 12 tonarter ger ledtoner som rör sig högst ett helt steg (tabelltest), och pianot och notsystemet visar shell-läget
+- [ ] **M8-18** Rootless voicings (A- och B-läge): fyrtonsläget utan grundton som jazzpianister spelar (3–5–7–9 och 7–9–3–5, med 13 i stället för 5 på dominanter), valbart vid ackord och som "Smooth voicing"-alternativ i progressionsvyn, där A och B växlar genom en ii–V–I
+  - Acceptans: m7, 7 och maj7 på alla 12 grundtoner ger rätt stavade A- och B-lägen inom C3–C5 (tabelltest), och ii–V–I växlar A–B–A
+- [ ] **M8-19** Jazzprogressioner: jazzblues (I7 IV7 I7 I7 · IV7 ♯IV°7 I7 VI7 · ii7 V7 I7 VI7 ii7 V7), Bird blues, rhythm changes (A-delen och bryggan med kvintfallsdominanter), Coltrane changes, kedjor av ii–V genom flera tonarter och Lady Bird-turnaround. Kräver ackord utanför tonarten i en färdig progression, som ragtime redan har
+  - Acceptans: varje ny progression stavas rätt i alla 12 tonarter (tabelltest) och har taggen jazz
+- [ ] **M8-20** Progressionsbyggaren för hela låtar: utvidgade ackord (9, 11, 13, ♭9, ♯11), tritonussubstitution och tillhörande ii (ii av V7/V) som val på ett ackord, två ackord i en takt och plats för en 32-takters AABA-form. Kan behöva brytas ner (ackordstorlek, substitution, taktindelning, längd)
+  - Acceptans: Autumn Leaves-formen går att bygga, delas som länk och spelas upp
+- [ ] **M8-21** Fler bebopskalor: bebop dur (med ♯5) och bebop dorisk/moll (med ♮3 som genomgång), som data i `scales.ts` och i gruppen Bebop, med i ackord–skala-förslagen för maj7/6 och m7
+  - Acceptans: skalorna stavas rätt på alla 12 grundtoner (tabelltest) och visas under Bebop i skalväljaren
 
 ### M9 – Öva
 
-_Inget just nu._
+- [ ] **M9-04** Hörselträning för jazzackord: en nivå i lyssningsövningen med dominantens färger (7, 9, 13, 7♭9, 7♯9, 7♯11, 7alt, 7sus4) och en med maj7, maj7♯11, 6/9, m7, m6 och m(maj7)
+  - Acceptans: nivåerna finns i `listeningQuiz.ts`, rättas av teorimodulen och "My mix-ups" fungerar för dem
 
 ### UI – Städning av gränssnittet, fortsättning
 
 _Inget just nu._
 
+### M6 – Ackord (fel från jazzgenomgången)
+
+- [ ] **M6-09** C11 utan ters: `dominant11` har i dag durtersen med, så E och F ligger en liten nona isär, ett ljud man undviker. I jazz betyder C11 utan ters (B♭/C). Tersen ska åtminstone märkas som "Often left out", och helst lämnas ute som i 13-ackordet där 11 redan utelämnas
+  - Acceptans: C11 på alla 12 grundtoner har ingen ters eller en valfri ters (tabelltest), och namngivningen i ackordbyggaren och tolkningen av "C11" ger fortfarande C11
+- [ ] **M6-10** Snedackord med en bas utanför ackordet: `C/D` ger i dag "D is not a tone of C, so it opens in root position" och basen försvinner. D/C, A♭/G, C/D och F/G är vardag i jazz och pop. Basen ska visas på pianot och halsen, ingå i uppspelningen och stå kvar i namnet och länken
+  - Acceptans: C/D, D/C och F/G visar och spelar basen under ackordet i alla 12 tonarter, och länken öppnar samma snedackord igen
+- [ ] **M6-11** Fler ackordsymboler i fältet: `7alt` (G7alt, tolkas som 7♯5♯9 eller visas med alterad skala, beslut i uppgiften) och `mi`/`mi7`/`mi9` som i Real Book. Kontrollera samtidigt `Csus7`
+  - Acceptans: G7alt, Cmi7, Cmi9 och Cmi7♭5 tolkas på alla 12 grundtoner (tabelltest i `chordParse.test.ts`)
+
 ### X – Tvärgående förbättringar
 
 Gränssnitt:
+
+- [ ] **X-24** Transponerande instrument: ett val på inställningssidan för B♭-, E♭- och F-instrument (trumpet, tenor- och altsax, valthorn) som visar ackord, skalor och notskrift i instrumentets stämning, med klingande tonart utskriven bredvid. Ihågkommet och i delningslänken (inte i adressfältet, se X-23)
+  - Acceptans: Cmaj7 klingande visas som Dmaj7 för B♭ och Amaj7 för E♭, stavat rätt i alla 12 tonarter (tabelltest), och uppspelningen klingar fortfarande Cmaj7
 
 - [ ] **X-14b** Tillgänglighet, uppföljning: prova appen med en riktig skärmläsare (VoiceOver och NVDA), särskilt piltangenterna på det spelbara pianot (M9-01b), svarsknapparna efter ett svar i förteckensövningen (M9-03d, de har nu ✓ och ✗ med text för skärmläsare i CSS) och spelraden som ligger kvar i botten på mobil. Tillgänglighetsträdet är kontrollerat, men inte hur det låter
   - Acceptans: varje flik går att använda med VoiceOver i Safari och NVDA i Firefox, och fynden är åtgärdade eller ligger som egna uppgifter
 
 Ljud och in/ut:
 
-_Inget just nu._
+- [ ] **X-17e** Swing och komp vid uppspelning: progressioner kan spelas med swingåttondelar, ett enkelt komp (ackord på 2 och 4 eller Charleston-rytm) och en gående bas som tar grundtonen på ettan och närmar sig nästa grundton kromatiskt eller diatoniskt. Valet ligger bland ljudinställningarna
+  - Acceptans: uppspelningsplanen (ren funktion i `playback.ts`) har rätt antal slag per takt och swingförhållande, och basen landar på varje ackords grundton på ettan (test)
 
 Instrument och kvalitet:
+
+- [ ] **G-08** Jazzgrepp på gitarr: drop 2-lägen på strängarna 1–4 och 2–5, drop 3 med basen på sjätte och femte strängen, och shell-grepp (grundton, ters, septima) som eget greppval bredvid de nuvarande grundlägesgreppen
+  - Acceptans: maj7, 7, m7 och m7♭5 på alla 12 grundtoner ger spelbara drop 2- och drop 3-grepp i alla fyra omvändningar inom fyra band (tabelltest i `guitarShapes.test.ts`)
 
 - [ ] **X-21c** Notfont i appen: klaverna och förtecknen ritas med systemets typsnitt för musiktecken. I Linux-Chromium i Docker (skärmbilderna i X-21b) står basklaven ungefär en halv linje för högt, på macOS sitter den rätt. Lägg med ett fritt notfont (till exempel Noto Music, delmängd med klaverna, ♭ ♯ 𝄪 𝄫) som webbfont så att notsystemet ser likadant ut överallt
   - Acceptans: klaverna sitter på rätt linje i Chromium, Firefox och WebKit i Docker och på macOS, fonten cachas av service workern, och baselines är omskrivna
