@@ -100,6 +100,14 @@ export function planProgression(
   );
 }
 
+/**
+ * How many tones of a progression sound at once: the size of its largest chord. Passed to
+ * `playNotes` as `voices`, so that a long progression plays as loud as a short one.
+ */
+export function progressionVoices(chords: readonly (readonly number[])[]): number {
+  return Math.max(1, ...chords.map((midis) => midis.length));
+}
+
 let context: AudioContext | undefined;
 
 /** The tones that are sounding or scheduled, so that they can be cut off. */

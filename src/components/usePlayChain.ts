@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { PROGRESSION_STEP, planProgression, playNotes, stopPlayback } from "../audio/playback";
+import {
+  PROGRESSION_STEP,
+  planProgression,
+  playNotes,
+  progressionVoices,
+  stopPlayback,
+} from "../audio/playback";
 import { getAudioSettings } from "../audio/settings";
 import { soundingRound, useSounding } from "../audio/sounding";
 
@@ -32,7 +38,7 @@ export function usePlayChain(voicings: readonly (readonly number[])[]) {
     clear();
     stopPlayback();
     const round = soundingRound();
-    const seconds = playNotes(planProgression(voicings));
+    const seconds = playNotes(planProgression(voicings), undefined, progressionVoices(voicings));
     const { tempo } = getAudioSettings();
     const step = PROGRESSION_STEP / (tempo > 0 ? tempo : 1);
     const after = (time: number, next: typeof now) =>
