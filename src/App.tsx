@@ -34,6 +34,7 @@ import {
   neckOf,
   storedInstrument,
   storedLookupSetup,
+  useNoteNaming,
   useRoute,
   withNeck,
 } from "./route";
@@ -94,6 +95,8 @@ const TABS: readonly TabItem<Tab>[] = [
 ];
 
 export function App() {
+  // First, so that every note below is named the chosen way.
+  const naming = useNoteNaming();
   const route = useRoute();
   const tab: Tab =
     route.page === "circle"
@@ -220,7 +223,14 @@ export function App() {
 
       <Tabs label="Views" tabs={TABS} value={tab} onChange={showTab} />
 
-      <div className="app__panel" role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+      <div
+        // Drawn afresh when the naming changes, so that no remembered text keeps the old names.
+        key={naming}
+        className="app__panel"
+        role="tabpanel"
+        id={panelId(tab)}
+        aria-labelledby={tabId(tab)}
+      >
         {route.page === "circle" ? (
           <CircleOfFifthsView
             value={route.key}

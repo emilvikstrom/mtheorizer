@@ -17,7 +17,14 @@ _Inget just nu._
 
 ## Nästa
 
-_Inget just nu. Bryt ner nästa uppgifter från **Senare**._
+X-16 (språk och notnamn) är nedbruten. Notnamnen är klara (X-16a), resten:
+
+- [ ] **X-16b** Nashville-nummer: progressionsvyn och progressionsbyggaren kan visa ackorden som nummer i tonarten (1 5 6m 4, ♭7 i mixolydiskt) i stället för ackordnamn. Ett visningsval bredvid de romerska siffrorna, i länken och ihågkommet
+  - Acceptans: varje färdig progression i alla 12 tonarter ger samma nummer oavsett tonart (tabelltest), och lånade ackord och sekundärdominanter får ♭/♯ och "/" som i romerska siffror (♭6, 5/5)
+- [ ] **X-16c** Svenska i gränssnittet, grunden: all gränssnittstext i skalet (sidhuvud, flikar, inställningssidan) går via översättningsfiler (`src/i18n/en.ts`, `sv.ts`) och en funktion `t()`, språkval på inställningssidan, `lang=sv` i länken och ihågkommet. Regeln i CLAUDE.md om engelsk gränssnittstext skrivs om
+  - Acceptans: ett test ser att `sv` har varje nyckel som `en` har, och appen startar på svenska från en länk med `lang=sv`
+- [ ] **X-16d** Svenska i gränssnittet, vyerna: ackord, skalor, kvintcirkeln, progressioner, "What chord is this?", Tonnetz och övningarna översätts en vy i taget (kan delas upp vidare per vy). Teorins namn på ackord och skalor ("major seventh", "dorian") behöver egna översättningar
+  - Acceptans: ingen engelsk gränssnittstext kvar med `lang=sv` (ett test som letar efter de engelska strängarna i varje flik)
 
 ## Senare
 
@@ -41,8 +48,6 @@ Gränssnitt:
 
 - [ ] **X-14b** Tillgänglighet, uppföljning: prova appen med en riktig skärmläsare (VoiceOver och NVDA), särskilt piltangenterna på det spelbara pianot (M9-01b), svarsknapparna efter ett svar i förteckensövningen (M9-03d, de har nu ✓ och ✗ med text för skärmläsare i CSS) och spelraden som ligger kvar i botten på mobil. Tillgänglighetsträdet är kontrollerat, men inte hur det låter
   - Acceptans: varje flik går att använda med VoiceOver i Safari och NVDA i Firefox, och fynden är åtgärdade eller ligger som egna uppgifter
-- [ ] **X-16** Språk och notnamn: gränssnittet på svenska och engelska, och val av notnamn (B / H som i Sverige och Tyskland, där B♭ heter B; solfège do–re–mi; Nashville-nummer)
-  - Acceptans: all gränssnittstext ligger i översättningsfiler, och språk och notnamn ligger i länken och minns. Notnamnen är en visningsfråga över de stavade tonerna, inte en ändring i teorin (H för B, B för B♭, His för B♯). Regeln i CLAUDE.md om engelsk gränssnittstext uppdateras
 
 Ljud och in/ut:
 
@@ -55,6 +60,7 @@ Instrument och kvalitet:
 
 ## Klart
 
+- [x] **X-16a** Notnamn (2026-12-06): inställningssidan har "Note names" med engelska namn (C D E F G A B, B♭), tyska och nordiska (H för B, B för B♭, His, Hisis och Heses för de andra B-tonerna) och fast do (Do Re Mi Fa Sol La Si, med förtecknen kvar). Namnen är en visningsfråga över de stavade tonerna (`noteNameIn` i `notes.ts`, tabelltestad för varje stavning av alla 12 tonklasser), så teorin ändras inte. Appen sätter namngivningen innan den ritar (`useNoteNaming`, `setNoteNaming`), och `formatNote` och ackordsymbolerna följer den. Valet ligger i länken (`names=h`, `names=do`, sist i varje länk som appen skriver) och minns. Fältet för ackordsymboler visar och läser alltid engelska namn (`inEnglish`), eftersom B där betyder B och inte B♭. X-16 är nedbruten i X-16b–X-16d under **Nästa**
 - [x] **X-14** Tillgänglighet (2026-12-06): axe körs i testsviten för alla vyer och ämnen (`src/a11y.test.tsx`, WCAG 2.1 A och AA och bästa praxis, utom kontrast som jsdom inte kan mäta) och i Playwright (`e2e/tests/a11y.e2e.ts`) med kontrast, i ljust och mörkt tema. Inga brott återstår. Det som behövde rättas var regeln om att den synliga texten ska ingå i namnet (WCAG 2.5.3): knapparnas namn börjar nu med det som står på dem ("Play chord: C major, together", "I C Tonic: open C in Chords", "V7/V D7 → G, F♯ from outside the key: …", "On circle: show V7/V on the circle"), med mellanrum mellan delarna i ackordknapparna, och hittaren fick en h2 före progressionens namn. Playwright tabbar igenom varje vy och kontrollerar att varje kontroll som får fokus syns ändras (en fokusring som reserv för allt som saknar egen). `prefers-reduced-motion` stänger av alla övergångar och animationer. Grundtonen bärs inte bara av färg: den är en romb på halsen, har en liten romb på pianotangenten, och teckenförklaringen visar samma former. Rätt och fel svar i övningarna får ✓ och ✗ med text för skärmläsare. Riktig skärmläsare är inte provad, se X-14b
 - [x] **X-15** Mobilanpassning (2026-12-06): på smala skärmar (högst 640 px) och pekskärmar fastnar spelknapparna i ackord-, skal- och progressionsvyerna i botten av skärmen (`PlayButtons dock`, `.play--dock`), så att man kan välja ackord högst upp och spela utan att skrolla. Alla knappar, länkar, val och `<summary>` är minst 44 × 44 px där (pianots tangenter och strängvalets rutor är rutnät och undantas). Halsen bläddras med svepning åt sidan, som pilarna. På en vänsterhänt hals är riktningen spegelvänd, och lodräta rörelser lämnas åt sidans skrollning (`swipeStep`, `touch-action: pan-y`). Musen sveper inte. Playwright-testet `mobile.e2e.ts` kontrollerar 375 × 812 och 812 × 375 med pekskärm: ingen vy skrollar åt sidan, inga mål under 44 px, spelraden ligger mot skärmens nederkant och en svepning går till nästa grepp. Baslinjen för C-dur är omtagen efter oktavvalet (X-13b)
 - [x] **G-06b** Banjo med kort femte sträng (2026-12-06): banjon i öppen G (gDGBD) finns som instrument (`on=banjo`) och som förval på inställningssidan, tillsammans med dubbel C (gCGCD). En sträng kan ha ett första band (`OpenString.firstFret`). Den korta femte strängen kan spelas öppen eller från femte bandet, där den fortfarande klingar G (`placeMidi`). `positionsOnNeck`, greppsökningen, "What chord is this?" och skalsökaren lägger inga toner under strängens första band. Greppen får lämna den korta strängen orörd, men strängarna 1–4 spelas alltid. Halsritningen börjar den femte strängen vid bandet med en stämskruv, inställningssidan skriver "short, starts at fret 5", och strängvalet visar de band som saknas som skrafferade rutor. Stämningslänken skriver första bandet som `G4/5`. Tabelltestat: G 00000, C 02012, Em 02002 och Am x2212, och för alla 12 grundtoner används den korta strängen aldrig under femte bandet

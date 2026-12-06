@@ -8,7 +8,9 @@ import {
   defaultProgressionRoute,
   formatLegacyChordRoute,
   formatRoute,
+  namingOfHash,
   parseRoute,
+  withNaming,
   parseRouteStrict,
 } from "./route";
 import { hashOf } from "./saved";
@@ -1064,5 +1066,27 @@ describe("build links", () => {
       expect(parseRoute(hash), hash).toEqual({ page: "build", tonality: cMajor, steps: [] });
       expect(parseRouteStrict(hash), hash).toBeUndefined();
     }
+  });
+});
+
+describe("note names in the link", () => {
+  it("reads names=h and names=do, and takes anything else as English", () => {
+    expect(namingOfHash("#/C/major?names=h")).toBe("german");
+    expect(namingOfHash("#/C/major?on=guitar&names=do")).toBe("solfege");
+    expect(namingOfHash("#/C/major?names=x")).toBe("english");
+    expect(namingOfHash("#/C/major")).toBeUndefined();
+  });
+
+  it("writes the naming last, replaces an old one and leaves English out", () => {
+    expect(withNaming("#/C/major", "german")).toBe("#/C/major?names=h");
+    expect(withNaming("#/C/major?on=guitar&tune=E2,A2", "solfege")).toBe(
+      "#/C/major?on=guitar&tune=E2,A2&names=do",
+    );
+    expect(withNaming("#/C/major?names=h&on=guitar", "english")).toBe("#/C/major?on=guitar");
+    expect(withNaming("#/C/major?names=h", "english")).toBe("#/C/major");
+  });
+
+  it("leaves the route itself alone", () => {
+    expect(parseRoute("#/Bb/major?names=h")).toEqual(parseRoute("#/Bb/major"));
   });
 });

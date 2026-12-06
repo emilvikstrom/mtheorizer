@@ -18,11 +18,14 @@ import {
   noteEquals,
   openStringMidi,
   presetFor,
+  type NoteNaming,
+  noteNaming,
 } from "../theory";
+import { chooseNaming } from "../route";
 import { type NeckSetup, neckTuning, rememberNeck, setupFor, storedNeck, withHand } from "../neck";
 import { audioSupported } from "../audio/playback";
 import { Fretboard } from "./Fretboard";
-import { OptionPicker } from "./OptionPicker";
+import { OptionPicker, type PickerOption } from "./OptionPicker";
 import { SoundSettings } from "./SoundSettings";
 import { ThemeSwitch } from "./ThemeSwitch";
 
@@ -94,6 +97,12 @@ function addedString(strings: readonly OpenString[]): OpenString {
  * as it is set up. The choice is remembered in the browser and used by every neck in the app. The
  * sound and the colour theme are set here too.
  */
+const NAMING_OPTIONS: readonly PickerOption<NoteNaming>[] = [
+  { value: "english", label: "C D E F G A B (English, B♭)" },
+  { value: "german", label: "C D E F G A H (German and Nordic, B = B♭)" },
+  { value: "solfege", label: "Do Re Mi Fa Sol La Si (fixed do)" },
+];
+
 export function Settings() {
   const [setup, setSetup] = useState<NeckSetup>(storedNeck);
   const tuning = neckTuning(setup);
@@ -241,6 +250,23 @@ export function Settings() {
           <SoundSettings open />
         </section>
       )}
+
+      <section className="settings" aria-labelledby="settings-names">
+        <h2 id="settings-names" className="settings__heading">
+          Note names
+        </h2>
+        <p className="settings__text">
+          How notes and chords are named on every page. The notes stay the same: B♭ is still B♭,
+          only its name changes. Chord symbols are still typed with English names.
+        </p>
+        <OptionPicker
+          legend="Names"
+          name="settings-names"
+          options={NAMING_OPTIONS}
+          value={noteNaming()}
+          onChange={chooseNaming}
+        />
+      </section>
 
       <section className="settings" aria-labelledby="settings-theme">
         <h2 id="settings-theme" className="settings__heading">

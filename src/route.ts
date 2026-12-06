@@ -1,5 +1,9 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import {
+  NOTE_NAMINGS,
+  type NoteNaming,
+  noteNaming,
+  setNoteNaming,
   ALL_SPELLING_GROUPS,
   type BuilderChord,
   DEFAULT_LISTENING_LEVEL,
@@ -911,6 +915,60 @@ function parseLink(
   };
 }
 
+// --- Note names: a display choice for every page, in the link and remembered ---
+
+const NAMING_STORAGE_KEY = "mtheorizer.noteNames";
+/** The value of `names=` in a link for each naming; English, the default, has none. */
+const NAMING_PARAMS: Record<Exclude<NoteNaming, "english">, string> = {
+  german: "h",
+  solfege: "do",
+};
+
+/** The naming a link asks for with `names=h` or `names=do`, if it asks. */
+export function namingOfHash(hash: string): NoteNaming | undefined {
+  const queryAt = hash.indexOf("?");
+  if (queryAt === -1) return undefined;
+  const value = new URLSearchParams(hash.slice(queryAt + 1)).get("names");
+  if (value === null) return undefined;
+  const found = Object.entries(NAMING_PARAMS).find(([, param]) => param === value);
+  return found ? (found[0] as NoteNaming) : "english";
+}
+
+/** `hash` with `names=` for `naming`, replacing any it had, and without one for English. */
+export function withNaming(hash: string, naming: NoteNaming): string {
+  const queryAt = hash.indexOf("?");
+  const path = queryAt === -1 ? hash : hash.slice(0, queryAt);
+  // Taken apart by hand: URLSearchParams would escape the commas and slashes other parameters use.
+  const rest =
+    queryAt === -1
+      ? []
+      : hash
+          .slice(queryAt + 1)
+          .split("&")
+          .filter((p) => !p.startsWith("names="));
+  if (naming !== "english") rest.push(`names=${NAMING_PARAMS[naming]}`);
+  return rest.length > 0 ? `${path}?${rest.join("&")}` : path;
+}
+
+/** The naming chosen last time, for links that do not say. */
+export function storedNaming(): NoteNaming {
+  try {
+    const value = window.localStorage.getItem(NAMING_STORAGE_KEY);
+    if ((NOTE_NAMINGS as readonly string[]).includes(value ?? "")) return value as NoteNaming;
+  } catch {
+    // Storage can be blocked; fall through to the default.
+  }
+  return "english";
+}
+
+function rememberNaming(naming: NoteNaming) {
+  try {
+    window.localStorage.setItem(NAMING_STORAGE_KEY, naming);
+  } catch {
+    // Not remembering is fine.
+  }
+}
+
 // --- The URL as app state ---------------------------------------------------
 
 const listeners = new Set<() => void>();
@@ -930,7 +988,7 @@ const currentHash = () => window.location.hash;
 
 /** Show `route`: adds a history entry, so the back button returns to the previous view. */
 export function navigate(route: Route, options: { replace?: boolean } = {}) {
-  const hash = formatRoute(route);
+  const hash = withNaming(formatRoute(route), noteNaming());
   if (route.page === "chord" || route.page === "scale") {
     rememberInstrument(route.instrument);
     const neck = neckOf(route);
@@ -940,6 +998,29 @@ export function navigate(route: Route, options: { replace?: boolean } = {}) {
   if (hash === window.location.hash) return;
   if (options.replace) window.history.replaceState(null, "", hash);
   else window.history.pushState(null, "", hash);
+  for (const listener of listeners) listener();
+}
+
+/**
+ * How notes are named: from the link when it says, else as chosen last time. Sets the naming the
+ * theory module formats notes with, so call it before anything is drawn.
+ */
+export function useNoteNaming(): NoteNaming {
+  const hash = useSyncExternalStore(subscribe, currentHash);
+  const fromLink = namingOfHash(hash);
+  const naming = fromLink ?? storedNaming();
+  setNoteNaming(naming);
+  useEffect(() => {
+    if (fromLink) rememberNaming(fromLink);
+  }, [fromLink]);
+  return naming;
+}
+
+/** Choose how notes are named, on this page and from now on. */
+export function chooseNaming(naming: NoteNaming) {
+  rememberNaming(naming);
+  setNoteNaming(naming);
+  window.history.replaceState(null, "", withNaming(window.location.hash || "#/", naming));
   for (const listener of listeners) listener();
 }
 

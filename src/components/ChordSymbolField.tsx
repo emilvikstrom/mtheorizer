@@ -5,6 +5,7 @@ import {
   chordFromSpec,
   chordSymbolFor,
   formatNote,
+  inEnglish,
   inversionCount,
   inversionSymbol,
   parseChordSymbol,
@@ -49,11 +50,12 @@ export function ChordSymbolField({
   const messageId = `${id}-message`;
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
 
-  const chord = chordFromSpec(root, spec);
   const currentKey = keyOf(root, spec, inversion);
   // A draft belongs to one chord: once another one is open, the field follows it.
   const active = draft && draft.key === currentKey ? draft : undefined;
-  const text = active ? active.text : inversionSymbol(chord, inversion);
+  const text = active
+    ? active.text
+    : inEnglish(() => inversionSymbol(chordFromSpec(root, spec), inversion));
 
   const read = (value: string) => {
     if (value.trim() === "") {

@@ -71,9 +71,65 @@ function accidentalSymbol(accidental: Accidental): string {
   return accidental > 0 ? "♯".repeat(accidental) : "♭".repeat(-accidental);
 }
 
-/** Display name with proper music symbols, e.g. "E♭", "F♯", "C". */
-export function formatNote(n: Note): string {
+/**
+ * Ways of naming notes. "english": C D E F G A B with B♭. "german", as in Germany and the Nordic
+ * countries: the B is called H, B♭ is called B, and the other B's follow H (His, Heses).
+ * "solfege": fixed do, Do Re Mi Fa Sol La Si, with the accidental signs.
+ */
+export const NOTE_NAMINGS = ["english", "german", "solfege"] as const;
+export type NoteNaming = (typeof NOTE_NAMINGS)[number];
+
+const SOLFEGE: Record<Letter, string> = {
+  C: "Do",
+  D: "Re",
+  E: "Mi",
+  F: "Fa",
+  G: "Sol",
+  A: "La",
+  B: "Si",
+};
+
+/** The German names of the B's, by accidental. */
+const GERMAN_B: Record<number, string> = { [-2]: "Heses", [-1]: "B", 0: "H", 1: "His", 2: "Hisis" };
+
+/** The name of a spelled note in one way of naming notes. Only the name changes, never the note. */
+export function noteNameIn(n: Note, naming: NoteNaming): string {
+  if (naming === "solfege") return SOLFEGE[n.letter] + accidentalSymbol(n.accidental);
+  if (naming === "german" && n.letter === "B") {
+    return GERMAN_B[n.accidental] ?? `H${accidentalSymbol(n.accidental)}`;
+  }
   return n.letter + accidentalSymbol(n.accidental);
+}
+
+// How notes are named on the page. A display choice, set by the app before it draws; the
+// theory itself works on spelled notes and never on these names.
+let activeNaming: NoteNaming = "english";
+
+export function setNoteNaming(naming: NoteNaming): void {
+  activeNaming = naming;
+}
+
+export function noteNaming(): NoteNaming {
+  return activeNaming;
+}
+
+/**
+ * Runs `fn` with English note names, for text that is read back, such as a chord symbol to edit
+ * (where B means B natural).
+ */
+export function inEnglish<T>(fn: () => T): T {
+  const before = activeNaming;
+  activeNaming = "english";
+  try {
+    return fn();
+  } finally {
+    activeNaming = before;
+  }
+}
+
+/** Display name with proper music symbols, e.g. "E♭", "F♯", "C", in the chosen naming. */
+export function formatNote(n: Note): string {
+  return noteNameIn(n, activeNaming);
 }
 
 /** Plain ASCII name, e.g. "Eb", "F#", "C". Handy for ids and URLs. */
