@@ -23,6 +23,7 @@ import {
   keyScale,
   keySignature,
   keysAt,
+  modesOfKey,
   parallelKey,
   relativeKey,
   subdominantKey,
@@ -64,13 +65,17 @@ function signatureText(key: Key): string {
 const tonicOf = (k: Key) => formatNote(k.tonic);
 
 /** One sentence on where `topic` is found on the circle for `value`. */
-function onTheCircle(topic: KeyTopic, value: Key, axis: NegativeAxis): string {
+function onTheCircle(topic: KeyTopic, value: Key, axis: NegativeAxis, modes: boolean): string {
   const major = value.mode === "major";
   const sub = tonicOf(subdominantKey(value));
   const dom = tonicOf(dominantKey(value));
   const home = tonicOf(value);
   switch (topic) {
     case "chords":
+      if (modes) {
+        const tonics = modesOfKey(value).map(({ tonic }) => formatNote(tonic));
+        return `${home}'s sector holds the seven modes with its notes, one per ring from lydian outside to locrian inside: ${tonics.join(", ")}. Their tonics are the roots of the key's chords, so each has its step number. Pick another key and the sector turns with it.`;
+      }
       return major
         ? `The outlined block: ${sub}, ${home} and ${dom} (IV, I, V) side by side on the outer ring, their relative minors (ii, vi, iii) on the ring inside, and vii° on the innermost ring. Pick another key and the block turns with it.`
         : `The outlined block: ${sub}m, ${home}m and ${dom}m (iv, i, v) side by side on the minor ring, their relative majors (VI, III, VII) outside them, and ii° on the innermost ring. Pick another key and the block turns with it.`;
@@ -108,6 +113,8 @@ interface KeyDetailsProps {
   /** The negative-harmony axis, when the link holds it. */
   axis?: NegativeAxis;
   onAxis?: (axis: NegativeAxis) => void;
+  /** The circle shows the circle of modes, so "On the circle" describes its rings. */
+  modes?: boolean;
 }
 
 /**
@@ -125,6 +132,7 @@ export function KeyDetails({
   onTopic,
   axis: axisProp,
   onAxis,
+  modes = false,
 }: KeyDetailsProps) {
   const [ownTopic, setOwnTopic] = useState<KeyTopic>("chords");
   const topic = topicProp ?? ownTopic;
@@ -201,7 +209,7 @@ export function KeyDetails({
       >
         <p className="key-details__circle">
           <span className="key-details__circle-label">On the circle: </span>
-          {onTheCircle(topic, value, axis)}
+          {onTheCircle(topic, value, axis, modes)}
         </p>
         {topic === "chords" ? (
           <KeyChords value={value} onOpenChord={onOpenChord} />
