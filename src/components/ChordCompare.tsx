@@ -1,12 +1,14 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { audioSupported, planProgression, playNotes } from "../audio/playback";
-import type { ChordVs } from "../route";
+import type { ChordVs, ChordVsScale } from "../route";
 import type { ToneDisplay } from "../toneLabels";
 import {
   type Chord,
   type ChordSpec,
+  type NeckView,
   type Note,
   type ScaleId,
+  type SpelledScale,
   type Tuning,
   SCALE_GROUPS,
   SCALES,
@@ -18,13 +20,18 @@ import {
   compareChords,
   formatCommonTone,
   formatNote,
+  matchingShapes,
   nearestQuality,
+  openStringMidi,
   pitchClass,
   preferredRootSpelling,
+  scaleHighlights,
   scaleLabel,
   scaleOnKeyboard,
   scaleOnPitchClass,
+  scalePositions,
   scalesForChord,
+  spellScale,
 } from "../theory";
 import { ChordSymbolField } from "./ChordSymbolField";
 import { Fretboard } from "./Fretboard";
@@ -84,40 +91,56 @@ function ToneList({
   );
 }
 
-/** A chord on the neck, with the tones it shares with the other chord marked. */
-function NeckOf({
-  chord,
+const shapesOf = (chord: Chord, tuning: Tuning) =>
+  chordShapes(chordHighlights(chord), tuning.strings, {
+    rootInBass: tuning.rootInBass,
+    openChordMaxFret: tuning.openChordMaxFret,
+  });
+
+/**
+ * Both chords on the neck, with their common tones marked. Each opens on the shape that keeps
+ * the most fingers in place from the other's (`matchingShapes`), and stepping along one neck
+ * leaves the other where it is.
+ */
+function NecksOf({
+  first,
+  second,
   shared,
   neck,
   display,
 }: {
-  chord: Chord;
+  first: Chord;
+  second: Chord;
   shared: ReadonlySet<number>;
   neck: { tuning: Tuning; left: boolean };
   display: ToneDisplay;
 }) {
-  const tones = useMemo(() => chordHighlights(chord), [chord]);
   const { tuning } = neck;
-  const shapes = useMemo(
-    () =>
-      chordShapes(tones, tuning.strings, {
-        rootInBass: tuning.rootInBass,
-        openChordMaxFret: tuning.openChordMaxFret,
-      }),
-    [tones, tuning],
-  );
-  return (
+  const firstShapes = useMemo(() => shapesOf(first, tuning), [first, tuning]);
+  const secondShapes = useMemo(() => shapesOf(second, tuning), [second, tuning]);
+  const pair = matchingShapes(firstShapes, secondShapes);
+  // A new pair of chords opens on their new matching shapes.
+  const key = `${first.name}|${second.name}|${tuning.strings.map(openStringMidi).join(",")}`;
+  const one = (chord: Chord, shapes: readonly NeckView[], start: NeckView | undefined) => (
     <Fretboard
+      key={`${chord === first ? "first" : "second"}|${key}`}
       views={shapes}
       kind="shape"
-      tones={tones}
+      tones={chordHighlights(chord)}
       name={chord.name}
       legend={LEGEND}
       tuning={tuning}
       left={neck.left}
       display={display}
       shared={shared}
+      {...(start ? { start } : {})}
     />
+  );
+  return (
+    <>
+      {one(first, firstShapes, pair?.[0])}
+      {one(second, secondShapes, pair?.[1])}
+    </>
   );
 }
 
@@ -200,10 +223,13 @@ export function ChordCompare({
         <ToneList chord={second} shared={sharedPitchClasses} label={second.symbol} />
       </ul>
       {neck ? (
-        <>
-          <NeckOf chord={first} shared={sharedPitchClasses} neck={neck} display={display} />
-          <NeckOf chord={second} shared={sharedPitchClasses} neck={neck} display={display} />
-        </>
+        <NecksOf
+          first={first}
+          second={second}
+          shared={sharedPitchClasses}
+          neck={neck}
+          display={display}
+        />
       ) : (
         <>
           <Piano
@@ -246,20 +272,56 @@ export function ChordCompare({
 }
 
 const SCALE_LEGEND = { root: "Tonic", tone: "Scale tone" };
+
+/** The scale's positions on the neck, with the chord's tones marked as common tones. */
+function ScaleNeck({
+  scale,
+  neck,
+  shared,
+}: {
+  scale: SpelledScale;
+  neck: { tuning: Tuning; left: boolean };
+  shared: ReadonlySet<number>;
+}) {
+  const tones = useMemo(() => scaleHighlights(scale), [scale]);
+  const views = useMemo(() => scalePositions(tones, neck.tuning.strings), [tones, neck.tuning]);
+  return (
+    <Fretboard
+      views={views}
+      kind="position"
+      tones={tones}
+      name={scale.name}
+      legend={SCALE_LEGEND}
+      tuning={neck.tuning}
+      left={neck.left}
+      display="names"
+      shared={shared}
+    />
+  );
+}
 const TONICS = Array.from({ length: 12 }, (_, pc) => pc);
 
 /** Starting scale: the first one listed for the chord, on the chord's own root. */
-function startingScale(chord: Chord): { pc: number; id: ScaleId } {
-  return { pc: pitchClass(chord.root), id: scalesForChord(chord)[0] ?? "major" };
+function startingScale(chord: Chord): ChordVsScale {
+  const scaleId = scalesForChord(chord)[0] ?? "major";
+  return { tonic: scaleOnPitchClass(pitchClass(chord.root), scaleId).tonic, scaleId };
+}
+
+interface ChordScaleCompareProps {
+  chord: Chord;
+  /** The scale the chord is held against, or undefined while there is none. */
+  value: ChordVsScale | undefined;
+  onChange: (value: ChordVsScale | undefined) => void;
+  /** A string instrument to show the scale on instead of the keyboard (the piano when absent). */
+  neck?: { tuning: Tuning; left: boolean };
 }
 
 /**
  * Hold the open chord against a scale: which of the chord's tones the scale has, as a sentence,
- * a list marked in words, and the scale on a keyboard with the chord's keys marked.
+ * a list marked in words, and the scale on a keyboard or the neck with the chord's tones marked.
  */
-export function ChordScaleCompare({ chord }: { chord: Chord }) {
-  const [pick, setPick] = useState<{ pc: number; id: ScaleId } | undefined>(undefined);
-  if (!pick) {
+export function ChordScaleCompare({ chord, value, onChange, neck }: ChordScaleCompareProps) {
+  if (!value) {
     return (
       <section className="compare" aria-labelledby="compare-scale-title">
         <h3 id="compare-scale-title" className="compare__title">
@@ -269,7 +331,7 @@ export function ChordScaleCompare({ chord }: { chord: Chord }) {
           <button
             type="button"
             className="play__button"
-            onClick={() => setPick(startingScale(chord))}
+            onClick={() => onChange(startingScale(chord))}
           >
             Compare with a scale
           </button>
@@ -278,7 +340,11 @@ export function ChordScaleCompare({ chord }: { chord: Chord }) {
     );
   }
 
-  const scale = scaleOnPitchClass(pick.pc, pick.id);
+  const scale = spellScale(value.tonic, value.scaleId);
+  const pc = pitchClass(value.tonic);
+  // A tonic or scale picked from the lists is spelled the usual way for that scale.
+  const pick = (tonicPc: number, scaleId: ScaleId) =>
+    onChange({ tonic: scaleOnPitchClass(tonicPc, scaleId).tonic, scaleId });
   const result = compareChordWithScale(chord, scale);
   const keys = scaleOnKeyboard(scale, 4);
   const outside = result.outside.map((t) => formatNote(t.tone.note));
@@ -293,12 +359,14 @@ export function ChordScaleCompare({ chord }: { chord: Chord }) {
           <span>Scale tonic</span>
           <select
             className="pivots__select"
-            value={pick.pc}
-            onChange={(e) => setPick({ ...pick, pc: Number(e.target.value) })}
+            value={pc}
+            onChange={(e) => pick(Number(e.target.value), value.scaleId)}
           >
-            {TONICS.map((pc) => (
-              <option key={pc} value={pc}>
-                {formatNote(scaleOnPitchClass(pc, pick.id).tonic)}
+            {TONICS.map((tonicPc) => (
+              <option key={tonicPc} value={tonicPc}>
+                {tonicPc === pc
+                  ? formatNote(value.tonic)
+                  : formatNote(scaleOnPitchClass(tonicPc, value.scaleId).tonic)}
               </option>
             ))}
           </select>
@@ -307,8 +375,8 @@ export function ChordScaleCompare({ chord }: { chord: Chord }) {
           <span>Scale</span>
           <select
             className="pivots__select"
-            value={pick.id}
-            onChange={(e) => setPick({ ...pick, id: e.target.value as ScaleId })}
+            value={value.scaleId}
+            onChange={(e) => pick(pc, e.target.value as ScaleId)}
           >
             {SCALE_GROUPS.map((group) => (
               <optgroup key={group.id} label={group.name}>
@@ -361,15 +429,19 @@ export function ChordScaleCompare({ chord }: { chord: Chord }) {
           </ul>
         </li>
       </ul>
-      <Piano
-        tones={keys}
-        name={scale.name}
-        legend={SCALE_LEGEND}
-        display="names"
-        shared={result.sharedPitchClasses}
-      />
+      {neck ? (
+        <ScaleNeck key={scale.name} scale={scale} neck={neck} shared={result.sharedPitchClasses} />
+      ) : (
+        <Piano
+          tones={keys}
+          name={scale.name}
+          legend={SCALE_LEGEND}
+          display="names"
+          shared={result.sharedPitchClasses}
+        />
+      )}
       <div className="compare__actions">
-        <button type="button" className="play__button" onClick={() => setPick(undefined)}>
+        <button type="button" className="play__button" onClick={() => onChange(undefined)}>
           Stop comparing with a scale
         </button>
       </div>

@@ -369,7 +369,13 @@ export function App() {
             {scaleMode}
             <ScaleFinder
               notes={route.notes}
-              onChange={(notes) => navigate({ page: "scaleFinder", notes }, { replace: true })}
+              {...(route.tonic !== undefined ? { tonic: route.tonic } : {})}
+              onChange={(notes, tonic) =>
+                navigate(
+                  { page: "scaleFinder", notes, ...(tonic !== undefined ? { tonic } : {}) },
+                  { replace: true },
+                )
+              }
               onOpen={(scale) =>
                 navigate({
                   page: "scale",

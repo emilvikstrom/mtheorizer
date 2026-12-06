@@ -28,13 +28,14 @@ function soundingName(tuning: Tuning, string: number, fret: number): string {
 
 /**
  * A neck to press on: one button for every string and fret from the open string to
- * the twelfth fret (or the window `from` picks). String 1 is on top, as in tablature. Each string takes one
- * pressed place, and pressing it again lets go.
+ * the twelfth fret (or the window `from` picks). String 1 is on top, as in tablature. Every place
+ * in `picks` is shown pressed; what a press does is up to `onToggle` (the chord finder keeps one
+ * place per string).
  */
 export function FretPicker({ tuning, picks, onToggle, from = 1, name }: FretPickerProps) {
   // The open string, then a window of frets.
   const FRETS = [0, ...Array.from({ length: FRET_WINDOW }, (_, i) => from + i)];
-  const fretOn = new Map(picks.map((p) => [p.string, p.fret]));
+  const pressedAt = new Set(picks.map((p) => `${p.string}-${p.fret}`));
   return (
     <div className="fret-picker" role="group" aria-label={`Frets of the ${name}`}>
       <div className="fret-picker__grid">
@@ -51,7 +52,7 @@ export function FretPicker({ tuning, picks, onToggle, from = 1, name }: FretPick
               {formatNote(open.note)}
             </span>,
             ...FRETS.map((fret) => {
-              const pressed = fretOn.get(string) === fret;
+              const pressed = pressedAt.has(`${string}-${fret}`);
               const note = soundingName(tuning, string, fret);
               return (
                 <button

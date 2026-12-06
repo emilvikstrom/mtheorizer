@@ -1022,6 +1022,88 @@ describe("App", () => {
       expect(window.location.hash).toBe("#/scale-finder?notes=9,0,4");
     });
 
+    it("keeps the scale a chord is held against in the link", async () => {
+      const user = userEvent.setup();
+      window.location.hash = "#/C/major7?on=piano";
+      render(<App />);
+      await user.click(screen.getByRole("button", { name: "Compare with a scale" }));
+      expect(window.location.hash).toBe("#/C/major?with=maj7&on=piano&vsscale=C-major");
+      await user.selectOptions(screen.getByLabelText("Scale"), "dorian");
+      expect(window.location.hash).toBe("#/C/major?with=maj7&on=piano&vsscale=C-dorian");
+      expect(screen.getByText(/2 of 4 tones of Cmaj7 are in C dorian scale/)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Stop comparing with a scale" }));
+      expect(window.location.hash).toBe("#/C/major?with=maj7&on=piano");
+    });
+
+    it("picks the scale finder's notes on the piano and lets any of them be the tonic", async () => {
+      const user = userEvent.setup();
+      window.location.hash = "#/scale-finder";
+      render(<App />);
+      await user.click(screen.getByRole("radio", { name: "Piano" }));
+      for (const key of ["D4", "F4", "A5"]) {
+        await user.click(screen.getByRole("button", { name: key }));
+      }
+      expect(window.location.hash).toBe("#/scale-finder?notes=2,5,9");
+      // A picked note shows pressed in both octaves.
+      expect(screen.getByRole("button", { name: "A4" })).toHaveAttribute("aria-pressed", "true");
+      expect(document.querySelector(".suggestion__symbol")?.textContent).toMatch(/^D /);
+
+      await user.click(screen.getByRole("radio", { name: "F" }));
+      expect(window.location.hash).toBe("#/scale-finder?notes=2,5,9&tonic=5");
+      expect(document.querySelector(".suggestion__symbol")?.textContent).toMatch(/^F /);
+
+      // Letting go of another note keeps the chosen tonic; letting go of the tonic drops it.
+      await user.click(screen.getByRole("button", { name: "A4" }));
+      expect(window.location.hash).toBe("#/scale-finder?notes=2,5&tonic=5");
+      await user.click(screen.getByRole("button", { name: "F4" }));
+      expect(window.location.hash).toBe("#/scale-finder?notes=2");
+    });
+
+    it("picks the scale finder's notes on the neck, marking every place they sound", async () => {
+      const user = userEvent.setup();
+      window.location.hash = "#/scale-finder?notes=4&tonic=4";
+      render(<App />);
+      await user.click(screen.getByRole("radio", { name: "Fretboard" }));
+      // E sounds on both open E strings, among other places.
+      for (const name of ["String 1, open, E", "String 6, open, E", "String 2, fret 5, E"]) {
+        expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+      }
+      await user.click(screen.getByRole("button", { name: "String 5, fret 2, B" }));
+      expect(window.location.hash).toBe("#/scale-finder?notes=4,11&tonic=4");
+      expect(screen.getByRole("button", { name: "String 2, open, B" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      // Pressing any place of a picked note lets go of the note.
+      await user.click(screen.getByRole("button", { name: "String 2, open, B" }));
+      expect(window.location.hash).toBe("#/scale-finder?notes=4&tonic=4");
+    });
+
+    it("writes the notes of a MIDI keyboard to the scale finder link", async () => {
+      const user = userEvent.setup();
+      const input = { name: "Test Keys", onmidimessage: null as ((e: unknown) => void) | null };
+      const access = { inputs: { values: () => [input][Symbol.iterator]() }, onstatechange: null };
+      Object.defineProperty(navigator, "requestMIDIAccess", {
+        value: async () => access,
+        configurable: true,
+      });
+      try {
+        window.location.hash = "#/scale-finder";
+        render(<App />);
+        await user.click(screen.getByRole("radio", { name: "Piano" }));
+        await user.click(screen.getByRole("button", { name: "Connect a MIDI keyboard" }));
+        await screen.findByText("Connected: Test Keys");
+        // Two Gs an octave apart count as one note.
+        for (const midi of [55, 59, 62, 67]) {
+          act(() => input.onmidimessage?.({ data: new Uint8Array([0x90, midi, 90]) }));
+        }
+        await user.click(screen.getByRole("button", { name: "Use these keys" }));
+        expect(window.location.hash).toBe("#/scale-finder?notes=7,11,2");
+      } finally {
+        delete (navigator as unknown as Record<string, unknown>).requestMIDIAccess;
+      }
+    });
+
     it("shows the new modes of melodic and harmonic minor", async () => {
       const user = userEvent.setup();
       window.location.hash = "#/E/scale/phrygianDominant?on=piano";

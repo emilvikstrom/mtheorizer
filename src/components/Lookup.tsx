@@ -19,6 +19,7 @@ import { TritoneSubstitute } from "./TritoneSubstitute";
 import {
   type ChordRoute,
   type ChordVs,
+  type ChordVsScale,
   displayOptions,
   formatRoute,
   guitarOptions,
@@ -311,6 +312,11 @@ export function Lookup({ route, onChange: onRoute }: LookupProps) {
             delete rest.vs;
             onChange(vs ? { ...rest, vs } : rest);
           }}
+          onCompareScale={(vsScale) => {
+            const rest = { ...route };
+            delete rest.vsScale;
+            onChange(vsScale ? { ...rest, vsScale } : rest);
+          }}
           onOpenRoot={(newRoot) => onChange({ ...route, root: newRoot, inversion: 0 })}
           onOpenChord={(newRoot, quality) =>
             onChange({ ...route, root: newRoot, spec: specOf(quality), inversion: 0 })
@@ -455,11 +461,13 @@ function ChordView({
   onOpenChord,
   onOpenScale,
   onCompare,
+  onCompareScale,
 }: {
   route: ChordRoute;
   spec: ChordSpec;
   display: ToneDisplay;
   onCompare: (vs: ChordVs | undefined) => void;
+  onCompareScale: (vsScale: ChordVsScale | undefined) => void;
   onOpenRoot: (root: Note) => void;
   /** Open another chord: a root and a named quality. */
   onOpenChord: (root: Note, quality: ChordQualityId) => void;
@@ -510,7 +518,12 @@ function ChordView({
         display={display}
         neck={instrument === "piano" ? undefined : { tuning, left: route.left === true }}
       />
-      <ChordScaleCompare key={`scale-${chord.name}`} chord={chord} />
+      <ChordScaleCompare
+        chord={chord}
+        value={route.vsScale}
+        onChange={onCompareScale}
+        neck={instrument === "piano" ? undefined : { tuning, left: route.left === true }}
+      />
       <TritoneSubstitute chord={chord} onOpen={onOpenChord} />
       <SameNotesAsChord chord={chord} onOpen={onOpenRoot} />
       <ScalesThatFit chord={chord} onOpen={onOpenScale} />

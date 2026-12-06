@@ -338,3 +338,37 @@ export function scalePositions(
     muted: [],
   }));
 }
+
+/** The places (string and fret) two views both mark. */
+export function sharedPlaces(a: NeckView, b: NeckView): number {
+  const marked = new Set(a.positions.map((p) => `${p.string}-${p.fret}`));
+  return b.positions.filter((p) => marked.has(`${p.string}-${p.fret}`)).length;
+}
+
+/**
+ * The shape of each chord to show side by side when two chords are compared: the pair that
+ * shares the most places on the neck (fingers that stay put). Among pairs that share as many,
+ * the one whose shapes lie closest together, then the one lowest on the neck. Undefined when
+ * either chord has no shape.
+ */
+export function matchingShapes(
+  first: readonly NeckView[],
+  second: readonly NeckView[],
+): readonly [NeckView, NeckView] | undefined {
+  let best: { pair: [NeckView, NeckView]; shared: number; gap: number; low: number } | undefined;
+  for (const a of first) {
+    for (const b of second) {
+      const shared = sharedPlaces(a, b);
+      const gap = Math.abs(a.firstFret - b.firstFret);
+      const low = Math.min(a.firstFret, b.firstFret);
+      if (
+        !best ||
+        shared > best.shared ||
+        (shared === best.shared && (gap < best.gap || (gap === best.gap && low < best.low)))
+      ) {
+        best = { pair: [a, b], shared, gap, low };
+      }
+    }
+  }
+  return best?.pair;
+}

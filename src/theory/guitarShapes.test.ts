@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CHORD_QUALITY_IDS, type ChordQualityId, chordOnPitchClass } from "./chords";
 import { TUNING_IDS, TUNINGS } from "./fretboard";
 import {
+  matchingShapes,
+  sharedPlaces,
   chordShapes,
   fingeringFor,
   formatFingering,
@@ -283,5 +285,44 @@ describe("omittedTones", () => {
     expect(omittedTones(noFifth!, c9).map((t) => t.role)).toEqual(["fifth"]);
     const c = chordHighlights(chordOnPitchClass(0, "major"));
     expect(chordShapes(c).every((s) => omittedTones(s, c).length === 0)).toBe(true);
+  });
+});
+
+describe("matching shapes of two chords", () => {
+  it("puts C next to Am where they keep the most fingers in place", () => {
+    // Open C and open Am share three places; C at the eighth fret and Am at the fifth share four.
+    const c = shapesOf(0, "major");
+    const am = shapesOf(9, "minor");
+    const open = [c.find((v) => formatShape(v) === "x 3 2 0 1 0")!, am[0]!] as const;
+    expect(formatShape(open[1])).toBe("x 0 2 2 1 0");
+    expect(sharedPlaces(...open)).toBe(3);
+    const pair = matchingShapes(c, am);
+    expect(pair && pair.map((v) => formatShape(v))).toEqual(["8 7 5 5 5 8", "5 7 7 5 5 8"]);
+    expect(pair && sharedPlaces(...pair)).toBe(4);
+  });
+
+  it.each([
+    ["the relative minor", 9, "minor"],
+    ["the dominant", 7, "major"],
+    ["the subdominant", 5, "major"],
+    ["the parallel minor", 0, "minor"],
+  ] as const)(
+    "finds no pair sharing more places, for every root against %s",
+    (_, step, quality) => {
+      for (const pc of PITCH_CLASSES) {
+        const first = shapesOf(pc, "major");
+        const second = shapesOf((pc + step) % 12, quality);
+        const pair = matchingShapes(first, second);
+        expect(pair, `${pc}`).toBeDefined();
+        const best = Math.max(...first.flatMap((a) => second.map((b) => sharedPlaces(a, b))));
+        expect(sharedPlaces(...pair!), `${pc}`).toBe(best);
+        // Chords a fourth or fifth apart (or the relative) always share a fretted place somewhere.
+        if (quality !== "minor" || step !== 0) expect(best, `${pc}`).toBeGreaterThan(0);
+      }
+    },
+  );
+
+  it("has nothing to match when a chord has no shape", () => {
+    expect(matchingShapes([], shapesOf(0, "major"))).toBeUndefined();
   });
 });
