@@ -1,4 +1,4 @@
-import { formatRoute, storedInstrument } from "../route";
+import { formatLocation, storedInstrument } from "../route";
 import {
   type Key,
   MODE_IDS,
@@ -82,7 +82,7 @@ export function ModeMap({ selected }: { selected: Key }) {
                     <td key={pc} className={pc === selectedPc ? "mode-map__selected" : undefined}>
                       <a
                         className="mode-map__cell"
-                        href={formatRoute({
+                        href={formatLocation({
                           page: "scale",
                           root: on.tonic,
                           scaleId: mode,

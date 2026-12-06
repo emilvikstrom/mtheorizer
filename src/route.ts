@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import {
   NOTE_NAMINGS,
   type NoteNaming,
-  noteNaming,
   setNoteNaming,
   ALL_SPELLING_GROUPS,
   type BuilderChord,
@@ -70,8 +69,9 @@ import {
   tonality,
   tuningFor,
 } from "./theory";
-import { type GuitarOptions, type NeckSetup, rememberNeck, storedNeck } from "./neck";
+import { DEFAULT_NECK, type GuitarOptions, type NeckSetup, rememberNeck, storedNeck } from "./neck";
 import { DEFAULT_TONE_DISPLAY, type ToneDisplay, isToneDisplay } from "./toneLabels";
+import { readSetting, writeSetting } from "./storage";
 
 export type { GuitarOptions } from "./neck";
 
@@ -107,6 +107,12 @@ export type { GuitarOptions } from "./neck";
  *   #/scale-finder?notes=0,4,7&tonic=4  the same, with E as the tonic
  *   #/C/major?on=custom&tune=D4,A3,F3,C3,G2,C2  a neck of any strings: open strings from string 1,
  *                                  letter, `s`/`b`, octave
+ *
+ * The settings in these links (`on`, `tuning`, `tune`, `hand`, `show` and `names`) are only
+ * written into links to share (`shareUrl`) and into saved choices. The address bar never has
+ * them (`formatLocation`): they are remembered in the browser and filled in from there. A link
+ * that has them is taken as a choice of those settings, and they are then dropped from the
+ * address bar. "What chord is this?" on the remembered neck is `#/identify?neck=1` there.
  *
  * The chord is a base chord (`major`, `minor`, `diminished`, `augmented`, `sus2`,
  * `sus4` or `power`) and the qualities in `with`. Qualities that do not fit the
@@ -309,40 +315,24 @@ const isInstrument = (value: unknown): value is Instrument =>
 
 /** The instrument used last time, for links that do not say. */
 export function storedInstrument(): Instrument {
-  try {
-    const value = window.localStorage.getItem(STORAGE_KEY);
-    if (isInstrument(value)) return value;
-  } catch {
-    // Storage can be blocked; fall through to the default.
-  }
-  return "piano";
+  const value = readSetting(STORAGE_KEY);
+  if (!isInstrument(value) || value === "piano") return "piano";
+  // A neck is the one set up now, which the settings page may have changed since.
+  return storedNeck().instrument;
 }
 
 function rememberInstrument(instrument: Instrument) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, instrument);
-  } catch {
-    // Not remembering is fine.
-  }
+  writeSetting(STORAGE_KEY, instrument);
 }
 
 /** The tone display used last time, for links that do not say. */
 export function storedToneDisplay(): ToneDisplay {
-  try {
-    const value = window.localStorage.getItem(SHOW_STORAGE_KEY);
-    if (isToneDisplay(value)) return value;
-  } catch {
-    // Storage can be blocked; fall through to the default.
-  }
-  return DEFAULT_TONE_DISPLAY;
+  const value = readSetting(SHOW_STORAGE_KEY);
+  return isToneDisplay(value) ? value : DEFAULT_TONE_DISPLAY;
 }
 
 function rememberToneDisplay(show: ToneDisplay) {
-  try {
-    window.localStorage.setItem(SHOW_STORAGE_KEY, show);
-  } catch {
-    // Not remembering is fine.
-  }
+  writeSetting(SHOW_STORAGE_KEY, show);
 }
 
 /** The display option of `route`, for carrying it over to another route. */
@@ -391,6 +381,46 @@ function storedOptions(instrument: Instrument): GuitarOptions {
 export function storedLookupSetup(): { instrument: Instrument } & GuitarOptions {
   const instrument = storedInstrument();
   return { instrument, ...storedOptions(instrument) };
+}
+
+/** `route` on the instrument and neck remembered now, whatever it was shown on before. */
+export function withStoredSetup<R extends LookupRoute>(route: R): R {
+  const next: Record<string, unknown> = { ...route };
+  delete next.tuning;
+  delete next.strings;
+  delete next.left;
+  return { ...next, ...storedLookupSetup() } as unknown as R;
+}
+
+/** What a link that leaves out the settings is shown with: the instrument and the neck. */
+export interface LinkDefaults {
+  readonly instrument: Instrument;
+  readonly neck: NeckSetup;
+}
+
+/** The settings remembered in the browser, for reading a link from the address bar. */
+export const storedDefaults = (): LinkDefaults => ({
+  instrument: storedInstrument(),
+  neck: storedNeck(),
+});
+
+function linkDefaults(fallback: Instrument | LinkDefaults): LinkDefaults {
+  if (typeof fallback !== "string") return fallback;
+  return {
+    instrument: fallback,
+    neck: fallback === "piano" ? DEFAULT_NECK : { instrument: fallback },
+  };
+}
+
+/** The tuning and hand of the default neck, when `instrument` is that neck. */
+function defaultNeckOptions(defaults: LinkDefaults, instrument: Instrument): GuitarOptions {
+  if (instrument === "piano" || defaults.neck.instrument !== instrument) return {};
+  const { tuning, strings, left } = defaults.neck;
+  return {
+    ...(tuning ? { tuning } : {}),
+    ...(strings ? { strings } : {}),
+    ...(left ? { left } : {}),
+  };
 }
 
 export const defaultChordRoute = (instrument: Instrument = "piano"): ChordRoute => ({
@@ -584,16 +614,20 @@ function parseNeckOptions(instrument: Instrument, query: URLSearchParams): Guita
   };
 }
 
-function parseIdentify(query: URLSearchParams): IdentifyRoute {
+function parseIdentify(query: URLSearchParams, defaults: LinkDefaults): IdentifyRoute {
   const on = query.get("on");
-  const instrument = (STRING_INSTRUMENT_IDS as readonly unknown[]).includes(on)
+  const named = (STRING_INSTRUMENT_IDS as readonly unknown[]).includes(on)
     ? (on as StringInstrumentId)
     : undefined;
+  // `neck=1`: the neck as set up in the settings, as the address bar has it.
+  const instrument = named ?? (query.get("neck") === "1" ? defaults.neck.instrument : undefined);
   if (!instrument) {
     const keys = parseKeys(query.get("keys"));
     return keys.length > 0 ? { page: "identify", keys } : { page: "identify" };
   }
-  const options = parseNeckOptions(instrument, query);
+  const options = named
+    ? parseNeckOptions(instrument, query)
+    : defaultNeckOptions(defaults, instrument);
   const frets = parsePicks(
     query.get("frets"),
     tuningFor(instrument, options.tuning, options.strings).strings.length,
@@ -773,26 +807,22 @@ function parseQuiz(mode: string | undefined, query: URLSearchParams): QuizRoute 
 
 /**
  * The view a hash stands for. A link that makes no sense falls back to C major
- * (or to C major on the circle, for a broken circle link). `fallbackInstrument`
- * is used when the link does not name an instrument.
+ * (or to C major on the circle, for a broken circle link). `fallback` is the instrument,
+ * or the instrument and neck, used when the link does not name one.
  */
-export function parseRoute(hash: string, fallbackInstrument: Instrument = "piano"): Route {
-  return parseLink(hash, fallbackInstrument, false) as Route;
+export function parseRoute(hash: string, fallback: Instrument | LinkDefaults = "piano"): Route {
+  return parseLink(hash, linkDefaults(fallback), false) as Route;
 }
 
 /** Like `parseRoute`, but undefined for a link that names no chord, scale or key. */
 export function parseRouteStrict(
   hash: string,
-  fallbackInstrument: Instrument = "piano",
+  fallback: Instrument | LinkDefaults = "piano",
 ): Route | undefined {
-  return parseLink(hash, fallbackInstrument, true);
+  return parseLink(hash, linkDefaults(fallback), true);
 }
 
-function parseLink(
-  hash: string,
-  fallbackInstrument: Instrument,
-  strict: boolean,
-): Route | undefined {
+function parseLink(hash: string, defaults: LinkDefaults, strict: boolean): Route | undefined {
   const trimmed = hash.replace(/^#\/?/, "");
   const queryAt = trimmed.indexOf("?");
   const path = queryAt === -1 ? trimmed : trimmed.slice(0, queryAt);
@@ -809,7 +839,7 @@ function parseLink(
       ...(tonic !== undefined && notes.includes(tonic) ? { tonic } : {}),
     };
   }
-  if (parts[0] === "identify") return parseIdentify(query);
+  if (parts[0] === "identify") return parseIdentify(query, defaults);
   if (parts[0] === "quiz") return parseQuiz(parts[1], query);
 
   if (parts[0] === "tonnetz") {
@@ -869,8 +899,12 @@ function parseLink(
   }
 
   const onParam = query.get("on");
-  const instrument = isInstrument(onParam) ? onParam : fallbackInstrument;
-  const options = parseNeckOptions(instrument, query);
+  const named = isInstrument(onParam);
+  const instrument = named ? onParam : defaults.instrument;
+  const options: GuitarOptions = {
+    ...(named ? {} : defaultNeckOptions(defaults, instrument)),
+    ...parseNeckOptions(instrument, query),
+  };
   const showParam = query.get("show");
   const octave = Number(query.get("oct"));
   const display: DisplayOptions = {
@@ -915,7 +949,7 @@ function parseLink(
   };
 }
 
-// --- Note names: a display choice for every page, in the link and remembered ---
+// --- Note names: a display choice for every page, remembered and in shared links ---
 
 const NAMING_STORAGE_KEY = "mtheorizer.noteNames";
 /** The value of `names=` in a link for each naming; English, the default, has none. */
@@ -952,21 +986,88 @@ export function withNaming(hash: string, naming: NoteNaming): string {
 
 /** The naming chosen last time, for links that do not say. */
 export function storedNaming(): NoteNaming {
-  try {
-    const value = window.localStorage.getItem(NAMING_STORAGE_KEY);
-    if ((NOTE_NAMINGS as readonly string[]).includes(value ?? "")) return value as NoteNaming;
-  } catch {
-    // Storage can be blocked; fall through to the default.
-  }
-  return "english";
+  const value = readSetting(NAMING_STORAGE_KEY);
+  return (NOTE_NAMINGS as readonly string[]).includes(value ?? "")
+    ? (value as NoteNaming)
+    : "english";
 }
 
 function rememberNaming(naming: NoteNaming) {
-  try {
-    window.localStorage.setItem(NAMING_STORAGE_KEY, naming);
-  } catch {
-    // Not remembering is fine.
+  writeSetting(NAMING_STORAGE_KEY, naming);
+}
+
+// --- Settings in links: only in shared ones -------------------------------
+
+/** The parameters that are settings, remembered in the browser rather than kept in the address bar. */
+const SETTING_PARAMS = ["on", "tuning", "tune", "hand", "show", "names"] as const;
+
+/** The parameters of `hash`, taken apart by hand so commas and slashes stay as they are. */
+function splitHash(hash: string): { path: string; params: string[] } {
+  const queryAt = hash.indexOf("?");
+  if (queryAt === -1) return { path: hash, params: [] };
+  return { path: hash.slice(0, queryAt), params: hash.slice(queryAt + 1).split("&") };
+}
+
+const isSettingParam = (param: string) =>
+  SETTING_PARAMS.some((name) => param === name || param.startsWith(`${name}=`));
+
+/**
+ * The link of `route` as the address bar shows it: without the settings, which are remembered in
+ * the browser. "What chord is this?" on a neck says only `neck=1`: the neck is the one set up.
+ */
+export function formatLocation(route: Route): string {
+  const { path, params } = splitHash(formatRoute(route));
+  const rest = params.filter((param) => !isSettingParam(param));
+  if (route.page === "identify" && route.instrument) rest.unshift("neck=1");
+  return rest.length > 0 ? `${path}?${rest.join("&")}` : path;
+}
+
+/** Remembers the instrument, neck and tone display a chord or scale is shown with. */
+function rememberLookupSettings(route: LookupRoute) {
+  rememberInstrument(route.instrument);
+  const neck = neckOf(route);
+  if (neck) rememberNeck(neck);
+  if (route.show) rememberToneDisplay(route.show);
+}
+
+/**
+ * Takes the settings of a link that has them (a shared link, or one from before settings left the
+ * address bar) as the settings from now on, and drops them from the address bar.
+ */
+function adoptLinkSettings() {
+  const hash = window.location.hash;
+  if (!splitHash(hash).params.some(isSettingParam)) return;
+  const naming = namingOfHash(hash);
+  if (naming) rememberNaming(naming);
+  const route = parseRoute(hash, storedDefaults());
+  if (route.page === "chord" || route.page === "scale") rememberLookupSettings(route);
+  if (route.page === "identify" && route.instrument) {
+    const { left } = storedNeck();
+    rememberNeck({
+      instrument: route.instrument,
+      ...(route.tuning ? { tuning: route.tuning } : {}),
+      ...(route.strings ? { strings: route.strings } : {}),
+      ...(left ? { left } : {}),
+    });
   }
+  window.history.replaceState(null, "", formatLocation(route));
+}
+
+/**
+ * A link to share the view on screen: the address with the settings it is shown with (instrument,
+ * neck, tone display and note names), so it opens the same for someone else.
+ */
+export function shareUrl(): string {
+  const route = parseRoute(window.location.hash, storedDefaults());
+  const show = storedToneDisplay();
+  const shown =
+    (route.page === "chord" || route.page === "scale") &&
+    !route.show &&
+    show !== DEFAULT_TONE_DISPLAY
+      ? { ...route, show }
+      : route;
+  const { origin, pathname, search } = window.location;
+  return `${origin}${pathname}${search}${withNaming(formatRoute(shown), storedNaming())}`;
 }
 
 // --- The URL as app state ---------------------------------------------------
@@ -984,35 +1085,46 @@ function subscribe(listener: () => void) {
   };
 }
 
-const currentHash = () => window.location.hash;
+const notify = () => {
+  for (const listener of listeners) listener();
+};
+
+/**
+ * The address and the remembered settings, which together say what is shown. A link with
+ * settings in it is taken in first (`adoptLinkSettings`), however it was opened: typed, pasted,
+ * from a bookmark or by going back.
+ */
+function snapshot(): string {
+  adoptLinkSettings();
+  return [
+    window.location.hash,
+    storedInstrument(),
+    JSON.stringify(storedNeck()),
+    storedToneDisplay(),
+    storedNaming(),
+  ].join("\n");
+}
 
 /** Show `route`: adds a history entry, so the back button returns to the previous view. */
 export function navigate(route: Route, options: { replace?: boolean } = {}) {
-  const hash = withNaming(formatRoute(route), noteNaming());
-  if (route.page === "chord" || route.page === "scale") {
-    rememberInstrument(route.instrument);
-    const neck = neckOf(route);
-    if (neck) rememberNeck(neck);
-    if (route.show) rememberToneDisplay(route.show);
+  if (route.page === "chord" || route.page === "scale") rememberLookupSettings(route);
+  const hash = formatLocation(route);
+  if (hash !== window.location.hash) {
+    if (options.replace) window.history.replaceState(null, "", hash);
+    else window.history.pushState(null, "", hash);
   }
-  if (hash === window.location.hash) return;
-  if (options.replace) window.history.replaceState(null, "", hash);
-  else window.history.pushState(null, "", hash);
-  for (const listener of listeners) listener();
+  // Also when only a setting changed: the address is then the same.
+  notify();
 }
 
 /**
- * How notes are named: from the link when it says, else as chosen last time. Sets the naming the
+ * How notes are named, as chosen last (in the settings or by a shared link). Sets the naming the
  * theory module formats notes with, so call it before anything is drawn.
  */
 export function useNoteNaming(): NoteNaming {
-  const hash = useSyncExternalStore(subscribe, currentHash);
-  const fromLink = namingOfHash(hash);
-  const naming = fromLink ?? storedNaming();
+  useSyncExternalStore(subscribe, snapshot);
+  const naming = storedNaming();
   setNoteNaming(naming);
-  useEffect(() => {
-    if (fromLink) rememberNaming(fromLink);
-  }, [fromLink]);
   return naming;
 }
 
@@ -1020,12 +1132,12 @@ export function useNoteNaming(): NoteNaming {
 export function chooseNaming(naming: NoteNaming) {
   rememberNaming(naming);
   setNoteNaming(naming);
-  window.history.replaceState(null, "", withNaming(window.location.hash || "#/", naming));
-  for (const listener of listeners) listener();
+  notify();
 }
 
-/** The current route, following the URL (links, back and forward) and `navigate`. */
+/** The current route, following the URL (links, back and forward), the settings and `navigate`. */
 export function useRoute(): Route {
-  const hash = useSyncExternalStore(subscribe, currentHash);
-  return useMemo(() => parseRoute(hash, storedInstrument()), [hash]);
+  const state = useSyncExternalStore(subscribe, snapshot);
+  // The settings that are part of `state` are read again from storage as `storedDefaults`.
+  return useMemo(() => parseRoute(state.slice(0, state.indexOf("\n")), storedDefaults()), [state]);
 }

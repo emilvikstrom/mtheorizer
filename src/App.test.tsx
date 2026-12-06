@@ -92,7 +92,7 @@ describe("App", () => {
       const field = screen.getByRole("textbox", { name: "Chord symbol" });
       await user.clear(field);
       await user.type(field, "Dm7b5");
-      await waitFor(() => expect(window.location.hash).toBe("#/D/diminished?with=7&on=piano"));
+      await waitFor(() => expect(window.location.hash).toBe("#/D/diminished?with=7"));
       expect(chordNotes()).toEqual(["D", "F", "A♭", "C"]);
       // Changing the chord with the builder updates the field.
       await user.click(screen.getByRole("radio", { name: "Major" }));
@@ -159,11 +159,11 @@ describe("App", () => {
       await user.click(quality("7") as HTMLElement);
       expect(quality("7")).toHaveAttribute("aria-pressed", "true");
       expect(heading()).toHaveTextContent("C dominant seventh");
-      expect(window.location.hash).toBe("#/C/major?with=7&on=piano");
+      expect(window.location.hash).toBe("#/C/major?with=7");
 
       await user.click(quality("♯9") as HTMLElement);
       expect(heading()).toHaveTextContent("C dominant seventh sharp nine");
-      expect(window.location.hash).toBe("#/C/major?with=7,sharp9&on=piano");
+      expect(window.location.hash).toBe("#/C/major?with=7,sharp9");
 
       await user.click(screen.getByRole("radio", { name: "Minor" }));
       expect(quality("♯9")).not.toBeInTheDocument();
@@ -197,7 +197,7 @@ describe("App", () => {
       expect(heading()).toHaveTextContent("C7♭5♭9");
       expect(chordNotes()).toEqual(["C", "E", "G♭", "B♭", "D♭"]);
       expect(highlightedKeys(container)).toHaveLength(5);
-      expect(window.location.hash).toBe("#/C/major?with=7,flat5,flat9&on=piano");
+      expect(window.location.hash).toBe("#/C/major?with=7,flat5,flat9");
 
       // It follows the root, and the inversions are those of the built chord.
       await user.click(screen.getByRole("radio", { name: "D" }));
@@ -220,7 +220,7 @@ describe("App", () => {
       await user.click(screen.getByRole("button", { name: "Open C7♭5♭9, Piano" }));
       expect(heading()).toHaveTextContent("C7♭5♭9");
       expect(quality("♭9")).toHaveAttribute("aria-pressed", "true");
-      expect(window.location.hash).toBe("#/C/major?with=7,flat5,flat9&on=piano");
+      expect(window.location.hash).toBe("#/C/major?with=7,flat5,flat9");
     });
 
     it("shows a progression on its own tab and keeps it when switching tabs", async () => {
@@ -232,7 +232,7 @@ describe("App", () => {
       expect(window.location.hash).toBe("#/progression/C/blues");
 
       await user.click(screen.getByRole("tab", { name: "Chords" }));
-      expect(window.location.hash).toBe("#/C/major?on=piano");
+      expect(window.location.hash).toBe("#/C/major");
       await user.click(screen.getByRole("tab", { name: "Progressions" }));
       expect(window.location.hash).toBe("#/progression/C/blues");
     });
@@ -245,7 +245,7 @@ describe("App", () => {
         "I–V–vi–IV in A♭ major",
       );
       await user.click(screen.getByRole("button", { name: /: open Fm in Chords$/ }));
-      expect(window.location.hash).toBe("#/F/minor?on=piano");
+      expect(window.location.hash).toBe("#/F/minor");
       expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("F minor");
     });
 
@@ -259,7 +259,7 @@ describe("App", () => {
       await user.click(screen.getByRole("tab", { name: "Circle of fifths" }));
       await user.click(screen.getByRole("tab", { name: "Chords" }));
       expect(heading()).toHaveTextContent("C7♭5♭9");
-      expect(window.location.hash).toBe("#/C/major?with=7,flat5,flat9&on=piano");
+      expect(window.location.hash).toBe("#/C/major?with=7,flat5,flat9");
     });
 
     it("shows an opened free combination in an inversion and on the guitar", async () => {
@@ -270,7 +270,7 @@ describe("App", () => {
       expect(screen.getByRole("radio", { name: "2nd inversion" })).toBeChecked();
 
       await user.click(screen.getByRole("radio", { name: "Fretboard" }));
-      expect(window.location.hash).toBe("#/C/major?with=7,flat5,flat9&on=guitar");
+      expect(window.location.hash).toBe("#/C/major?with=7,flat5,flat9");
       expect(heading()).toHaveTextContent("C7♭5♭9");
       expect(screen.queryByRole("img", { name: /^Piano keyboard/ })).not.toBeInTheDocument();
     });
@@ -352,11 +352,11 @@ describe("App", () => {
         name: /^Left-handed guitar neck showing D major in Drop D tuning, shape 1 of/,
       }),
     ).toBeInTheDocument();
-    expect(window.location.hash).toBe("#/D/major?on=guitar&tuning=dropD&hand=left");
+    expect(window.location.hash).toBe("#/D/major");
 
     // The setup follows a switch to a scale.
     await user.click(screen.getByRole("tab", { name: "Scales" }));
-    expect(window.location.hash).toBe("#/D/scale/major?on=guitar&tuning=dropD&hand=left");
+    expect(window.location.hash).toBe("#/D/scale/major");
   });
 
   it("steps through the chord shapes with the arrows", async () => {
@@ -481,10 +481,10 @@ describe("App", () => {
     render(<App />);
     await user.click(screen.getByRole("radio", { name: "D" }));
     await user.click(screen.getByRole("tab", { name: "Scales" }));
-    expect(window.location.hash).toBe("#/D/scale/major?on=piano");
+    expect(window.location.hash).toBe("#/D/scale/major");
     await user.click(screen.getByRole("tab", { name: "Circle of fifths" }));
     await user.click(screen.getByRole("tab", { name: "Chords" }));
-    expect(window.location.hash).toBe("#/D/major?on=piano");
+    expect(window.location.hash).toBe("#/D/major");
   });
 
   it("opens a diatonic chord from the circle in the chord tab", async () => {
@@ -497,7 +497,7 @@ describe("App", () => {
     expect(screen.getByRole("tab", { name: "Chords" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("B diminished");
     expect(chordNotes()).toEqual(["B", "D", "F"]);
-    expect(window.location.hash).toBe("#/B/diminished?on=piano");
+    expect(window.location.hash).toBe("#/B/diminished");
   });
 
   it("opens the key-signature quiz from its tab and from its link", async () => {
@@ -560,7 +560,7 @@ describe("App", () => {
     render(<App />);
     expect(screen.getByRole("tab", { name: "Tonnetz" })).toHaveAttribute("aria-selected", "true");
     await user.click(screen.getByRole("button", { name: "Open Am as a chord" }));
-    expect(window.location.hash).toBe("#/A/minor?on=piano");
+    expect(window.location.hash).toBe("#/A/minor");
   });
 
   it("opens the spelling drill from its link and keeps the seed", async () => {
@@ -586,13 +586,13 @@ describe("App", () => {
       )!;
     await user.click(fret(5, 3));
     await user.click(fret(4, 2));
-    expect(window.location.hash).toBe("#/identify?on=guitar&frets=4.2,5.3");
+    expect(window.location.hash).toBe("#/identify?neck=1&frets=4.2,5.3");
     await user.click(screen.getByRole("radio", { name: "13–24" }));
-    expect(window.location.hash).toBe("#/identify?on=guitar&frets=4.2,5.3&from=13");
+    expect(window.location.hash).toBe("#/identify?neck=1&frets=4.2,5.3&from=13");
 
     await user.click(screen.getByRole("tab", { name: "Circle of fifths" }));
     await user.click(screen.getByRole("tab", { name: "What chord is this?" }));
-    expect(window.location.hash).toBe("#/identify?on=guitar&frets=4.2,5.3&from=13");
+    expect(window.location.hash).toBe("#/identify?neck=1&frets=4.2,5.3&from=13");
     await user.click(screen.getByRole("radio", { name: "1–12" }));
     expect(fret(5, 3)).toHaveAttribute("aria-pressed", "true");
   });
@@ -788,21 +788,21 @@ describe("App", () => {
     expect(screen.getByRole("tab", { name: "Chords" })).toHaveAttribute("aria-selected", "true");
     expect(chordNotes()).toEqual(["C", "E", "G"]);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("C/E");
-    expect(window.location.hash).toBe("#/C/major?on=piano&inv=1");
+    expect(window.location.hash).toBe("#/C/major?inv=1");
   });
 
   it("moves the chord down an octave on the piano and onto the bass clef", async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
     await user.click(screen.getByRole("radio", { name: "C3" }));
-    expect(window.location.hash).toBe("#/C/major?on=piano&oct=3");
+    expect(window.location.hash).toBe("#/C/major?oct=3");
     expect(highlightedKeys(container)).toEqual(["48:root", "52:third", "55:fifth"]);
     const clefs = [...container.querySelectorAll(".staff .staff__clef-group")].map(
       (g) => (g as SVGElement).dataset.clef,
     );
     expect(clefs).toEqual(["bass"]);
     await user.click(screen.getByRole("radio", { name: "C4 (middle C)" }));
-    expect(window.location.hash).toBe("#/C/major?on=piano");
+    expect(window.location.hash).toBe("#/C/major");
   });
 
   it("shows B major across the octave break", async () => {
@@ -828,7 +828,7 @@ describe("App", () => {
       expect(text).toHaveTextContent("A♯–E");
 
       await user.click(screen.getByRole("button", { name: "Open F♯7" }));
-      expect(window.location.hash).toBe("#/Fs/major?with=7&on=piano");
+      expect(window.location.hash).toBe("#/Fs/major?with=7");
       expect(chordNotes()).toEqual(["F♯", "A♯", "C♯", "E"]);
       // The substitute has a substitute of its own: the original.
       expect(screen.getByRole("button", { name: "Open C7" })).toBeInTheDocument();
@@ -852,7 +852,7 @@ describe("App", () => {
       expect(screen.getByRole("heading", { name: "Scales that fit" })).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "C Lydian dominant" }));
-      expect(window.location.hash).toBe("#/C/scale/lydianDominant?on=piano&over=C-major&overw=7");
+      expect(window.location.hash).toBe("#/C/scale/lydianDominant?over=C-major&overw=7");
       expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
         "C lydian dominant scale",
       );
@@ -903,7 +903,7 @@ describe("App", () => {
       render(<App />);
       expect(screen.getByText(/Not in the scale: G \(5\)\./)).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Back to C7" }));
-      expect(window.location.hash).toBe("#/C/major?with=7&on=piano");
+      expect(window.location.hash).toBe("#/C/major?with=7");
     });
 
     it("gives nothing away with the labels hidden", () => {
@@ -924,7 +924,7 @@ describe("App", () => {
       expect(screen.getByRole("heading", { name: "Chords that fit" })).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "Am7" }));
-      expect(window.location.hash).toBe("#/A/minor?with=7&on=piano");
+      expect(window.location.hash).toBe("#/A/minor?with=7");
       expect(chordNotes()).toEqual(["A", "C", "E", "G"]);
     });
 
@@ -1030,7 +1030,7 @@ describe("App", () => {
       expect(first).toHaveTextContent("A minor pentatonic");
 
       await user.click(first!.closest("button")!);
-      expect(window.location.hash).toBe("#/A/scale/minorPentatonic?on=piano");
+      expect(window.location.hash).toBe("#/A/scale/minorPentatonic");
       expect(scaleNotes()).toEqual(["A", "C", "D", "E", "G"]);
 
       // Back to the finder, the notes are still there.
@@ -1043,12 +1043,12 @@ describe("App", () => {
       window.location.hash = "#/C/major7?on=piano";
       render(<App />);
       await user.click(screen.getByRole("button", { name: "Compare with a scale" }));
-      expect(window.location.hash).toBe("#/C/major?with=maj7&on=piano&vsscale=C-major");
+      expect(window.location.hash).toBe("#/C/major?with=maj7&vsscale=C-major");
       await user.selectOptions(screen.getByLabelText("Scale"), "dorian");
-      expect(window.location.hash).toBe("#/C/major?with=maj7&on=piano&vsscale=C-dorian");
+      expect(window.location.hash).toBe("#/C/major?with=maj7&vsscale=C-dorian");
       expect(screen.getByText(/2 of 4 tones of Cmaj7 are in C dorian scale/)).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Stop comparing with a scale" }));
-      expect(window.location.hash).toBe("#/C/major?with=maj7&on=piano");
+      expect(window.location.hash).toBe("#/C/major?with=maj7");
     });
 
     it("picks the scale finder's notes on the piano and lets any of them be the tonic", async () => {
@@ -1141,7 +1141,7 @@ describe("App", () => {
       await user.click(screen.getByRole("radio", { name: "Dorian" }));
       expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("D dorian scale");
       expect(scaleNotes()).toEqual(["D", "E", "F", "G", "A", "B", "C"]);
-      expect(window.location.hash).toBe("#/D/scale/dorian?on=piano");
+      expect(window.location.hash).toBe("#/D/scale/dorian");
 
       await user.click(screen.getByRole("radio", { name: "Minor blues" }));
       expect(scaleNotes()).toEqual(["D", "F", "G", "A♭", "A", "C"]);
@@ -1198,7 +1198,7 @@ describe("App", () => {
       await user.click(screen.getByRole("radio", { name: "C♯/D♭" }));
       await user.click(screen.getByRole("radio", { name: "Minor" }));
       await user.click(screen.getByRole("button", { name: "7" }));
-      expect(window.location.hash).toBe("#/Cs/minor?with=7&on=piano");
+      expect(window.location.hash).toBe("#/Cs/minor?with=7");
       unmount();
 
       render(<App />);
@@ -1284,13 +1284,13 @@ describe("App", () => {
       const user = userEvent.setup();
       const { container, unmount } = render(<App />);
       await user.click(screen.getByRole("radio", { name: "1st inversion" }));
-      expect(window.location.hash).toBe("#/C/major?on=piano&inv=1");
+      expect(window.location.hash).toBe("#/C/major?inv=1");
       unmount();
 
       render(<App />);
       expect(screen.getByRole("radio", { name: "1st inversion" })).toBeChecked();
       await userEvent.click(screen.getByRole("tab", { name: "Scales" }));
-      expect(window.location.hash).toBe("#/C/scale/major?on=piano");
+      expect(window.location.hash).toBe("#/C/scale/major");
       expect(container).toBeTruthy();
     });
 
@@ -1329,7 +1329,7 @@ describe("App", () => {
       const user = userEvent.setup();
       render(<App />);
       await user.click(screen.getByRole("radio", { name: "Fretboard" }));
-      expect(window.location.hash).toBe("#/C/major?on=guitar");
+      expect(window.location.hash).toBe("#/C/major");
     });
 
     it("remembers the instrument for links that do not name one", async () => {
@@ -1379,7 +1379,7 @@ describe("App", () => {
       const { container } = render(<App />);
       await choose("Intervals");
       expect(keyLabels(container)).toEqual(["R", "3", "5"]);
-      expect(window.location.hash).toBe("#/C/major?on=piano&show=intervals");
+      expect(window.location.hash).toBe("#/C/major");
     });
 
     it("writes a minor seventh as ♭7, never as ♯6", () => {
@@ -1394,7 +1394,9 @@ describe("App", () => {
       expect(keyLabels(container)).toEqual(["1", "2", "3"]);
       await userEvent.click(screen.getByRole("tab", { name: "Scales" }));
       expect(keyLabels(container).slice(0, 7)).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
-      expect(window.location.hash).toContain("show=steps");
+      // A setting: remembered, not in the address.
+      expect(window.location.hash).toBe("#/C/scale/major");
+      expect(window.localStorage.getItem("mtheorizer.show")).toBe("steps");
     });
 
     it("shows intervals on the guitar neck too", async () => {
@@ -1459,7 +1461,7 @@ describe("App", () => {
       await userEvent.click(screen.getByRole("tab", { name: "Scales" }));
       expect(screen.getByRole("radio", { name: "Intervals" })).toBeChecked();
       await userEvent.click(screen.getByRole("radio", { name: "Fretboard" }));
-      expect(window.location.hash).toContain("show=intervals");
+      expect(window.localStorage.getItem("mtheorizer.show")).toBe("intervals");
       await userEvent.click(screen.getByRole("tab", { name: "Chords" }));
       expect(screen.getByRole("radio", { name: "Intervals" })).toBeChecked();
     });
@@ -1500,7 +1502,7 @@ describe("App", () => {
       expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("C♯ major");
       expect(chordNotes()).toEqual(["C♯", "E♯", "G♯"]);
       expect(highlightedKeys(container)).toEqual(["61:root", "65:third", "68:fifth"]);
-      expect(window.location.hash).toBe("#/Cs/major?on=piano");
+      expect(window.location.hash).toBe("#/Cs/major");
     });
 
     it("keeps the chosen spelling when the quality changes, and shows it on every symbol", async () => {
