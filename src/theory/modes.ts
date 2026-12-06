@@ -26,6 +26,7 @@ import {
 } from "./keys";
 import { type Note, noteEquals, pitchClass } from "./notes";
 import { SCALES, type ScaleId, preferredTonicSpelling } from "./scales";
+import { type TonalityChord, tonality, tonalitySevenths, tonalityTriads } from "./tonality";
 
 /**
  * The seven modes of the major scale, brightest first: each is the major scale
@@ -44,6 +45,17 @@ export const MODE_IDS = [
 ] as const satisfies readonly ScaleId[];
 
 export type ModeId = (typeof MODE_IDS)[number];
+
+/** The modes' own names, as the circle of modes writes them: ionian and aeolian, not major and minor. */
+export const MODE_NAMES: Record<ModeId, string> = {
+  lydian: "lydian",
+  major: "ionian",
+  mixolydian: "mixolydian",
+  dorian: "dorian",
+  naturalMinor: "aeolian",
+  phrygian: "phrygian",
+  locrian: "locrian",
+};
 
 /** How far up from a mode's tonic the major key with the same notes starts. */
 const PARENT_OFFSET: Record<ModeId, Interval> = {
@@ -129,6 +141,38 @@ export function modesOfKey(k: Key, size: ChordSize = "triads"): ModeOfKey[] {
     modesAt(position, mode).flatMap((tonic) => {
       const chord = chords.find((c) => noteEquals(c.chord.root, tonic));
       return chord ? [{ mode, tonic, chord }] : [];
+    }),
+  );
+}
+
+/**
+ * The major key with the same notes as `mode` on `tonic`, spelled from the tonic: D dorian → C
+ * major, F♭ lydian → C♭ major. Its position is where the mode sits on the circle of modes.
+ */
+export const modeParent = (tonic: Note, mode: ModeId): Key =>
+  key(transpose(tonic, PARENT_OFFSET[mode]), "major");
+
+export interface ModeOfMode {
+  readonly mode: ModeId;
+  /** The mode's tonic, spelled as the selected mode spells it. */
+  readonly tonic: Note;
+  /** The selected mode's chord on that tonic, with its step number against the major scale. */
+  readonly chord: TonalityChord;
+}
+
+/**
+ * `modesOfKey` for a mode: the seven modes in its sector, each on the root of one of its chords.
+ * For D dorian: F lydian (♭III), C ionian (♭VII), G mixolydian (IV), D dorian (i), A aeolian (v),
+ * E phrygian (ii) and B locrian (vi°).
+ */
+export function modesOfMode(tonic: Note, mode: ModeId, size: ChordSize = "triads"): ModeOfMode[] {
+  const t = tonality(tonic, mode);
+  const chords = size === "sevenths" ? tonalitySevenths(t) : tonalityTriads(t);
+  const position = circlePosition(modeParent(tonic, mode));
+  return MODE_IDS.flatMap((ring) =>
+    modesAt(position, ring).flatMap((ringTonic) => {
+      const chord = chords.find((c) => c.notes[0] && noteEquals(c.notes[0], ringTonic));
+      return chord ? [{ mode: ring, tonic: ringTonic, chord }] : [];
     }),
   );
 }

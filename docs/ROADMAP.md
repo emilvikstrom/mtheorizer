@@ -15,6 +15,7 @@ Status: ✅ klar · 🚧 pågår · ⏳ planerad · 💡 idé
 | M7 | Utbyggd kvintcirkel (flera ringar) | ✅ |
 | M8 | Harmoni och progressioner | 🚧 |
 | M9 | Öva | 💡 |
+| M10 | Klassisk satslära (fyrstämmig sats och generalbas) | 💡 |
 | X  | Tvärgående förbättringar (delbara länkar, språk, CI) | ⏳ |
 
 ## M1 – Ackorduppslag med pianovisning ✅
@@ -137,6 +138,16 @@ Mål: Gå från att slå upp enskilda ackord till att förstå hur de hänger ih
 ## M9 – Öva 🚧
 
 Mål: Appen blir även ett träningsverktyg: stava ackord och skalor själv, hör kvaliteten på ett ackord och koppla förtecken till tonart. Allt rättas av teorimodulen, och stavningen räknas (D♯ är fel där E♭ efterfrågas).
+
+## M10 – Klassisk satslära 💡
+
+Mål: Appen visar harmonik så som den lärs ut i klassisk satslära, som fyra stämmor över en bas och inte bara som ackordsymboler på ett tangentbord. Idén kommer från en granskning ur en klassisk musikers synvinkel (2026-12-06).
+
+- **Fyrstämmig sats:** sopran, alt, tenor och bas på storsystem. Stämmorna håller sina omfång, ledtonen fördubblas inte och rörelsen är liten.
+- **Regler för stämföring:** parallella kvinter och oktaver, stämkorsning och oförberedda kvartsextackord hittas och undviks. Det gäller även "Smooth voicing", som i dag bara letar efter minsta rörelse.
+- **Generalbassiffror:** omvändningar skrivs med siffror (I⁶, V⁶₅, V⁴₂) i ackordvyn, i ackordföljderna och i byggaren.
+
+Uppgifter: M10-01–M10-04 under **Senare** i backloggen.
 
 ## X – Tvärgående förbättringar ⏳
 

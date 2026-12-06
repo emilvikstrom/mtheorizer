@@ -1,0 +1,13 @@
+// Cloudflare Workers Builds deploys the Vite build in dist/ as static assets.
+// `main` runs `npx wrangler deploy`, other branches `npx wrangler preview`, which needs the
+// `previews` block (it may be empty).
+{
+  "name": "mtheorizer",
+  "compatibility_date": "2026-11-15",
+  "assets": {
+    "directory": "./dist",
+    // Like `try_files … /index.html` in nginx.conf.
+    "not_found_handling": "single-page-application",
+  },
+  "previews": {},
+}

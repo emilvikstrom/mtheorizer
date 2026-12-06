@@ -54,7 +54,7 @@ const TOPICS: readonly TabItem<KeyTopic>[] = [
 /** Tab ids of their own, so they never clash with the app's tabs. */
 const topicId = (topic: KeyTopic) => `topic-${topic}`;
 
-function signatureText(key: Key): string {
+export function signatureText(key: Key): string {
   const { kind, accidentals } = keySignature(key);
   if (kind === "none") return "No sharps or flats";
   const count = accidentals.length;

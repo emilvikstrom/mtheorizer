@@ -32,13 +32,69 @@ Idéer i ungefärlig prioritetsordning inom varje grupp. Bryt ner och flytta upp
 
 ### M8 – Harmoni och progressioner (fördjupande teori)
 
-_Inget just nu._
+Från en genomgång av appen med jazzmusikerns ögon (2026-12-06). Felen först, sedan det som saknas.
+
+Fel:
+
+- [ ] **M8-14** Skalor över förminskade septimackord: C°7 visar ingen "Scales that fit" alls. `diminished7` saknas i `CHORD_SCALES` (`chordScales.ts`), och reservvägen tittar bara på sjutonsskalor, så den åttatoniga hel–halv-skalan kan aldrig komma med
+  - Acceptans: °7 på alla 12 grundtoner föreslår hel–halv förminskad skala först (tabelltest), och reservvägen kan ge skalor med fler än sju toner när ett ackord saknar egen lista
+- [ ] **M8-15** Skalor över 7♯9 och 7♭9: 7♯9 föreslår bara alterad skala, men halv–hel förminskad har både ♯9 och ren 13 och hör hemma där. För 7♭9 står frygisk dominant före halv–hel, vilket bara stämmer på väg till moll; förklara skillnaden (♭13 eller 13) i stället för att bara ordna listan
+  - Acceptans: 7♯9 ger alterad och halv–hel, 7♭9 ger halv–hel, frygisk dominant och alterad med en rad om när vilken passar, tabelltestat på alla 12 grundtoner
+- [ ] **M8-16** Ingen tritonussubstitution för sus-ackord: C7sus4 får i dag F♯7sus4, som inte delar någon ton och som ingen spelar. Panelen visas bara när ackordet har en tritonus mellan ters och septima (eller ett förminskat ackord som delas, som vid 7♭9)
+  - Acceptans: 7sus4, 9sus4, 13sus4 och 7sus4♭9 visar ingen tritonuspanel; 7, 7♭9, 7♯9 och 13 gör det som förut (komponenttest)
+
+Saknas:
+
+- [ ] **M8-17** Shell voicings och ledtonslinjer: ett visningsval för ackord och progressioner med bara grundton, ters och septima (shell), och i progressionsvyn ledtonslinjen (3 och 7) genom en ii–V–I, där septiman faller ett halvt steg till nästa ters
+  - Acceptans: ii7–V7–Imaj7 i alla 12 tonarter ger ledtoner som rör sig högst ett helt steg (tabelltest), och pianot och notsystemet visar shell-läget
+- [ ] **M8-18** Rootless voicings (A- och B-läge): fyrtonsläget utan grundton som jazzpianister spelar (3–5–7–9 och 7–9–3–5, med 13 i stället för 5 på dominanter), valbart vid ackord och som "Smooth voicing"-alternativ i progressionsvyn, där A och B växlar genom en ii–V–I
+  - Acceptans: m7, 7 och maj7 på alla 12 grundtoner ger rätt stavade A- och B-lägen inom C3–C5 (tabelltest), och ii–V–I växlar A–B–A
+- [ ] **M8-19** Jazzprogressioner: jazzblues (I7 IV7 I7 I7 · IV7 ♯IV°7 I7 VI7 · ii7 V7 I7 VI7 ii7 V7), Bird blues, rhythm changes (A-delen och bryggan med kvintfallsdominanter), Coltrane changes, kedjor av ii–V genom flera tonarter och Lady Bird-turnaround. Kräver ackord utanför tonarten i en färdig progression, som ragtime redan har
+  - Acceptans: varje ny progression stavas rätt i alla 12 tonarter (tabelltest) och har taggen jazz
+- [ ] **M8-20** Progressionsbyggaren för hela låtar: utvidgade ackord (9, 11, 13, ♭9, ♯11), tritonussubstitution och tillhörande ii (ii av V7/V) som val på ett ackord, två ackord i en takt och plats för en 32-takters AABA-form. Kan behöva brytas ner (ackordstorlek, substitution, taktindelning, längd)
+  - Acceptans: Autumn Leaves-formen går att bygga, delas som länk och spelas upp
+- [ ] **M8-21** Fler bebopskalor: bebop dur (med ♯5) och bebop dorisk/moll (med ♮3 som genomgång), som data i `scales.ts` och i gruppen Bebop, med i ackord–skala-förslagen för maj7/6 och m7
+  - Acceptans: skalorna stavas rätt på alla 12 grundtoner (tabelltest) och visas under Bebop i skalväljaren
+
+Från en granskning ur en klassisk musikers synvinkel (2026-12-06):
+
+- [ ] **M8-22** Moll med durdominant som standard: i en molltonart visar tonartspanelens "Diatonic triads" V (durackord med upphöjd ledton, G i c-moll) som dominant och vii° på ledtonen, eftersom det är så moll används i klassisk harmonik. Den naturliga mollens v och VII finns kvar som alternativ, märkta som naturlig moll (modala). I dag har Gm (v) etiketten "Dominant" och durackordet nämns bara i en bisats
+  - Acceptans: tabelltest för alla 12 molltonarter: steg 5 är durackord med upphöjd ledton och har funktionen D, steg 7 är vii° på ledtonen, och v och VII finns med som alternativ. Kvintcirkelns block ändras inte (där ligger V och vii° redan streckade)
+- [ ] **M8-23** Funktion för alla sju steg: ii och ii° är subdominantiska (fördominant) som IV, vi är tonikaersättning och vii° dominantisk. iii märks som tvetydig (T eller D). Ett val visar Riemanns beteckningar (Sp, Tp, Dp, Tg) som i nordisk och tysk undervisning
+  - Acceptans: tabelltest i dur och moll för alla 12 tonarter, en funktion per steg, och Riemann-valet ger Sp för ii i dur och sP för VI i moll
+- [ ] **M8-24** Fler kadenser: frygisk halvkadens (iv⁶–V i moll, basen går ett halvt steg ner till dominanten), kadenserande kvartsextackord (I⁶₄–V–I), pikardisk ters (V–I i moll) och skillnaden mellan hel och ofullständig autentisk kadens (PAC: båda ackorden i grundläge och tonikan i sopranen, IAC: annars)
+  - Acceptans: `cadenceChords` är tabelltestad för alla nya kadenser i alla 12 tonarter i dur och moll (frygisk bara i moll) med rätt bas. PAC och IAC skiljs åt när sopranstämman finns (M10-01). Fram till dess förklaras skillnaden i text
+- [ ] **M8-25** Tyskt sextackord i dur före I⁶₄: i dur stavas det med dubbelt överstigande kvart (A♭–C–D♯–F♯ i C-dur) när det går till tonikans kvartsextackord, så att D♯ stiger till E. Mot V direkt, och i moll, stavas det som nu med E♭
+  - Acceptans: tabelltest för alla 12 durtonarter. Kadensen Ger+6–I⁶₄–V i dur visar och spelar D♯-stavningen, och beskrivningen förklarar varför
+- [ ] **M8-26** Klassiska ackordföljder: den diatoniska kvintfallssekvensen med treklanger (I–IV–vii°–iii–vi–ii–V–I och i–iv–VII–III–VI–ii°–V–i), romanesca och lamentobasen (nedåtgående tetrakord i moll: i–v⁶–iv⁶–V). Den nuvarande "Circle of fifths" (iii7–vi7–ii7–V7–Imaj7) är en jazzvariant och taggas bara jazz
+  - Acceptans: varje ny följd stavas rätt i alla 12 tonarter (tabelltest) och har taggen classical. Lamentobasen behöver omvändningar i följder och kommer efter M10-04
 
 ### M9 – Öva
 
-_Inget just nu._
+- [ ] **M9-04** Hörselträning för jazzackord: en nivå i lyssningsövningen med dominantens färger (7, 9, 13, 7♭9, 7♯9, 7♯11, 7alt, 7sus4) och en med maj7, maj7♯11, 6/9, m7, m6 och m(maj7)
+  - Acceptans: nivåerna finns i `listeningQuiz.ts`, rättas av teorimodulen och "My mix-ups" fungerar för dem
+- [ ] **M9-05** Intervallövning: ett fjärde läge i Practice. Lyssna och namnge intervallet (melodiskt uppåt, nedåt eller harmoniskt, liten sekund till oktav), eller skriv intervallet ovanför en given ton. Skrivningen rättas på stavning: F–B är en överstigande kvart och F–C♭ en förminskad kvint
+  - Acceptans: frågorna kommer ur ett `seed` som i de andra övningarna, rättningen är tabelltestad för alla intervall på alla 12 grundtoner, och fel svar sparas som i "My mix-ups"
+- [ ] **M9-06** Kadensövning: en kort fras spelas och man svarar autentisk, plagal, halv eller bedräglig (frygisk när M8-24 är klar). Nivåer i dur, i moll och blandat
+  - Acceptans: frågorna kommer ur ett `seed`, varje kadens förekommer i alla 12 tonarter, och rättningen är tabelltestad
+
+### M10 – Klassisk satslära
+
+Se M10 i [ROADMAP.md](ROADMAP.md).
+
+- [ ] **M10-01** Fyrstämmig sats i teorimodulen: `voiceSatb(chords, key)` lägger varje ackord i fyra stämmor. Basen tar ackordets bas (grundton eller vald omvändning), sopran, alt och tenor håller sina omfång (S C4–G5, A G3–D5, T C3–G4, B E2–C4), högst en oktav mellan grannstämmor över basen, ledtonen fördubblas aldrig, och rörelsen är så liten som möjligt
+  - Acceptans: för varje färdig ackordföljd och kadens i dur och moll i alla 12 tonarter (tabelltest): inga parallella kvinter eller oktaver, inga stämkorsningar, omfången hålls och ledtonen fördubblas aldrig
+- [ ] **M10-02** Kontroll av stämföringen: `checkVoiceLeading` hittar parallella och dolda kvinter och oktaver, stämkorsning och överlappning, för stort avstånd mellan stämmorna, oupplöst ledton eller septima och oförberedda kvartsextackord. "Smooth voicing" i progressionsvyn använder kontrollen och undviker kvartsextackord utom de kadenserande, genomgående och liggande
+  - Acceptans: varje regel har tabelltester med ett exempel som bryter mot den och ett som inte gör det, och "Smooth voicing" ger inga kvartsextackord i de färdiga följderna utom i kadenserna
+- [ ] **M10-03** Fyrstämmig sats på storsystem: progressionsvyn och kadenserna får ett val "Four voices" bredvid "Smooth voicing". Sopran och alt skrivs i diskantklav (skaft upp och ner) och tenor och bas i basklav. Uppspelningen och pianot följer samma stämmor
+  - Acceptans: tonerna på notsystemet är samma som spelas (test), valet ligger i delningslänken, och skärmbilder av storsystemet i ljust och mörkt tema finns i e2e
+- [ ] **M10-04** Generalbassiffror: omvändningar skrivs med siffror (⁶, ⁶₄ för treklanger och ⁶₅, ⁴₃, ⁴₂ för septimackord). Ackordvyns omvändningsval visar dem ("3rd inversion (⁴₂)"), och progressionsvyn och progressionsbyggaren skriver romerska siffror med dem (V⁴₂). Byggaren kan välja omvändning för varje ackord
+  - Acceptans: tabelltest för alla treklanger och septimackord i varje omvändning. E♭7 med D♭ i basen är V⁴₂ i A♭-dur, och omvändningen ligger i byggarens länk
 
 ### UI – Städning av gränssnittet, fortsättning
+
+- [ ] **UI-04d** Kvintcirkelns val i länken: ringvalet (också "Modes") och ett valt modus ligger bara i vyns tillstånd, så en länk till D dorisk på modscirkeln öppnar C-dur på tre ringar
+  - Acceptans: `#/circle/C/major?rings=modes&mode=D-dorian` (eller liknande) öppnar modscirkeln med D dorisk vald, tur och retur för alla modus på alla positioner och stavningar
 
 Fynd från en UI/UX-genomgång 2026-12-06 (alla flikar, 1280×900 i mörkt tema och 375 px mobil i ljust). Snabba vinster först, sedan de större omgörningarna.
 
@@ -74,18 +130,47 @@ Fynd från en UI/UX-genomgång 2026-12-06 (alla flikar, 1280×900 i mörkt tema 
   - Romerska siffror står i Georgia på progressionskorten men i sans-serif på andra ställen. Välj en stil och använd den överallt.
   - Acceptans: inget sidledshopp vid flikbyte, förtecknen står på samma höjd som bokstaven i knapparna, och romerska siffror har samma typsnitt i alla vyer
 
+### M6 – Ackord (fel från jazzgenomgången)
+
+- [ ] **M6-09** C11 utan ters: `dominant11` har i dag durtersen med, så E och F ligger en liten nona isär, ett ljud man undviker. I jazz betyder C11 utan ters (B♭/C). Tersen ska åtminstone märkas som "Often left out", och helst lämnas ute som i 13-ackordet där 11 redan utelämnas
+  - Acceptans: C11 på alla 12 grundtoner har ingen ters eller en valfri ters (tabelltest), och namngivningen i ackordbyggaren och tolkningen av "C11" ger fortfarande C11
+- [ ] **M6-10** Snedackord med en bas utanför ackordet: `C/D` ger i dag "D is not a tone of C, so it opens in root position" och basen försvinner. D/C, A♭/G, C/D och F/G är vardag i jazz och pop. Basen ska visas på pianot och halsen, ingå i uppspelningen och stå kvar i namnet och länken
+  - Acceptans: C/D, D/C och F/G visar och spelar basen under ackordet i alla 12 tonarter, och länken öppnar samma snedackord igen
+- [ ] **M6-11** Fler ackordsymboler i fältet: `7alt` (G7alt, tolkas som 7♯5♯9 eller visas med alterad skala, beslut i uppgiften) och `mi`/`mi7`/`mi9` som i Real Book. Kontrollera samtidigt `Csus7`
+  - Acceptans: G7alt, Cmi7, Cmi9 och Cmi7♭5 tolkas på alla 12 grundtoner (tabelltest i `chordParse.test.ts`)
+
 ### X – Tvärgående förbättringar
 
 Gränssnitt:
 
+- [ ] **X-24** Transponerande instrument: ett val på inställningssidan för B♭-, E♭- och F-instrument (trumpet, tenor- och altsax, valthorn) som visar ackord, skalor och notskrift i instrumentets stämning, med klingande tonart utskriven bredvid. Ihågkommet och i delningslänken (inte i adressfältet, se X-23)
+  - Acceptans: Cmaj7 klingande visas som Dmaj7 för B♭ och Amaj7 för E♭, stavat rätt i alla 12 tonarter (tabelltest), och uppspelningen klingar fortfarande Cmaj7
+
 - [ ] **X-14b** Tillgänglighet, uppföljning: prova appen med en riktig skärmläsare (VoiceOver och NVDA), särskilt piltangenterna på det spelbara pianot (M9-01b), svarsknapparna efter ett svar i förteckensövningen (M9-03d, de har nu ✓ och ✗ med text för skärmläsare i CSS) och spelraden som ligger kvar i botten på mobil. Tillgänglighetsträdet är kontrollerat, men inte hur det låter
   - Acceptans: varje flik går att använda med VoiceOver i Safari och NVDA i Firefox, och fynden är åtgärdade eller ligger som egna uppgifter
 
+Klassisk notskrift och stavning (från granskningen 2026-12-06):
+
+- [ ] **X-25** Moll skrivs med tonartsförtecken: harmonisk och melodisk moll skrivs med molltonartens förtecken och egna förtecken bara på den höjda sexan och sjuan, som i klassisk notskrift. G♯ harmonisk moll får fem korsförtecken och F𝄪. I dag ger `scaleSignature` i `staff.ts` dem inget förtecken alls, med flit, så beslutet ändras och kommentaren skrivs om
+  - Acceptans: tabelltest för alla 12 molltonarter i båda skalorna: förtecknet är molltonartens, och bara sexan och sjuan har egna förtecken
+- [ ] **X-26** Melodisk moll i klassisk form: ett val visar och spelar melodisk moll uppåt med höjd sexa och sjua och nedåt som naturlig moll. Jazzens melodiska moll (samma upp och ner) är kvar som standard, eftersom modusen bygger på den
+  - Acceptans: tabelltest för alla 12 grundtoner (nedåt i A: A G F E D C B A). Notbilden och uppspelningen går upp och ner, och valet ligger i länken
+- [ ] **X-27** Tyska och nordiska notnamn fullt ut: med "Note names" satt till tyska heter också de andra tonerna Cis, Des, Es, As, Fis, Eis, Fes, Ces, Cisis och Eses, inte bara H och B (X-16a). Ett svenskt val ger ciss, dess, ess, ass och fiss. Bestäm om ackordsymbolerna ska följa (Es7) eller behålla tecknen (E♭7), och skriv ner beslutet
+  - Acceptans: `noteNameIn` är tabelltestad för varje stavning, även dubbla förtecken, av alla 12 tonklasser i båda valen (Es och As, inte Ees och Aes), och H-raden är oförändrad
+- [ ] **X-28** Samma stavning i hela grundackordsraden: med E♭ vald visar knapparna i "Base chord" E♭° och E♭+, inte D♯°. I dag väljer den automatiska stavningen en egen stavning för varje knapp (`ChordBuilder.tsx`, `preferredRootSpelling` per grundackord)
+  - Acceptans: test för alla fem svarta tangenter i båda stavningarna: varje knapp i raden har samma stavning av grundtonen som det valda ackordet
+
 Ljud och in/ut:
 
-_Inget just nu._
+- [ ] **X-17e** Swing och komp vid uppspelning: progressioner kan spelas med swingåttondelar, ett enkelt komp (ackord på 2 och 4 eller Charleston-rytm) och en gående bas som tar grundtonen på ettan och närmar sig nästa grundton kromatiskt eller diatoniskt. Valet ligger bland ljudinställningarna
+  - Acceptans: uppspelningsplanen (ren funktion i `playback.ts`) har rätt antal slag per takt och swingförhållande, och basen landar på varje ackords grundton på ettan (test)
+- [ ] **X-29** Pianolik klang: en klang med övertoner som klingar av (additiv syntes eller `PeriodicWave`) bredvid Sine, Triangle och Pluck, så att täta ackord och stämföring hörs tydligare
+  - Acceptans: klangens deltoner och envelope är en ren, testad funktion, valet finns i ljudinställningarna och minns, och uppspelningen och MIDI-ljudet använder det
 
 Instrument och kvalitet:
+
+- [ ] **G-08** Jazzgrepp på gitarr: drop 2-lägen på strängarna 1–4 och 2–5, drop 3 med basen på sjätte och femte strängen, och shell-grepp (grundton, ters, septima) som eget greppval bredvid de nuvarande grundlägesgreppen
+  - Acceptans: maj7, 7, m7 och m7♭5 på alla 12 grundtoner ger spelbara drop 2- och drop 3-grepp i alla fyra omvändningar inom fyra band (tabelltest i `guitarShapes.test.ts`)
 
 - [ ] **X-21c** Notfont i appen: klaverna och förtecknen ritas med systemets typsnitt för musiktecken. I Linux-Chromium i Docker (skärmbilderna i X-21b) står basklaven ungefär en halv linje för högt, på macOS sitter den rätt. Lägg med ett fritt notfont (till exempel Noto Music, delmängd med klaverna, ♭ ♯ 𝄪 𝄫) som webbfont så att notsystemet ser likadant ut överallt
   - Acceptans: klaverna sitter på rätt linje i Chromium, Firefox och WebKit i Docker och på macOS, fonten cachas av service workern, och baselines är omskrivna
@@ -94,7 +179,7 @@ Instrument och kvalitet:
 
 - [x] **Bugg: ljudnivå i långa följder** (2026-12-06): en följd spelades tystare ju fler ackord den hade, eftersom nivån delades med alla toner i hela följden. LR-cykeln i Tonnetz (24 drag, 75 toner) lät mycket svagare än PL- och PR-cykeln. Nivån följer nu hur många toner som klingar samtidigt, alltså det största ackordet (`progressionVoices`). Det gäller Tonnetz-kedjan, ackordföljderna, kadenserna, tritonussubstitutionen och kvintfallet i kvintcirkeln. En följd spelas nu lika starkt som ett av dess ackord spelat ensamt
 - [x] **X-23** Inställningar utanför adressfältet (2026-12-06): instrument, gitarrhals (`on`, `tuning`, `tune`, `hand`), tonvisning (`show`) och notnamn (`names`) skrivs inte längre i adressfältet när man klickar runt. De minns i webbläsaren (localStorage, som redan höll dem; en kaka hade inte hållit längre, Safari raderar kakor från skript efter sju dagar). Där lagringen är blockerad ligger de i minnet tills sidan stängs (`src/storage.ts`). `formatLocation` ger adressen utan inställningar, och "What chord is this?" på halsen heter `#/identify?neck=1` där. Bara "Share link"/"Copy link" (`shareUrl`) och sparade val har inställningarna med. En länk som har dem (delad, bokmärkt eller från före ändringen) tas som val av de inställningarna och de tas sedan bort ur adressen
-- [x] **UI-04c** Modscirkeln som ringval (2026-12-06): kvintcirkelns ringval har ett fjärde alternativ, "Modes", med sju ringar från lydisk ytterst till lokrisk innerst (jonisk och eolisk är dur- och mollringen, lokrisk ligger där de förminskade ackorden låg). Varje sektor har ett förtecken, så dess sju modus har samma toner: överst F lydisk, C jonisk, G mixolydisk, D dorisk, A eolisk, E frygisk och B lokrisk. Varje ring är en nyans mörkare än den utanför. Tonartens sektor fylls och får stegnumren (IV S, I T, V D, ii, vi, iii, vii°), och de sju modusen på tonartens grundton ringas in med prickar, ett steg moturs per ring inåt (C lydisk vid G, C lokrisk vid D♭). Tonarterna är fortfarande radioknappar, de övriga ringarna väljer positionen som den förminskade ringen gör, och med "Open chord" öppnas tonartens ackord på modusets grundton. Teckenförklaringen och "On the circle" i tonartspanelen beskriver ringarna. `modesAt`, `parallelModePositions` och `modesOfKey` i `modes.ts` är tabelltestade för alla positioner och alla 12 grundtoner
+- [x] **UI-04c** Modscirkeln som ringval (2026-12-06): kvintcirkelns ringval har ett fjärde alternativ, "Modes", med sju ringar från lydisk ytterst till lokrisk innerst (jonisk och eolisk är dur- och mollringen, lokrisk ligger där de förminskade ackorden låg). Varje sektor har ett förtecken, så dess sju modus har samma toner: överst F lydisk, C jonisk, G mixolydisk, D dorisk, A eolisk, E frygisk och B lokrisk. Varje ring är en nyans mörkare än den utanför. Tonartens sektor fylls och får stegnumren (IV S, I T, V D, ii, vi, iii, vii°), och de sju modusen på tonartens grundton ringas in med prickar, ett steg moturs per ring inåt (C lydisk vid G, C lokrisk vid D♭). Alla 84 sektorer är radioknappar: jonisk och eolisk väljer tonarten, de andra ringarna väljer ett modus (D dorisk), och piltangenterna går runt cirkeln och ut och in mellan ringarna. Ett valt modus får en egen panel i stället för tonartspanelen (`ModeDetails`): förtecknet från durtonarten med samma toner, tonen som ger moduset dess klang ("Against D minor it has ♮6 (B)"), skalan, ackorden numrerade från modusets grundton (i ii ♭III IV v vi° ♭VII) och länkar till skalvyn och tillbaka till durtonarten. Sektorn numreras då från moduset och stegringen i mitten vilar. Där en position har två stavningar behålls den valda tonartens. Med "Modes" får cirkeln hela bredden och panelen hamnar under den. Med "Open chord" öppnas ackordet på modusets grundton. Teckenförklaringen och "On the circle" beskriver ringarna. Valet ligger inte i länken än, se UI-04d. `modesAt`, `parallelModePositions`, `modesOfKey`, `modesOfMode` och `modeParent` i `modes.ts` är tabelltestade för alla positioner och alla 12 grundtoner
 - [x] **X-20b** PWA i webbläsaren (2026-12-06): `e2e/tests/offline.e2e.ts` laddar den byggda imagen, väntar på att service workern är redo, går offline, laddar om och öppnar alla åtta flikar och en ackordlänk. Service workers kräver en säker origin, så e2e-containern körs nu i appens nätverk (`network_mode: "service:app"`) och når appen på `http://localhost`. Ingen "ny version finns"-ruta än; `CACHE_VERSION` i `public/sw.js` höjs när service workern ändras
 - [x] **X-21b** Fler skärmbilder och webbläsare i e2e (2026-12-06): `e2e/tests/screens.e2e.ts` tar en skärmbild av varje flik i ljust och mörkt tema och på 375 px, och av gitarrhalsen, banjohalsen, notsystemet och dubbelsystemet i ljust och mörkt. Övningsfliken använder ett fast `seed`. Firefox och WebKit är egna projekt för röktesterna, ackordtesterna och axe (skärmbilderna jämförs bara i Chromium). Axe med kontrast i riktig webbläsare kom med X-14. Skärmbilderna hittade två fel som är rättade: notlinjerna syntes inte i mörkt tema (nu `--staff-ink`), och knappen "open" i Tonnetz hade för låg kontrast i WebKit. Notfont ligger som X-21c
 - [x] **X-16a** Notnamn (2026-12-06): inställningssidan har "Note names" med engelska namn (C D E F G A B, B♭), tyska och nordiska (H för B, B för B♭, His, Hisis och Heses för de andra B-tonerna) och fast do (Do Re Mi Fa Sol La Si, med förtecknen kvar). Namnen är en visningsfråga över de stavade tonerna (`noteNameIn` i `notes.ts`, tabelltestad för varje stavning av alla 12 tonklasser), så teorin ändras inte. Appen sätter namngivningen innan den ritar (`useNoteNaming`, `setNoteNaming`), och `formatNote` och ackordsymbolerna följer den. Valet ligger i länken (`names=h`, `names=do`, sist i varje länk som appen skriver) och minns. Fältet för ackordsymboler visar och läser alltid engelska namn (`inEnglish`), eftersom B där betyder B och inte B♭. X-16 är nedbruten i X-16b–X-16d under **Nästa**
