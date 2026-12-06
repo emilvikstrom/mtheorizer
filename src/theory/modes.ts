@@ -1,5 +1,9 @@
 import {
   type Interval,
+  MAJOR_SECOND,
+  MAJOR_SEVENTH,
+  MAJOR_SIXTH,
+  MAJOR_THIRD,
   MINOR_SECOND,
   MINOR_SEVENTH,
   MINOR_SIXTH,
@@ -9,8 +13,18 @@ import {
   PERFECT_UNISON,
   transpose,
 } from "./intervals";
-import { type Key, type KeySignature, key, keySignature } from "./keys";
-import type { Note } from "./notes";
+import {
+  type BlockChord,
+  type ChordSize,
+  type Key,
+  type KeySignature,
+  circlePosition,
+  diatonicBlock,
+  key,
+  keySignature,
+  keysAt,
+} from "./keys";
+import { type Note, noteEquals, pitchClass } from "./notes";
 import { SCALES, type ScaleId, preferredTonicSpelling } from "./scales";
 
 /**
@@ -60,4 +74,61 @@ export function modeKeySignature(pc: number, mode: ModeId): ModeOnTonic {
   const tonic = preferredTonicSpelling(pc, SCALES[mode]);
   const parent = key(transpose(tonic, PARENT_OFFSET[mode]), "major");
   return { mode, tonic, parent, signature: keySignature(parent) };
+}
+
+/** How far up from the major key's tonic each mode with the same notes starts. */
+const DEGREE_OFFSET: Record<ModeId, Interval> = {
+  lydian: PERFECT_FOURTH, // F lydian in C major
+  major: PERFECT_UNISON, // C ionian
+  mixolydian: PERFECT_FIFTH, // G mixolydian
+  dorian: MAJOR_SECOND, // D dorian
+  naturalMinor: MAJOR_SIXTH, // A aeolian
+  phrygian: MAJOR_THIRD, // E phrygian
+  locrian: MAJOR_SEVENTH, // B locrian
+};
+
+/**
+ * The circle of modes: the tonics of `mode` at a position on the circle of fifths (0 = C major,
+ * no sharps or flats). All seven modes at one position share the key signature, so at 0 they are
+ * F lydian, C ionian, G mixolydian, D dorian, A aeolian, E phrygian and B locrian. Spelled from
+ * the major keys there, so a position with two major keys (B / C♭) has two tonics (E / F♭ lydian).
+ */
+export function modesAt(position: number, mode: ModeId): Note[] {
+  return keysAt(position, "major").map((k) => transpose(k.tonic, DEGREE_OFFSET[mode]));
+}
+
+/**
+ * Where each mode on `tonic` sits on the circle of modes: the position of the major key with the
+ * same notes. Each mode is one step counterclockwise from the brighter one before it, so C lydian
+ * is at G (1), C ionian at C (0) and C locrian at D♭ (7).
+ */
+export function parallelModePositions(tonic: Note): Record<ModeId, number> {
+  const pc = pitchClass(tonic);
+  return Object.fromEntries(
+    MODE_IDS.map((mode) => [mode, circlePosition(modeKeySignature(pc, mode).parent)]),
+  ) as Record<ModeId, number>;
+}
+
+export interface ModeOfKey {
+  readonly mode: ModeId;
+  /** The mode's tonic, spelled as the key spells it. */
+  readonly tonic: Note;
+  /** The key's chord on that tonic, with its step number. */
+  readonly chord: BlockChord;
+}
+
+/**
+ * The seven modes with the key's notes, brightest first, each on the root of one of its chords:
+ * F lydian (IV), C ionian (I), G mixolydian (V), D dorian (ii), A aeolian (vi), E phrygian (iii)
+ * and B locrian (vii°) in C major. They sit together at the key's position on the circle of modes.
+ */
+export function modesOfKey(k: Key, size: ChordSize = "triads"): ModeOfKey[] {
+  const position = circlePosition(k);
+  const chords = diatonicBlock(k, size).chords;
+  return MODE_IDS.flatMap((mode) =>
+    modesAt(position, mode).flatMap((tonic) => {
+      const chord = chords.find((c) => noteEquals(c.chord.root, tonic));
+      return chord ? [{ mode, tonic, chord }] : [];
+    }),
+  );
 }

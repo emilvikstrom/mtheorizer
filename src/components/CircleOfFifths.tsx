@@ -6,8 +6,10 @@ import {
   type Key,
   type KeyMode,
   type KeySignature,
+  type ModeId,
   type Note,
   type RingChord,
+  type RingId,
   camelotAt,
   circlePosition,
   compatibleKeys,
@@ -18,20 +20,26 @@ import {
   formatNote,
   keySignature,
   keysAt,
+  modesAt,
+  modesOfKey,
   noteEquals,
+  parallelModePositions,
   ringChords,
   type NamedDominantArrow,
   borrowedOnCircle,
   secondaryDominantArrows,
 } from "../theory";
 
-/** How many rings to draw: major only, plus minor, plus diminished. */
-export type RingCount = 1 | 2 | 3;
+/**
+ * How many rings to draw: major only, plus minor, plus diminished, or all seven modes (the circle
+ * of modes, lydian outermost and locrian innermost).
+ */
+export type RingCount = 1 | 2 | 3 | 7;
 
 /** What a click on a chord does: pick its key, or open it in the chord tab. */
 export type ClickAction = "key" | "chord";
 
-type Ring = "major" | "minor" | "diminished";
+type Ring = "lydian" | "major" | "mixolydian" | "dorian" | "minor" | "phrygian" | "diminished";
 type Radii = readonly [inner: number, outer: number];
 
 const R_OUTER = 250;
@@ -42,7 +50,33 @@ const RING_RADII: Record<RingCount, Partial<Record<Ring, Radii>>> = {
   1: { major: [120, R_OUTER] },
   2: { major: [168, R_OUTER], minor: [100, 168] },
   3: { major: [182, R_OUTER], minor: [118, 182], diminished: [64, 118] },
+  7: {
+    lydian: [223, R_OUTER],
+    major: [197, 223],
+    mixolydian: [170, 197],
+    dorian: [144, 170],
+    minor: [117, 144],
+    phrygian: [91, 117],
+    diminished: [64, 91],
+  },
 };
+
+/**
+ * The rings of the circle of modes, outside in, brightest first. Ionian and aeolian are the major
+ * and minor rings, and locrian sits where the diminished chords do: B locrian at C major's
+ * position, like B°.
+ */
+const MODE_RINGS: readonly (readonly [Ring, ModeId])[] = [
+  ["lydian", "lydian"],
+  ["major", "major"],
+  ["mixolydian", "mixolydian"],
+  ["dorian", "dorian"],
+  ["minor", "naturalMinor"],
+  ["phrygian", "phrygian"],
+  ["diminished", "locrian"],
+];
+
+const modeOfRing = (ring: Ring): ModeId => MODE_RINGS.find(([r]) => r === ring)?.[1] ?? "major";
 
 const POSITIONS = Array.from({ length: 12 }, (_, position) => position);
 const MODES: readonly KeyMode[] = ["major", "minor"];
@@ -127,6 +161,40 @@ function blockInfo(k: Key, size: ChordSize): Map<string, BlockInfo> {
   return info;
 }
 
+/**
+ * The key's column on the circle of modes: at its position the seven modes are built on the roots
+ * of its seven chords (F lydian on IV, C ionian on I … B locrian on vii° in C major), so each
+ * sector gets that chord and its step number.
+ */
+function modeColumn(k: Key, size: ChordSize): Map<string, BlockInfo> {
+  const position = circlePosition(k);
+  const info = new Map<string, BlockInfo>();
+  for (const { mode, chord } of modesOfKey(k, size)) {
+    const ring = MODE_RINGS.find(([, m]) => m === mode)?.[0];
+    if (!ring) continue;
+    info.set(blockKey(ring, position), {
+      roman: chord.roman,
+      ...(chord.function ? { function: chord.function } : {}),
+      harmonic: false,
+      chord: chord.chord,
+    });
+  }
+  return info;
+}
+
+/** "IV S", "ii": a step number with its function letter. */
+const stepText = (info: BlockInfo) =>
+  info.function ? `${info.roman} ${FUNCTION_LETTER[info.function]}` : info.roman;
+
+/**
+ * The names in a sector of the circle of modes: the mode's tonics there or, in the key's column,
+ * the tonic as the key spells it with its step number below.
+ */
+function modeLabels(ring: Ring, position: number, info: BlockInfo | undefined): string[] {
+  if (info) return [formatNote(info.chord.root), stepText(info)];
+  return modesAt(position, modeOfRing(ring)).map(formatNote);
+}
+
 const blockClasses = (info: BlockInfo | undefined): string[] =>
   info
     ? [
@@ -174,7 +242,7 @@ function SegmentLabel({ names, x, y }: { names: readonly string[]; x: number; y:
  * sector it replaces the ring's, so the dominant reads G7 and not Gmaj7.
  */
 function chordLabels(
-  ring: Ring,
+  ring: RingId,
   position: number,
   size: ChordSize,
   info: BlockInfo | undefined,
@@ -191,6 +259,8 @@ interface SegmentProps {
   selected: boolean;
   size: ChordSize;
   info: BlockInfo | undefined;
+  /** Part of the circle of modes: the mode's tonic only, the step number below it. */
+  modes: boolean;
   onSelect: () => void;
   register: (el: SVGGElement | null) => void;
 }
@@ -202,6 +272,7 @@ function Segment({
   selected,
   size,
   info,
+  modes,
   onSelect,
   register,
 }: SegmentProps) {
@@ -212,6 +283,7 @@ function Segment({
   const classes = [
     "circle__segment",
     `circle__segment--${mode}`,
+    ...(modes ? [`circle__segment--${mode === "major" ? "ionian" : "aeolian"}`] : []),
     ...blockClasses(info),
     selected && "is-selected",
   ]
@@ -232,11 +304,79 @@ function Segment({
     >
       <path d={sectorPath(r1, r2, mid - 15, mid + 15)} />
       <SegmentLabel
-        names={size === "sevenths" ? chordLabels(mode, position, size, info) : keys.map(shortName)}
+        names={
+          modes
+            ? modeLabels(mode, position, info)
+            : size === "sevenths"
+              ? chordLabels(mode, position, size, info)
+              : keys.map(shortName)
+        }
         x={x}
         y={y}
       />
-      {info && <StepLabel info={info} radius={r2 - 10} angle={mid} />}
+      {info && !modes && <StepLabel info={info} radius={r2 - 10} angle={mid} />}
+    </g>
+  );
+}
+
+interface ModeSegmentProps {
+  ring: Ring;
+  position: number;
+  radii: Radii;
+  info: BlockInfo | undefined;
+  onSelect: () => void;
+}
+
+/**
+ * A sector of the circle of modes outside the major and minor rings (lydian, mixolydian, dorian,
+ * phrygian, locrian). Like the diminished ring it is not part of the radio group: a click selects
+ * the position and keeps the current mode.
+ */
+function ModeSegment({ ring, position, radii, info, onSelect }: ModeSegmentProps) {
+  const [r1, r2] = radii;
+  const mid = angleOf(position);
+  const [x, y] = polar((r1 + r2) / 2, mid);
+  const mode = modeOfRing(ring);
+  return (
+    <g
+      className={[
+        "circle__segment",
+        `circle__segment--${mode === "locrian" ? "locrian" : ring}`,
+        ...blockClasses(info),
+      ].join(" ")}
+      aria-hidden="true"
+      data-position={position}
+      data-ring={mode}
+      onClick={onSelect}
+    >
+      <path d={sectorPath(r1, r2, mid - 15, mid + 15)} />
+      <SegmentLabel names={modeLabels(ring, position, info)} x={x} y={y} />
+    </g>
+  );
+}
+
+/**
+ * The seven modes on the selected key's tonic, outlined on the circle of modes: C lydian at G,
+ * C ionian at C, C mixolydian at F, one step counterclockwise per ring inward.
+ */
+function ParallelModes({ value, radii }: { value: Key; radii: Partial<Record<Ring, Radii>> }) {
+  const positions = parallelModePositions(value.tonic);
+  return (
+    <g className="circle__parallel-modes" data-testid="parallel-modes">
+      {MODE_RINGS.map(([ring, mode]) => {
+        const ringRadii = radii[ring];
+        if (!ringRadii) return null;
+        const angle = angleOf(positions[mode]);
+        return (
+          <path
+            key={ring}
+            className="circle__parallel-mode"
+            data-ring={mode}
+            data-position={positions[mode]}
+            d={sectorPath(ringRadii[0], ringRadii[1], angle - 15, angle + 15)}
+          />
+        );
+      })}
     </g>
   );
 }
@@ -588,12 +728,13 @@ export function CircleOfFifths({
         : [];
   const segments = useRef(new Map<string, SVGGElement>());
   const radii = RING_RADII[rings];
-  const diminishedRadii = radii.diminished;
+  const modes = rings === 7;
+  const diminishedRadii = modes ? undefined : radii.diminished;
   const selectedPosition = circlePosition(value);
   // Without the minor ring a minor key is shown by its relative major.
   const shownMode: KeyMode = radii.minor ? value.mode : "major";
   const hubRadius = Math.min(...Object.values(radii).map(([inner]) => inner));
-  const block = blockInfo(value, chordSize);
+  const block = modes ? modeColumn(value, chordSize) : blockInfo(value, chordSize);
   const compatible = camelot ? compatibleKeys(value) : [];
   const compatiblePositions = new Set(compatible.map(({ position }) => position));
 
@@ -635,7 +776,7 @@ export function CircleOfFifths({
 
   return (
     <svg
-      className={`circle${chordSize === "sevenths" ? " circle--sevenths" : ""}`}
+      className={`circle${modes ? " circle--modes" : chordSize === "sevenths" ? " circle--sevenths" : ""}`}
       viewBox="-300 -300 600 600"
       role="radiogroup"
       aria-label="Circle of fifths. Arrow keys move around the circle and between major and minor."
@@ -654,6 +795,7 @@ export function CircleOfFifths({
               selected={position === selectedPosition && mode === shownMode}
               size={chordSize}
               info={block.get(blockKey(mode, position))}
+              modes={modes}
               onSelect={() => select(position, mode)}
               register={(el) => {
                 const id = segmentId(position, mode);
@@ -681,6 +823,30 @@ export function CircleOfFifths({
             }
           />
         ))}
+
+      {modes &&
+        MODE_RINGS.flatMap(([ring]) => {
+          const ringRadii = radii[ring];
+          if (ring === "major" || ring === "minor" || !ringRadii) return [];
+          return POSITIONS.map((position) => (
+            <ModeSegment
+              key={`${ring}-${position}`}
+              ring={ring}
+              position={position}
+              radii={ringRadii}
+              info={block.get(blockKey(ring, position))}
+              onSelect={() =>
+                clickAction === "chord" ? openChord(ring, position) : select(position, shownMode)
+              }
+            />
+          ));
+        })}
+
+      {modes && (
+        <g aria-hidden="true">
+          <ParallelModes value={value} radii={radii} />
+        </g>
+      )}
 
       {camelot && (
         <g aria-hidden="true">

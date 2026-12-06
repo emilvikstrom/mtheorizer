@@ -12,7 +12,10 @@ import {
   compatibleKeys,
   fifthsFall,
   formatKey,
+  formatNote,
   borrowedChords,
+  MODE_IDS,
+  modesOfKey,
   parallelKey,
   secondaryDominants,
 } from "../theory";
@@ -24,6 +27,15 @@ import { KeyDetails, type KeyTopic } from "./KeyDetails";
 import { ModeMap } from "./ModeMap";
 import { SymmetryCircle } from "./SymmetryCircle";
 
+/** "F lydian (IV), C ionian (I) …": the modes in the key's sector on the circle of modes. */
+const modeColumnText = (k: Key) =>
+  modesOfKey(k)
+    .map(({ mode, tonic, chord }) => {
+      const name = MODE_RING_NAMES[MODE_IDS.indexOf(mode)]?.replace(/ \(.*\)/, "") ?? mode;
+      return `${formatNote(tonic)} ${name} (${chord.roman})`;
+    })
+    .join(", ");
+
 const dominantArrowNames = (k: Key) =>
   secondaryDominants(k)
     .map((d) => d.roman)
@@ -33,6 +45,18 @@ const RING_OPTIONS: readonly { count: RingCount; label: string }[] = [
   { count: 1, label: "Major" },
   { count: 2, label: "Major + minor" },
   { count: 3, label: "Major, minor + diminished" },
+  { count: 7, label: "Modes" },
+];
+
+/** The rings of the circle of modes, outside in, as the legend names them. */
+const MODE_RING_NAMES = [
+  "lydian",
+  "ionian (major)",
+  "mixolydian",
+  "dorian",
+  "aeolian (minor)",
+  "phrygian",
+  "locrian",
 ];
 
 const SIZE_OPTIONS: readonly { size: ChordSize; label: string }[] = [
@@ -240,17 +264,32 @@ export function CircleOfFifthsView({
                 Inside out: diminished (vii°), minor (relative), major. Tap a sector to pick its key
               </span>
             )}
+            {rings === 7 && (
+              <span>
+                Circle of modes, outside in: {MODE_RING_NAMES.join(", ")}. Each ring is one step
+                darker, with one more ♭. Each sector has one key signature, so its seven modes share
+                the same notes
+              </span>
+            )}
+            {rings === 7 && (
+              <span className="legend legend--parallel-modes">
+                Dotted: the seven modes on {formatNote(selected.tonic)}, one step counterclockwise
+                per ring inward
+              </span>
+            )}
             {stepRing && (
               <span>
                 Step ring in the middle: turned so that I (i in minor) sits on the key's tonic
               </span>
             )}
             <span className="legend legend--block">
-              {chordSize === "sevenths"
-                ? "The key's seven chords, with step numbers (Imaj7, ii7, iii7, IVmaj7, V7, vi7, viiø7)"
-                : "The key's seven chords, with step numbers (I–vii°)"}
+              {rings === 7
+                ? `${formatKey(selected)}'s sector: its notes as each of the seven modes, on the roots of its chords. ${modeColumnText(selected)}`
+                : chordSize === "sevenths"
+                  ? "The key's seven chords, with step numbers (Imaj7, ii7, iii7, IVmaj7, V7, vi7, viiø7)"
+                  : "The key's seven chords, with step numbers (I–vii°)"}
             </span>
-            {chordSize === "sevenths" && (
+            {chordSize === "sevenths" && rings !== 7 && (
               <span>The rings hold maj7, m7 and m7♭5. The dominant is V7, not maj7</span>
             )}
             <span className="legend legend--tonic">T tonic (I)</span>
@@ -272,6 +311,7 @@ export function CircleOfFifthsView({
           onBuild={onBuild}
           topic={topic}
           onTopic={setTopic}
+          modes={rings === 7}
           {...(axis ? { axis } : {})}
           {...(onAxis ? { onAxis } : {})}
         />

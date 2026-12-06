@@ -621,6 +621,35 @@ body {
   fill: color-mix(in srgb, var(--text) 4%, var(--surface));
 }
 
+/* Circle of modes: each ring a shade darker than the one outside it, as each mode is darker. */
+.circle--modes .circle__segment--lydian path {
+  fill: var(--surface);
+}
+
+.circle--modes .circle__segment--ionian path {
+  fill: color-mix(in srgb, var(--text) 3%, var(--surface));
+}
+
+.circle--modes .circle__segment--mixolydian path {
+  fill: color-mix(in srgb, var(--text) 6%, var(--surface));
+}
+
+.circle--modes .circle__segment--dorian path {
+  fill: color-mix(in srgb, var(--text) 9%, var(--surface));
+}
+
+.circle--modes .circle__segment--aeolian path {
+  fill: color-mix(in srgb, var(--text) 12%, var(--surface));
+}
+
+.circle--modes .circle__segment--phrygian path {
+  fill: color-mix(in srgb, var(--text) 15%, var(--surface));
+}
+
+.circle--modes .circle__segment--locrian path {
+  fill: color-mix(in srgb, var(--text) 18%, var(--surface));
+}
+
 .circle__segment:hover path {
   fill: color-mix(in srgb, var(--accent-tone) 12%, var(--surface));
 }
@@ -691,6 +720,11 @@ body {
 
 .circle--sevenths .circle__segment--diminished .circle__label {
   font-size: 11px;
+}
+
+/* The circle of modes has seven narrow rings, so every name is set small. */
+.circle--modes .circle__segment .circle__label {
+  font-size: 14px;
 }
 
 .circle__step {
@@ -839,6 +873,20 @@ body {
 .circle__signature.is-compatible {
   fill: var(--text);
   font-weight: 700;
+}
+
+.circle__parallel-mode {
+  fill: none;
+  stroke: var(--accent-tone);
+  stroke-width: 3;
+  stroke-dasharray: 2 3;
+  pointer-events: none;
+}
+
+.legend--parallel-modes::before {
+  background: transparent;
+  border: 2px dotted var(--accent-tone);
+  box-sizing: border-box;
 }
 
 .circle__compatible {
@@ -1581,7 +1629,21 @@ body {
   text-decoration: none;
 }
 
-.mode-map__cell:hover {
+/* The selected key's own cell is filled like the tonic on the circle, and its row name is bold. */
+.mode-map__cell--key {
+  background: var(--accent-root);
+  color: var(--on-accent);
+}
+
+.mode-map__cell--key .mode-map__signature {
+  color: inherit;
+}
+
+.mode-map__table th.mode-map__selected-row {
+  font-weight: 700;
+}
+
+.mode-map__cell:not(.mode-map__cell--key):hover {
   background: color-mix(in srgb, var(--accent-tone) 14%, transparent);
 }
 

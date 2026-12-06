@@ -2,6 +2,7 @@ import { formatLocation, storedInstrument } from "../route";
 import {
   type Key,
   MODE_IDS,
+  type ModeId,
   type ModeOnTonic,
   SCALES,
   formatNote,
@@ -33,6 +34,8 @@ function signatureWords({ signature }: ModeOnTonic): string {
  */
 export function ModeMap({ selected }: { selected: Key }) {
   const selectedPc = pitchClass(selected.tonic);
+  // A minor key is the aeolian mode, so its own cell is in that row and not in the major row.
+  const selectedMode: ModeId = selected.mode === "major" ? "major" : "naturalMinor";
   const instrument = storedInstrument();
   return (
     <section className="mode-map" aria-labelledby="mode-map-title">
@@ -42,8 +45,9 @@ export function ModeMap({ selected }: { selected: Key }) {
       <p className="mode-map__intro">
         Every mode has the notes of a major key, so it has that key's signature. C lydian has G
         major's (1♯) and C mixolydian F major's (1♭). Each row is one step darker than the one
-        above, with one more ♭ (or one fewer ♯). The column of the selected key's tonic is outlined.
-        Open a cell to see the scale.
+        above, with one more ♭ (or one fewer ♯). The column of the selected key's tonic is outlined
+        and the key itself is filled: a major key in the major row, a minor key in the natural minor
+        row. Open a cell to see the scale.
       </p>
       <div
         className="mode-map__scroll"
@@ -74,21 +78,28 @@ export function ModeMap({ selected }: { selected: Key }) {
           <tbody>
             {MODE_IDS.map((mode) => (
               <tr key={mode}>
-                <th scope="row">{scaleLabel(SCALES[mode])}</th>
+                <th
+                  scope="row"
+                  className={mode === selectedMode ? "mode-map__selected-row" : undefined}
+                >
+                  {scaleLabel(SCALES[mode])}
+                </th>
                 {PITCH_CLASSES.map((pc) => {
                   const on = modeKeySignature(pc, mode);
                   const scaleName = `${formatNote(on.tonic)} ${SCALES[mode].name.toLowerCase()}`;
+                  const isKey = pc === selectedPc && mode === selectedMode;
                   return (
                     <td key={pc} className={pc === selectedPc ? "mode-map__selected" : undefined}>
                       <a
-                        className="mode-map__cell"
+                        className={isKey ? "mode-map__cell mode-map__cell--key" : "mode-map__cell"}
+                        aria-current={isKey ? "true" : undefined}
                         href={formatLocation({
                           page: "scale",
                           root: on.tonic,
                           scaleId: mode,
                           instrument,
                         })}
-                        aria-label={`${formatNote(on.parent.tonic)} ${signatureText(on)}: ${scaleName}, same notes as ${formatNote(on.parent.tonic)} major, ${signatureWords(on)}. Open scale`}
+                        aria-label={`${formatNote(on.parent.tonic)} ${signatureText(on)}: ${scaleName}, same notes as ${formatNote(on.parent.tonic)} major, ${signatureWords(on)}${isKey ? ", the selected key" : ""}. Open scale`}
                       >
                         <span className="mode-map__key">{formatNote(on.parent.tonic)}</span>{" "}
                         <span className="mode-map__signature">{signatureText(on)}</span>

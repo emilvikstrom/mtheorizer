@@ -444,6 +444,95 @@ describe("CircleOfFifthsView", () => {
       expect(screen.getAllByRole("radio")).toHaveLength(24);
     });
 
+    describe("circle of modes", () => {
+      const ring = (mode: string) =>
+        Array.from(document.querySelectorAll<SVGGElement>(`.circle__segment--${mode}`));
+      const showModes = async () => {
+        const user = userEvent.setup();
+        render(<Harness />);
+        await user.click(
+          within(screen.getByRole("group", { name: "Rings" })).getByRole("button", {
+            name: "Modes",
+          }),
+        );
+        return user;
+      };
+
+      it("draws seven rings, brightest outside, with C major's modes at the top", async () => {
+        await showModes();
+        const modes = [
+          "lydian",
+          "ionian",
+          "mixolydian",
+          "dorian",
+          "aeolian",
+          "phrygian",
+          "locrian",
+        ];
+        for (const mode of modes) expect(ring(mode)).toHaveLength(12);
+        expect(modes.map((mode) => ring(mode)[0]?.textContent)).toEqual([
+          "FIV S",
+          "CI T",
+          "GV D",
+          "Dii",
+          "Avi",
+          "Eiii",
+          "Bvii°",
+        ]);
+        expect(ring("lydian")[1]).toHaveTextContent(/^C$/);
+        expect(ring("locrian")[6]).toHaveTextContent("E♯F");
+        expect(ring("ionian")[0]).toHaveClass("is-selected");
+        expect(ring("mixolydian")[0]).toHaveClass("is-block", "is-dominant");
+        expect(ring("lydian")[0]).toHaveClass("is-block", "is-subdominant");
+        expect(ring("dorian")[1]).not.toHaveClass("is-block");
+      });
+
+      it("keeps the keys as radios and names the column in the legend", async () => {
+        await showModes();
+        expect(screen.getAllByRole("radio")).toHaveLength(24);
+        expect(document.querySelectorAll(".circle__segment--diminished")).toHaveLength(0);
+        expect(screen.getByText(/C's sector holds the seven modes/)).toHaveTextContent(
+          "one per ring from lydian outside to locrian inside: F, C, G, D, A, E, B",
+        );
+        expect(screen.getByText(/C major's sector/)).toHaveTextContent(
+          "F lydian (IV), C ionian (I), G mixolydian (V), D dorian (ii), A aeolian (vi), E phrygian (iii), B locrian (vii°)",
+        );
+      });
+
+      it("outlines the modes on the tonic, one step counterclockwise per ring", async () => {
+        const user = await showModes();
+        const outlined = () =>
+          Array.from(
+            screen.getByTestId("parallel-modes").querySelectorAll<SVGPathElement>("path"),
+          ).map((p) => Number(p.dataset.position));
+        expect(outlined()).toEqual([1, 0, 11, 10, 9, 8, 7]);
+        await user.click(screen.getByRole("radio", { name: "A minor" }));
+        expect(heading()).toHaveTextContent("A minor");
+        // A lydian has E major's notes (4), A locrian B♭ major's (10).
+        expect(outlined()).toEqual([4, 3, 2, 1, 0, 11, 10]);
+        expect(screen.getByText(/A minor's sector/)).toHaveTextContent("A aeolian (i)");
+      });
+
+      it("selects the position when you click a mode sector, keeping the mode", async () => {
+        const user = await showModes();
+        await user.click(ring("dorian")[2] as Element);
+        expect(heading()).toHaveTextContent("D major");
+      });
+
+      it("opens the key's chord on a mode's tonic when a click opens chords", async () => {
+        const user = await showModes();
+        await user.click(
+          within(screen.getByRole("group", { name: "Clicking a chord" })).getByRole("button", {
+            name: "Open chord",
+          }),
+        );
+        await user.click(ring("phrygian")[0] as Element);
+        expect(opened).toHaveBeenLastCalledWith(note("E"), "minor");
+        await user.click(ring("locrian")[0] as Element);
+        expect(opened).toHaveBeenLastCalledWith(note("B"), "diminished");
+      });
+    });
+
     it("shows only major keys with one ring, a minor key by its relative major", async () => {
       const user = userEvent.setup();
       render(<Harness />);
