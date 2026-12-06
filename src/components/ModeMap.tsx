@@ -1,4 +1,4 @@
-import { formatRoute, storedInstrument } from "../route";
+import { formatLocation, storedInstrument } from "../route";
 import {
   type Key,
   MODE_IDS,
@@ -93,7 +93,7 @@ export function ModeMap({ selected }: { selected: Key }) {
                       <a
                         className={isKey ? "mode-map__cell mode-map__cell--key" : "mode-map__cell"}
                         aria-current={isKey ? "true" : undefined}
-                        href={formatRoute({
+                        href={formatLocation({
                           page: "scale",
                           root: on.tonic,
                           scaleId: mode,

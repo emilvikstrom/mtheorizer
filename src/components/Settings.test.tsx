@@ -115,7 +115,7 @@ describe("a custom neck in the app", () => {
     );
   });
 
-  it("shows the strings of the setup on the neck and in the link", async () => {
+  it("shows the strings of the setup on the neck, remembered and not in the address", async () => {
     const user = userEvent.setup();
     window.location.hash = "#/C/major?on=piano";
     const { container } = render(<App />);
@@ -124,9 +124,11 @@ describe("a custom neck in the app", () => {
     await user.click(screen.getByRole("tab", { name: "Chords" }));
     await user.click(screen.getByRole("radio", { name: "Fretboard" }));
     expect(container.querySelectorAll(".fretboard__string")).toHaveLength(7);
-    expect(window.location.hash).toBe(
-      `#/C/major?on=custom&tune=${formatTune(parseTune("E4,B3,G3,D3,A2,E2,B1") ?? [])}`,
-    );
+    expect(window.location.hash).toBe("#/C/major");
+    expect(JSON.parse(window.localStorage.getItem("mtheorizer.neck") ?? "{}")).toEqual({
+      instrument: "custom",
+      tune: formatTune(parseTune("E4,B3,G3,D3,A2,E2,B1") ?? []),
+    });
     expect(screen.getByText(/7-string guitar: B E A D G B E/)).toBeInTheDocument();
   });
 
@@ -138,7 +140,7 @@ describe("a custom neck in the app", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "Preset" }), "bass5");
     await user.click(screen.getByRole("tab", { name: "What chord is this?" }));
     await user.click(screen.getByRole("radio", { name: "Fretboard" }));
-    expect(window.location.hash).toBe("#/identify?on=bass5");
+    expect(window.location.hash).toBe("#/identify?neck=1");
     expect(screen.getByText(/5-string bass, BEADG: B E A D G/)).toBeInTheDocument();
     expect(document.querySelectorAll('.fret-picker__cell[data-fret="0"]')).toHaveLength(5);
   });

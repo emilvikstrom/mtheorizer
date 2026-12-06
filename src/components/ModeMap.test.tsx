@@ -94,9 +94,9 @@ describe("ModeMap", () => {
 
   it("links every cell to its scale", () => {
     render(<ModeMap selected={key(note("C"), "major")} />);
-    expect(cell(/: C lydian,/)).toHaveAttribute("href", "#/C/scale/lydian?on=piano");
-    expect(cell(/: C♯ dorian,/)).toHaveAttribute("href", "#/Cs/scale/dorian?on=piano");
-    expect(cell(/: E♭ natural minor,/)).toHaveAttribute("href", "#/Eb/scale/naturalMinor?on=piano");
+    expect(cell(/: C lydian,/)).toHaveAttribute("href", "#/C/scale/lydian");
+    expect(cell(/: C♯ dorian,/)).toHaveAttribute("href", "#/Cs/scale/dorian");
+    expect(cell(/: E♭ natural minor,/)).toHaveAttribute("href", "#/Eb/scale/naturalMinor");
     const hrefs = within(table())
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
@@ -107,7 +107,7 @@ describe("ModeMap", () => {
     const user = userEvent.setup();
     render(<ModeMap selected={key(note("C"), "major")} />);
     await user.click(cell(/: C lydian,/));
-    expect(window.location.hash).toBe("#/C/scale/lydian?on=piano");
+    expect(window.location.hash).toBe("#/C/scale/lydian");
   });
 
   it("marks the column of the selected tonic, with text and not only colour", () => {

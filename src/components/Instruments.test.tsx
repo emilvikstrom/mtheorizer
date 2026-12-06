@@ -41,7 +41,7 @@ describe("the instrument picker", () => {
     rememberNeck({ instrument: "ukulele" });
     const { container } = render(<App />);
     await user.click(screen.getByRole("radio", { name: "Fretboard" }));
-    expect(window.location.hash).toBe("#/C/major?on=ukulele");
+    expect(window.location.hash).toBe("#/C/major");
     expect(
       screen.getByRole("img", {
         name: /^Ukulele neck showing C major, shape 1 of \d+, open position: 0 0 0 3/,
@@ -74,7 +74,7 @@ describe("the instrument picker", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Scales" }));
-    expect(window.location.hash).toBe("#/C/scale/major?on=bass5");
+    expect(window.location.hash).toBe("#/C/scale/major");
     expect(
       screen.getByRole("img", { name: /^5-string bass neck showing C major scale/ }),
     ).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe("the instrument picker", () => {
     expect(screen.getByText(/short, starts at fret 5/)).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Chords" }));
     await user.click(screen.getByRole("radio", { name: "Fretboard" }));
-    expect(window.location.hash).toBe("#/C/major?on=banjo");
+    expect(window.location.hash).toBe("#/C/major");
     expect(container.querySelectorAll(".fretboard__string")).toHaveLength(5);
     expect(container.querySelectorAll(".fretboard__peg")).toHaveLength(1);
     expect(screen.getByRole("img", { name: /^Banjo neck showing C major/ })).toBeInTheDocument();
@@ -107,5 +107,23 @@ describe("the instrument picker", () => {
       screen.getByRole("img", { name: /^Left-handed bass neck showing E minor/ }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open Em, Bass" })).toBeInTheDocument();
+    // The link's settings are the settings from now on, and the address is left without them.
+    expect(window.location.hash).toBe("#/E/minor");
+    expect(JSON.parse(window.localStorage.getItem("mtheorizer.neck") ?? "{}")).toEqual({
+      instrument: "bass",
+      left: true,
+    });
+  });
+
+  it("switches between the piano and the neck without changing the address", async () => {
+    const user = userEvent.setup();
+    window.location.hash = "#/E/minor";
+    const { container } = render(<App />);
+    await user.click(screen.getByRole("radio", { name: "Fretboard" }));
+    expect(container.querySelectorAll(".fretboard__string")).toHaveLength(6);
+    await user.click(screen.getByRole("radio", { name: "Piano" }));
+    expect(container.querySelector(".fretboard__string")).toBeNull();
+    expect(window.location.hash).toBe("#/E/minor");
+    expect(window.localStorage.getItem("mtheorizer.instrument")).toBe("piano");
   });
 });
