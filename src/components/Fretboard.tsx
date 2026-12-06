@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  viewPitches,
   STRING_INSTRUMENTS,
   type HighlightTone,
   type NeckTone,
@@ -196,8 +197,12 @@ function NeckDiagram({
   shared?: ReadonlySet<number>;
   marks?: ToneMarks;
 }) {
-  // The notes sounding come from the keyboard's voicing, so they match a dot by its pitch class.
+  // When the neck plays its own shape, exactly the places that sound are ringed. A sound voiced
+  // for the keyboard (a comparison, a progression) matches a dot by its pitch class instead.
+  const ownSound = view.positions.some((p) => sounding?.has(p.midi) === true);
   const soundingClasses = new Set([...(sounding ?? [])].map((midi) => midi % 12));
+  const isSounding = (midi: number) =>
+    ownSound ? sounding?.has(midi) === true : soundingClasses.has(midi % 12);
   const frets = Array.from({ length: view.frets }, (_, i) => view.firstFret + i);
   const neckEnd = NECK_START + view.frets * FRET_WIDTH;
   // A left-handed neck is the mirror image: the nut on the right, frets counting leftwards.
@@ -348,7 +353,7 @@ function NeckDiagram({
       {view.positions.map((position) => (
         <ToneDot
           display={display}
-          sounding={soundingClasses.has(position.midi % 12)}
+          sounding={isSounding(position.midi)}
           shared={shared?.has(position.midi % 12) === true}
           mark={marks?.labels.get(position.midi % 12)}
           key={`${position.string}-${position.fret}`}
@@ -385,6 +390,11 @@ interface FretboardProps {
   marks?: ToneMarks;
   /** The view to open on, one of `views`; the one nearest the nut when left out. */
   start?: NeckView;
+  /**
+   * Told the pitches of the view on show (`viewPitches`, lowest first) whenever they change, so
+   * the neck's own shape can be played. Pass a stable function, such as a state setter.
+   */
+  onPitches?: (midis: readonly number[]) => void;
 }
 
 /** A few frets of a guitar neck at a time, with arrows to step along it. */
@@ -401,6 +411,7 @@ export function Fretboard({
   shared,
   marks,
   start,
+  onPitches,
 }: FretboardProps) {
   // Remember where on the neck the player is rather than an index, so changing
   // the chord keeps the hand in the same area.
@@ -410,6 +421,10 @@ export function Fretboard({
   const index = nearestIndex(views, wanted);
   const view = views[index];
   const noun = kind === "shape" ? "Shape" : "Position";
+  const pitches = view ? viewPitches(view).join(",") : "";
+  useEffect(() => {
+    onPitches?.(pitches === "" ? [] : pitches.split(",").map(Number));
+  }, [pitches, onPitches]);
 
   if (!view) {
     return (

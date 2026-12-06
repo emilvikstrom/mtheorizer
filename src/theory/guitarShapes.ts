@@ -372,3 +372,11 @@ export function matchingShapes(
   }
   return best?.pair;
 }
+
+/**
+ * The pitches a view sounds, lowest first and each once: what the strings actually play, so a
+ * chord shape is heard as it is fretted (open C is C3 E3 G3 C4 E4) and not as the piano voices it.
+ */
+export function viewPitches(view: NeckView): number[] {
+  return [...new Set(view.positions.map((p) => p.midi))].sort((a, b) => a - b);
+}
