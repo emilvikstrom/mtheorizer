@@ -81,12 +81,12 @@ export function SavedChoices({ route, onOpen }: Props) {
           type="button"
           className="saved__open"
           aria-current={hash === current ? "true" : undefined}
-          aria-label={`Open ${named}`}
+          aria-label={`Open ${label}${instrument ? `, ${instrument}` : ""}`}
           onClick={() => onOpen(saved)}
         >
           <span className="saved__label">{label}</span>
           {instrument && instrument !== "Piano" ? (
-            <span className="saved__meta">{instrument}</span>
+            <span className="saved__meta"> {instrument}</span>
           ) : null}
         </button>
         <button

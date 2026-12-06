@@ -79,7 +79,9 @@ describe("a progression through the voice-leading pianos", () => {
     render(builder([triad(1), triad(4), triad(5)]));
     fireEvent.click(screen.getByRole("button", { name: "Smooth voicing" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Play your progression in C major with smooth voicing" }),
+      screen.getByRole("button", {
+        name: "Play progression: yours, in C major with smooth voicing",
+      }),
     );
     advance(0.1);
     expect(lit(list())).toEqual(["0 from"]);
@@ -97,7 +99,9 @@ describe("a progression through the voice-leading pianos", () => {
     render(builder([triad(1), triad(4), triad(5)]));
     fireEvent.click(screen.getByRole("button", { name: "Smooth voicing" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Play your progression in C major with smooth voicing" }),
+      screen.getByRole("button", {
+        name: "Play progression: yours, in C major with smooth voicing",
+      }),
     );
     advance(0.1);
     fireEvent.click(within(list()).getByRole("button", { name: "Play F then G" }));
@@ -111,7 +115,9 @@ describe("a progression through the voice-leading pianos", () => {
     );
     const { rerender } = render(onlyView("pop"));
     fireEvent.click(screen.getByRole("button", { name: "Smooth voicing" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Play I–V–vi–IV in C major with smooth/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Play progression: I–V–vi–IV in C major with smooth/ }),
+    );
     advance(0.1);
     expect(lit(list())).toEqual(["0 from"]);
     rerender(onlyView("fifties"));
@@ -133,7 +139,9 @@ describe("a progression through the voice-leading pianos", () => {
     render(
       <ProgressionView tonic={note("C")} id="aeolian" onChange={() => {}} onOpenChord={() => {}} />,
     );
-    const button = screen.getByRole("button", { name: "Play A♭, then B♭, then Cm on the pianos" });
+    const button = screen.getByRole("button", {
+      name: "Play all 3 chords: A♭, then B♭, then Cm, on the pianos",
+    });
     const cadence = button.closest(".cadence");
     if (!cadence) throw new Error("no cadence");
     fireEvent.click(button);

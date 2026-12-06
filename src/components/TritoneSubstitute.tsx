@@ -83,7 +83,7 @@ export function TritoneSubstitute({ chord, onOpen }: TritoneSubstituteProps) {
             aria-label={`Play ${original.symbol} then ${substitute.symbol}`}
             onClick={() => playNotes(planProgression([midis(original), midis(substitute)]))}
           >
-            ▶ Play {original.symbol} → {substitute.symbol}
+            ▶ Play {original.symbol} then {substitute.symbol}
           </button>
         )}
       </div>

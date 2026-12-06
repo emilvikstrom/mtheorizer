@@ -138,7 +138,7 @@ function PivotList({ step, kind, size, chords, onOpenChord, onBuild }: PivotList
           <button
             type="button"
             className={`triad triad--${chord.quality}`}
-            aria-label={`Open ${chord.symbol} in Chords, ${chord.roman} in ${from} and ${inTarget.roman} in ${to}`}
+            aria-label={`${chord.roman} → ${inTarget.roman} ${chord.symbol}: open ${chord.symbol} in Chords, ${chord.roman} in ${from} and ${inTarget.roman} in ${to}`}
             onClick={() => {
               const root = chord.notes[0];
               if (root) onOpenChord(root, chord.quality);
@@ -146,14 +146,14 @@ function PivotList({ step, kind, size, chords, onOpenChord, onBuild }: PivotList
           >
             <span className="triad__roman">
               {chord.roman} → {inTarget.roman}
-            </span>
+            </span>{" "}
             <span className="triad__symbol">{chord.symbol}</span>
           </button>
           {onBuild && (
             <button
               type="button"
               className="toggle dominant-show"
-              aria-label={`Add ${chord.symbol} to the progression in ${from}`}
+              aria-label={`+ Builder: add ${chord.symbol} to the progression in ${from}`}
               onClick={() => onBuild(step.from, { degree: chord.degree, size })}
             >
               + Builder

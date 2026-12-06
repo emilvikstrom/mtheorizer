@@ -88,9 +88,9 @@ export function ModeMap({ selected }: { selected: Key }) {
                           scaleId: mode,
                           instrument,
                         })}
-                        aria-label={`${scaleName}: same notes as ${formatNote(on.parent.tonic)} major, ${signatureWords(on)}. Open scale`}
+                        aria-label={`${formatNote(on.parent.tonic)} ${signatureText(on)}: ${scaleName}, same notes as ${formatNote(on.parent.tonic)} major, ${signatureWords(on)}. Open scale`}
                       >
-                        <span className="mode-map__key">{formatNote(on.parent.tonic)}</span>
+                        <span className="mode-map__key">{formatNote(on.parent.tonic)}</span>{" "}
                         <span className="mode-map__signature">{signatureText(on)}</span>
                       </a>
                     </td>

@@ -214,7 +214,7 @@ function CadenceVoiceLeading({
         <button
           type="button"
           className="play__button"
-          aria-label={`Play ${names.join(", then ")} on the pianos`}
+          aria-label={`Play all ${names.length} chords: ${names.join(", then ")}, on the pianos`}
           onClick={chain.play}
         >
           ▶ Play all {names.length} chords
@@ -256,9 +256,10 @@ function ProgressionFinder({ selected, onPick, filter, onFilter }: FinderProps) 
 
   return (
     <section className="finder" aria-labelledby="finder-title">
-      <h3 id="finder-title" className="cadences__title">
+      {/* The first heading of the view, so a level 2 like the progression's name below it. */}
+      <h2 id="finder-title" className="cadences__title">
         Find a progression
-      </h3>
+      </h2>
       <div className="finder__tags" role="group" aria-label="Keywords">
         {PROGRESSION_TAGS.map((tag) => (
           <button
@@ -301,12 +302,12 @@ function ProgressionFinder({ selected, onPick, filter, onFilter }: FinderProps) 
             <button
               type="button"
               className="finder__item"
-              aria-label={`${p.title}: ${p.name}, ${tonalityLabel(p.tonality).toLowerCase()}`}
+              aria-label={`${p.title}: ${p.name}, ${tonalityLabel(p.tonality)} · ${p.tags.join(", ")}`}
               aria-pressed={p.id === selected}
               onClick={() => onPick(p.id)}
             >
-              <span className="finder__title">{p.title}</span>
-              <span className="finder__name">{p.name}</span>
+              <span className="finder__title">{p.title}</span>{" "}
+              <span className="finder__name">{p.name}</span>{" "}
               <span className="finder__meta">
                 {tonalityLabel(p.tonality)} · {p.tags.join(", ")}
               </span>
@@ -406,10 +407,10 @@ export function ProgressionView({
               <button
                 type="button"
                 className="triad"
-                aria-label={`Open ${chord.symbol} in Chords`}
+                aria-label={`${step.roman} ${chord.symbol}: open ${chord.symbol} in Chords`}
                 onClick={() => onOpenChord(chord.root, step.quality)}
               >
-                <span className="triad__roman">{step.roman}</span>
+                <span className="triad__roman">{step.roman}</span>{" "}
                 <span className="triad__symbol">{chord.symbol}</span>
               </button>
             </li>
@@ -436,7 +437,7 @@ export function ProgressionView({
             <button
               type="button"
               className="play__button"
-              aria-label={`Play ${progression.name} in ${name}${smooth ? " with smooth voicing" : ""}`}
+              aria-label={`Play progression: ${progression.name} in ${name}${smooth ? " with smooth voicing" : ""}`}
               onClick={chain.play}
             >
               ▶ Play progression

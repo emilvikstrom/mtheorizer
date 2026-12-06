@@ -137,7 +137,7 @@ export function VoiceLeadingPiano({ leading, names, phase: outer }: VoiceLeading
             aria-label={`Play ${names[0]} then ${names[1]}`}
             onClick={play}
           >
-            ▶ Play {names[0]} → {names[1]}
+            ▶ Play {names[0]} then {names[1]}
           </button>
           <span className="voice-piano__status" aria-live="polite">
             {playing ? `Playing ${phase === "from" ? names[0] : names[1]}` : ""}

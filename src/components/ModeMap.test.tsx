@@ -62,41 +62,41 @@ describe("ModeMap", () => {
   it("shows which major key each mode shares its notes with", () => {
     render(<ModeMap selected={key(note("C"), "major")} />);
     const text = (name: RegExp) => cell(name).textContent;
-    expect(text(/^C lydian:/)).toBe("G1♯");
-    expect(text(/^C major:/)).toBe("C0");
-    expect(text(/^C mixolydian:/)).toBe("F1♭");
-    expect(text(/^C dorian:/)).toBe("B♭2♭");
-    expect(text(/^C natural minor:/)).toBe("E♭3♭");
-    expect(text(/^C phrygian:/)).toBe("A♭4♭");
-    expect(text(/^C locrian:/)).toBe("D♭5♭");
+    expect(text(/: C lydian,/)).toBe("G 1♯");
+    expect(text(/: C major,/)).toBe("C 0");
+    expect(text(/: C mixolydian,/)).toBe("F 1♭");
+    expect(text(/: C dorian,/)).toBe("B♭ 2♭");
+    expect(text(/: C natural minor,/)).toBe("E♭ 3♭");
+    expect(text(/: C phrygian,/)).toBe("A♭ 4♭");
+    expect(text(/: C locrian,/)).toBe("D♭ 5♭");
   });
 
   it("describes each cell in words for a screen reader", () => {
     render(<ModeMap selected={key(note("C"), "major")} />);
-    expect(cell(/^C lydian:/)).toHaveAccessibleName(
-      "C lydian: same notes as G major, 1 sharp. Open scale",
+    expect(cell(/: C lydian,/)).toHaveAccessibleName(
+      "G 1♯: C lydian, same notes as G major, 1 sharp. Open scale",
     );
-    expect(cell(/^C major:/)).toHaveAccessibleName(
-      "C major: same notes as C major, no sharps or flats. Open scale",
+    expect(cell(/: C major,/)).toHaveAccessibleName(
+      "C 0: C major, same notes as C major, no sharps or flats. Open scale",
     );
-    expect(cell(/^F mixolydian:/)).toHaveAccessibleName(
-      "F mixolydian: same notes as B♭ major, 2 flats. Open scale",
+    expect(cell(/: F mixolydian,/)).toHaveAccessibleName(
+      "B♭ 2♭: F mixolydian, same notes as B♭ major, 2 flats. Open scale",
     );
   });
 
   it("spells the tonic the way the scale picker does", () => {
     render(<ModeMap selected={key(note("C"), "major")} />);
-    expect(cell(/^D♭ lydian:/)).toHaveTextContent("A♭4♭");
-    expect(cell(/^C♯ dorian:/)).toHaveTextContent("B5♯");
-    expect(cell(/^D♯ phrygian:/)).toHaveTextContent("B5♯");
-    expect(cell(/^B lydian:/)).toHaveTextContent("F♯6♯");
+    expect(cell(/: D♭ lydian,/)).toHaveTextContent("A♭ 4♭");
+    expect(cell(/: C♯ dorian,/)).toHaveTextContent("B 5♯");
+    expect(cell(/: D♯ phrygian,/)).toHaveTextContent("B 5♯");
+    expect(cell(/: B lydian,/)).toHaveTextContent("F♯ 6♯");
   });
 
   it("links every cell to its scale", () => {
     render(<ModeMap selected={key(note("C"), "major")} />);
-    expect(cell(/^C lydian:/)).toHaveAttribute("href", "#/C/scale/lydian?on=piano");
-    expect(cell(/^C♯ dorian:/)).toHaveAttribute("href", "#/Cs/scale/dorian?on=piano");
-    expect(cell(/^E♭ natural minor:/)).toHaveAttribute("href", "#/Eb/scale/naturalMinor?on=piano");
+    expect(cell(/: C lydian,/)).toHaveAttribute("href", "#/C/scale/lydian?on=piano");
+    expect(cell(/: C♯ dorian,/)).toHaveAttribute("href", "#/Cs/scale/dorian?on=piano");
+    expect(cell(/: E♭ natural minor,/)).toHaveAttribute("href", "#/Eb/scale/naturalMinor?on=piano");
     const hrefs = within(table())
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
@@ -106,7 +106,7 @@ describe("ModeMap", () => {
   it("opens the scale in the scale tab when a cell is clicked", async () => {
     const user = userEvent.setup();
     render(<ModeMap selected={key(note("C"), "major")} />);
-    await user.click(cell(/^C lydian:/));
+    await user.click(cell(/: C lydian,/));
     expect(window.location.hash).toBe("#/C/scale/lydian?on=piano");
   });
 

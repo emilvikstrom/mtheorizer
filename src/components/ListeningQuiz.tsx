@@ -122,7 +122,7 @@ function Drill({ seed, level, inversions, mixups, onNewSet, onMixup }: DrillProp
           <button
             type="button"
             className="play__button"
-            aria-label="Hint: play the notes one by one, from the lowest"
+            aria-label="Note by note: a hint that plays the notes one at a time, from the lowest"
             onClick={() => play(question, "broken")}
           >
             ▶ Note by note

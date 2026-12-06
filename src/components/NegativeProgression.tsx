@@ -121,7 +121,7 @@ export function NegativeProgression({
               <button
                 type="button"
                 className="play__button"
-                aria-label={`Play ${sources.map((c) => c.symbol).join(", ")}, then the mirror ${names.join(", ")}`}
+                aria-label={`Play original, then mirror: ${sources.map((c) => c.symbol).join(", ")}, then ${names.join(", ")}`}
                 onClick={both.play}
               >
                 ▶ Play original, then mirror
@@ -129,7 +129,7 @@ export function NegativeProgression({
               <button
                 type="button"
                 className="play__button"
-                aria-label={`Play the mirror ${names.join(", ")}`}
+                aria-label={`Play mirror: ${names.join(", ")}`}
                 onClick={mirrorOnly.play}
               >
                 ▶ Play mirror

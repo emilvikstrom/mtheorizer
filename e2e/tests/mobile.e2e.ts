@@ -54,7 +54,7 @@ for (const { name, viewport } of ORIENTATIONS) {
 
     test("the play buttons stay at the bottom of the screen", async ({ page }) => {
       await page.goto("/#/C/major?on=guitar");
-      const play = page.getByRole("button", { name: "Play C major together" });
+      const play = page.getByRole("button", { name: "Play chord: C major, together" });
       await expect(play).toBeInViewport();
       const bar = await page.locator(".play--dock").boundingBox();
       expect(bar && Math.round(bar.y + bar.height)).toBe(viewport.height);

@@ -245,6 +245,7 @@ export function Tonnetz({
                 ) : null}
                 <tspan>{triadName(cell.triad)}</tspan>
               </text>
+              {cell.by ? " " : null}
               {cell.by ? (
                 <text className="tonnetz__move" x={cx} y={cy + 13} textAnchor="middle">
                   {cell.by}
@@ -258,7 +259,7 @@ export function Tonnetz({
               className={className}
               role="button"
               tabIndex={0}
-              aria-label={`${cell.by}, ${TRANSFORMATION_NAMES[cell.by].toLowerCase()}: ${triadWords(cell.triad)}`}
+              aria-label={`${steps.length > 0 ? `${steps.join(",")} ` : ""}${triadName(cell.triad)} ${cell.by}, ${TRANSFORMATION_NAMES[cell.by].toLowerCase()}: ${triadWords(cell.triad)}`}
               onClick={() => moveTo(cell.triad)}
               onKeyDown={(event) => onKey(event, cell.triad)}
             >
@@ -458,7 +459,7 @@ export function Tonnetz({
                 <button
                   type="button"
                   className="play__button tonnetz__play"
-                  aria-label={`Play the chain from ${triadWords(triad)}`}
+                  aria-label={`Play chain: from ${triadWords(triad)}`}
                   onClick={player.play}
                 >
                   ▶ Play chain

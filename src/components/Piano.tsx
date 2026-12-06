@@ -100,6 +100,8 @@ function PianoKey({
   const width = shape.black ? BLACK_WIDTH : WHITE_WIDTH;
   const height = shape.black ? BLACK_HEIGHT : WHITE_HEIGHT;
   const centre = shape.x + width / 2;
+  // Between the badge of a marked chord and the label.
+  const rootMarkY = shape.black ? 66 : 94;
   const isC = shape.midi % 12 === 0;
   const label = tone ? toneLabel(display, tone) : undefined;
   const classes = [
@@ -157,6 +159,14 @@ function PianoKey({
           width={width - 6}
           height={5}
           rx={2}
+        />
+      )}
+      {tone?.isRoot && (
+        // The root key has a small diamond as well as its colour, so it is found without seeing colour.
+        <path
+          className="key__root-mark"
+          d={`M${centre} ${rootMarkY - 5}l5 5l-5 5l-5 -5Z`}
+          aria-hidden="true"
         />
       )}
       {mark !== undefined && (

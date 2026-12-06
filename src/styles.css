@@ -38,6 +38,12 @@
   line-height: 1.4;
 }
 
+/* A focus ring for any control without a focus style of its own (X-14). */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 /* The theme is set on <html> by the script in index.html and by ThemeSwitch. */
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -456,6 +462,11 @@ body {
   stroke: var(--key-white);
 }
 
+.key__root-mark {
+  fill: var(--on-accent);
+  pointer-events: none;
+}
+
 .key__label {
   font-size: 16px;
   font-weight: 700;
@@ -489,8 +500,11 @@ body {
   vertical-align: -1px;
 }
 
+/* The same shapes as on the neck: a diamond for the root, a round dot for the other tones. */
 .legend--root::before {
   background: var(--accent-root);
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.85);
 }
 
 .legend--bass::before {
@@ -501,6 +515,7 @@ body {
 
 .legend--tone::before {
   background: var(--accent-tone);
+  border-radius: 50%;
 }
 
 /* Tabs */
@@ -1166,11 +1181,16 @@ body {
   stroke-width: 1.5;
 }
 
-.fret-dot--root circle {
+.fret-dot__body {
+  stroke: var(--mark-ring);
+  stroke-width: 1.5;
+}
+
+.fret-dot--root .fret-dot__body {
   fill: var(--accent-root);
 }
 
-.fret-dot--tone circle {
+.fret-dot--tone .fret-dot__body {
   fill: var(--accent-tone);
 }
 
@@ -2306,6 +2326,20 @@ body {
 .quiz__choice--wrong:disabled {
   opacity: 1;
   border: 2px solid var(--dominant);
+}
+
+/* A mark as well as the colour, with words for a screen reader in place of the sign (X-14). */
+.quiz__choice--right,
+.quiz__choice--wrong {
+  white-space: nowrap;
+}
+
+.quiz__choice--right::after {
+  content: " ✓" / ", the right answer";
+}
+
+.quiz__choice--wrong::after {
+  content: " ✗" / ", your answer";
 }
 
 /* An answer over the accidentals limit is greyed with a dashed outline, so it is not only colour. */
@@ -4013,4 +4047,16 @@ body {
 /* The neck takes sideways swipes itself (to step along it) and leaves up and down to the page. */
 .fretboard__swipe {
   touch-action: pan-y pinch-zoom;
+}
+
+/* Whoever asks for less motion gets none: no transitions or animations anywhere (X-14). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -21,7 +21,7 @@ export function PlayButtons({ midis, kind, name, dock = false }: PlayButtonsProp
           <button
             type="button"
             className="play__button"
-            aria-label={`Play ${name} together`}
+            aria-label={`Play chord: ${name}, together`}
             onClick={() => playNotes(planPlayback(midis, "together"))}
           >
             ▶ Play chord
@@ -29,7 +29,7 @@ export function PlayButtons({ midis, kind, name, dock = false }: PlayButtonsProp
           <button
             type="button"
             className="play__button"
-            aria-label={`Play ${name} broken`}
+            aria-label={`Play broken: ${name}, one note at a time`}
             onClick={() => playNotes(planPlayback(midis, "broken"))}
           >
             ▶ Play broken
@@ -39,7 +39,7 @@ export function PlayButtons({ midis, kind, name, dock = false }: PlayButtonsProp
         <button
           type="button"
           className="play__button"
-          aria-label={`Play ${name}`}
+          aria-label={`Play scale: ${name}`}
           onClick={() => playNotes(planPlayback(midis, "broken", "scale"))}
         >
           ▶ Play scale

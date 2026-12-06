@@ -311,7 +311,7 @@ function Comparison({
             aria-label={`Play ${first.symbol} then ${second.symbol}`}
             onClick={chain.play}
           >
-            ▶ Play {first.symbol} → {second.symbol}
+            ▶ Play {first.symbol} then {second.symbol}
           </button>
         )}
         <button type="button" className="play__button" onClick={() => onChange(undefined)}>

@@ -238,11 +238,11 @@ export function ProgressionBuilder({
                     type="button"
                     className={`triad${coloured ? " triad--colour" : ""}`}
                     disabled={full}
-                    aria-label={`Add ${choice.symbol} (${choice.roman})${coloured ? `, holds the ${tonalityName(value.scale)} colour` : ""}${inScale ? ", in scale" : ""}`}
+                    aria-label={`${choice.roman} ${choice.symbol}${coloured ? " colour" : inScale ? " in scale" : ""}: add ${choice.symbol}${coloured ? `, holds the ${tonalityName(value.scale)} colour` : ""}${inScale ? ", in scale" : ""}`}
                     onClick={() => add(choice.degree)}
                   >
-                    <span className="triad__roman">{choice.roman}</span>
-                    <span className="triad__symbol">{choice.symbol}</span>
+                    <span className="triad__roman">{choice.roman}</span>{" "}
+                    <span className="triad__symbol">{choice.symbol}</span>{" "}
                     <span className="triad__function" aria-hidden="true">
                       {coloured ? "colour" : inScale ? "in scale" : ""}
                     </span>
@@ -264,11 +264,11 @@ export function ProgressionBuilder({
                       type="button"
                       className="triad triad--borrowed"
                       disabled={full}
-                      aria-label={`Add ${choice.symbol} (${choice.roman}), borrowed from ${formatTonality(parallel)}`}
+                      aria-label={`${choice.roman} ${choice.symbol} borrowed: add ${choice.symbol}, borrowed from ${formatTonality(parallel)}`}
                       onClick={() => add(choice.degree, "borrowed")}
                     >
-                      <span className="triad__roman">{choice.roman}</span>
-                      <span className="triad__symbol">{choice.symbol}</span>
+                      <span className="triad__roman">{choice.roman}</span>{" "}
+                      <span className="triad__symbol">{choice.symbol}</span>{" "}
                       <span className="triad__function" aria-hidden="true">
                         borrowed
                       </span>
@@ -290,11 +290,11 @@ export function ProgressionBuilder({
                         type="button"
                         className="triad triad--secondary"
                         disabled={full}
-                        aria-label={`Add ${chord.symbol} (${step.roman}), resolves to ${target}`}
+                        aria-label={`${step.roman} ${chord.symbol} → ${target}: add ${chord.symbol}, resolves to ${target}`}
                         onClick={() => add(degree, "secondary")}
                       >
-                        <span className="triad__roman">{step.roman}</span>
-                        <span className="triad__symbol">{chord.symbol}</span>
+                        <span className="triad__roman">{step.roman}</span>{" "}
+                        <span className="triad__symbol">{chord.symbol}</span>{" "}
                         <span className="triad__function" aria-hidden="true">
                           → {target}
                         </span>
@@ -324,11 +324,11 @@ export function ProgressionBuilder({
                         type="button"
                         className="triad triad--leading"
                         disabled={full}
-                        aria-label={`Add ${chord.symbol} (${step.roman}), leads up a half step to ${target}`}
+                        aria-label={`${step.roman} ${chord.symbol} → ${target}: add ${chord.symbol}, leads up a half step to ${target}`}
                         onClick={() => change(addBuilderChord(steps, item))}
                       >
-                        <span className="triad__roman">{step.roman}</span>
-                        <span className="triad__symbol">{chord.symbol}</span>
+                        <span className="triad__roman">{step.roman}</span>{" "}
+                        <span className="triad__symbol">{chord.symbol}</span>{" "}
                         <span className="triad__function" aria-hidden="true">
                           → {target}
                         </span>
@@ -380,10 +380,10 @@ export function ProgressionBuilder({
                     <button
                       type="button"
                       className="triad"
-                      aria-label={`Add ${chord.symbol} (${chord.roman}) next`}
+                      aria-label={`${chord.roman} ${chord.symbol}: add ${chord.symbol} next`}
                       onClick={() => add(idea.degree)}
                     >
-                      <span className="triad__roman">{chord.roman}</span>
+                      <span className="triad__roman">{chord.roman}</span>{" "}
                       <span className="triad__symbol">{chord.symbol}</span>
                     </button>
                     <span className="builder__idea-reason">{NEXT_REASONS[idea.reason]}</span>
@@ -410,10 +410,10 @@ export function ProgressionBuilder({
                   <button
                     type="button"
                     className={`triad builder__chord${item.from ? ` triad--${item.from}` : ""}`}
-                    aria-label={`Open ${chord.symbol} in Chords`}
+                    aria-label={`${step.roman} ${chord.symbol}: open ${chord.symbol} in Chords`}
                     onClick={() => onOpenChord(chord.root, step.quality)}
                   >
-                    <span className="triad__roman">{step.roman}</span>
+                    <span className="triad__roman">{step.roman}</span>{" "}
                     <span className="triad__symbol">{chord.symbol}</span>
                   </button>
                   <span className="builder__tones">
@@ -493,8 +493,8 @@ export function ProgressionBuilder({
               className="play__button"
               aria-label={
                 playing
-                  ? "Stop your progression"
-                  : `Play your progression in ${name}${smooth ? " with smooth voicing" : ""}`
+                  ? "Stop: your progression"
+                  : `Play progression: yours, in ${name}${smooth ? " with smooth voicing" : ""}`
               }
               onClick={playing ? halt : run}
             >
@@ -567,12 +567,12 @@ function PivotPalette({
                 type="button"
                 className="triad"
                 disabled={disabled}
-                aria-label={`Add ${chord.symbol} (${chord.roman}), also ${roman} in ${to}`}
+                aria-label={`${chord.roman} → ${roman} ${chord.symbol}: add ${chord.symbol}, also ${roman} in ${to}`}
                 onClick={() => onAdd(chord.degree)}
               >
                 <span className="triad__roman">
                   {chord.roman} → {roman}
-                </span>
+                </span>{" "}
                 <span className="triad__symbol">{chord.symbol}</span>
               </button>
             </li>

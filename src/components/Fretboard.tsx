@@ -23,6 +23,10 @@ const FRET_WIDTH = 72;
 const STRING_GAP = 30;
 const BOARD_PADDING = 14; // board edge above the top string and below the bottom one
 const DOT_RADIUS = 12;
+
+/** A square on its point, centred on (x, y), reaching `r` out from the centre. */
+const diamond = (x: number, y: number, r: number) =>
+  `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`;
 const NUT_WIDTH = 5;
 
 const NECK_START = NAME_COLUMN + OPEN_COLUMN;
@@ -110,7 +114,12 @@ function ToneDot({
         data-mark={mark}
       >
         {sounding && <circle className="fret-dot__sounding" cx={x} cy={y} r={DOT_RADIUS + 5} />}
-        <circle cx={x} cy={y} r={DOT_RADIUS} />
+        {position.isRoot ? (
+          // The root is a diamond as well as another colour, so it is found without seeing colour.
+          <path className="fret-dot__body" d={diamond(x, y, DOT_RADIUS + 3)} />
+        ) : (
+          <circle className="fret-dot__body" cx={x} cy={y} r={DOT_RADIUS} />
+        )}
         <text
           className="fret-dot__label"
           x={x}

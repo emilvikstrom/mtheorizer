@@ -173,7 +173,7 @@ describe("Quiz: the listening drill's hints and mix-ups", () => {
   it("plays the notes one by one as a hint", async () => {
     const user = userEvent.setup();
     render(<Harness start={start} log={[]} />);
-    await user.click(screen.getByRole("button", { name: /Hint: play the notes one by one/ }));
+    await user.click(screen.getByRole("button", { name: /^Note by note/ }));
     const plan = audio.play.mock.calls[0] as unknown as [{ midi: number; start: number }[]];
     const starts = plan[0].map((n) => n.start);
     expect(new Set(starts).size).toBe(starts.length);

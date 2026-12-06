@@ -106,6 +106,6 @@ describe("the instrument picker", () => {
     expect(
       screen.getByRole("img", { name: /^Left-handed bass neck showing E minor/ }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open Em (Bass)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Em, Bass" })).toBeInTheDocument();
   });
 });
