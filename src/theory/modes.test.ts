@@ -7,13 +7,17 @@ import {
   circlePosition,
   formatNote,
   type Key,
+  type Note,
   key,
+  note,
   keyScale,
   mod12,
   keysAt,
   modeKeySignature,
   modesAt,
+  modeParent,
   modesOfKey,
+  modesOfMode,
   noteEquals,
   parallelModePositions,
   pitchClass,
@@ -314,4 +318,45 @@ describe("modes of a key", () => {
       }
     },
   );
+});
+
+describe("modes of a mode", () => {
+  const describeMode = (tonic: Note, mode: ModeId) =>
+    modesOfMode(tonic, mode).map(
+      ({ mode: ring, tonic: t, chord }) => `${formatNote(t)} ${ring} ${chord.roman}`,
+    );
+
+  it("numbers D dorian's sector from D", () => {
+    expect(describeMode(note("D"), "dorian")).toEqual([
+      "F lydian ♭III",
+      "C major ♭VII",
+      "G mixolydian IV",
+      "D dorian i",
+      "A naturalMinor v",
+      "E phrygian ii",
+      "B locrian vi°",
+    ]);
+  });
+
+  it("finds the parent key with the mode's spelling", () => {
+    expect(formatNote(modeParent(note("D"), "dorian").tonic)).toBe("C");
+    expect(formatNote(modeParent(note("F", -1), "lydian").tonic)).toBe("C♭");
+    expect(formatNote(modeParent(note("E", 1), "locrian").tonic)).toBe("F♯");
+  });
+
+  describe.each(MODE_IDS)("%s", (mode) => {
+    it.each(PITCH_CLASSES)("on every spelling of pitch class %i has its tonic as i or I", (pc) => {
+      for (const position of PITCH_CLASSES) {
+        for (const tonic of modesAt(position, mode)) {
+          if (pitchClass(tonic) !== pc) continue;
+          const modes = modesOfMode(tonic, mode);
+          expect(modes.map((m) => m.mode)).toEqual([...MODE_IDS]);
+          const own = modes.find((m) => m.mode === mode);
+          expect(own && noteEquals(own.tonic, tonic)).toBe(true);
+          expect(own?.chord.degree).toBe(1);
+          expect(circlePosition(modeParent(tonic, mode))).toBe(position);
+        }
+      }
+    });
+  });
 });
