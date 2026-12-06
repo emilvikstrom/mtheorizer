@@ -96,6 +96,40 @@ Se M10 i [ROADMAP.md](ROADMAP.md).
 - [ ] **UI-04d** Kvintcirkelns val i länken: ringvalet (också "Modes") och ett valt modus ligger bara i vyns tillstånd, så en länk till D dorisk på modscirkeln öppnar C-dur på tre ringar
   - Acceptans: `#/circle/C/major?rings=modes&mode=D-dorian` (eller liknande) öppnar modscirkeln med D dorisk vald, tur och retur för alla modus på alla positioner och stavningar
 
+Fynd från en UI/UX-genomgång 2026-12-06 (alla flikar, 1280×900 i mörkt tema och 375 px mobil i ljust). Snabba vinster först, sedan de större omgörningarna.
+
+- [ ] **UI-06** Flikbyte börjar högst upp: i dag ligger sidan kvar på samma rullposition när man byter flik (rullat till 1 500 px på Ackord, klick på Progressions, fortfarande 1 500 px), så man hamnar mitt i ett annat avsnitt. Rulla till toppen vid flikbyte, men inte vid navigeringar inom fliken (`replace: true`) eller bakåt/framåt i historiken
+  - Acceptans: ett e2e-test rullar ner, byter flik och ser `scrollY === 0`; ett val inom fliken (till exempel tonart i kvintcirkeln) flyttar inte sidan
+- [ ] **UI-07** Vald progression syns direkt: ett klick på ett progressionskort ändrar i dag bara kortets ram, och själva progressionen visas ungefär 1 500 px längre ner, under alla 33 kort. Antingen rullas den in i bild, eller så ligger detaljen överst och listan fälls ihop till en väljare när något är valt
+  - Acceptans: efter ett klick på ett kort syns progressionens namn och ackord i fönstret utan att man rullar, på både dator och mobil
+- [ ] **UI-08** En och samma stil för "vald": vald grundton är orange, valt grundackord/etiketter/tema är fyllt (svart i ljust tema, vitt i mörkt), övningens underflikar och kvintcirkelns val har två andra stilar. I ljust tema är dessutom de svarta tangenternas grundtonsknappar (C♯/D♭ …) fyllt svarta, alltså likadana som det valda "C" under dem. Inför en gemensam vald-stil för alla knappgrupper och markera svarta tangenter på annat sätt (till exempel en mörk list eller färgruta i stället för hel fyllning)
+  - Acceptans: i båda teman går det att se vilken knapp som är vald i varje grupp, och ingen ovald knapp ser vald ut (skärmbildstester för Ackord, Kvintcirkeln och Öva i båda teman)
+- [ ] **UI-09** Lättare navigering: åtta flikar bryts till två rader på 1280 px ("Settings" ensam på andra raden) och tre rader på mobil. Inställningar och tema flyttas till en kugghjulsikon i sidhuvudet (temat finns i dag både i sidhuvudet och på inställningssidan, och den stora temaväljaren är sidhuvudets mest framträdande kontroll). "What chord is this?" får ett kortare fliknamn, till exempel "Identify". På mobil blir flikraden en rad som går att svepa i sidled (eller en flikrad i botten)
+  - Acceptans: flikarna ryms på en rad från 1024 px och uppåt, tar en rad på 375 px, inställningarna nås från varje sida, och temat finns på ett ställe
+- [ ] **UI-10a** Två kolumner på breda skärmar för Ackord och Skalor: innehållet är i dag högst 880 px brett och pianot börjar runt 1 900 px ner på en 1280×900-skärm, efter åtta grupper av val. Från en viss bredd ligger valen till vänster och resultatet (namn, toner, instrument, notsystem) till höger och följer med när man rullar
+  - Acceptans: på 1280×900 syns ackordets namn, toner och instrument utan att man rullar, både för ackord och skalor; skärmbildstester skrivna om
+- [ ] **UI-10b** Resultatet först på mobil: på 375 px börjar resultatet runt 1 700 px ner. Visa ackordet/skalan överst (namn, toner, instrument) och valen under, eller fäll ihop valen till en sammanfattning som går att öppna
+  - Acceptans: på 375×812 syns det valda ackordets namn och instrument utan att man rullar
+- [ ] **UI-10c** Visningsvalen på instrumentet: "Show on", "Labels" och "Octave" bestämmer hur resultatet visas, inte vilket ackord det är. Flytta dem till en kompakt verktygsrad vid pianot/gitarrhalsen så att valen ovanför bara handlar om vilket ackord eller vilken skala man tittar på
+  - Acceptans: valen ovanför resultatet är grundton, symbol, grundackord, kvaliteter och omvändning; visningsvalen ligger vid instrumentet och fungerar som förut (också i länken)
+- [ ] **UI-11** Kvintcirkelns val i grupper: ovanför cirkeln ligger sex centrerade rader med knappar utan rubriker, där vissa är val av ett alternativ (Major / Major + minor / …) och andra av/på (Step ring, Falling fifths, Camelot wheel), men alla ser likadana ut. Gruppera dem under rubriker (till exempel "Rings", "Chords", "Clicking a key", "Overlays") eller bakom en "View options"-knapp, och låt av/på-valen se ut som brytare. På mobil är texten i de inre ringarna och förteckenantalet mycket liten
+  - Acceptans: varje val har en synlig gruppetikett, av/på-val skiljer sig visuellt från val av ett alternativ, och ingen text i cirkeln är mindre än 11 px på 375 px bredd
+- [ ] **UI-12** Senaste valen utan dubbletter som ser lika ut: listan visar till exempel "C Major" två gånger och "C · Guitar" två gånger. Antingen slås poster som bara skiljer sig i dolda inställningar ihop, eller så visas skillnaden (oktav, omvändning, etiketter)
+  - Acceptans: två poster i listan ser aldrig likadana ut (test i `saved.test.ts`)
+- [ ] **UI-13** Lugnare åtgärder på ackordsidan: korten "Compare chords" och "Compare with a scale" har rubrik och knapp med samma text; gör dem till en rad med knappar. Copy link, Copy notes, Save SVG och Save PNG har samma tyngd som Play; samla dem i en "Share"-meny
+  - Acceptans: varje jämförelse nås med ett klick som förut, exportvalen ligger i en meny som går att använda med tangentbordet, och Play är den mest framträdande knappen
+- [ ] **UI-14** Övningssidan som resten av appen: den använder webbläsarens radioknappar, rullgardin och kryssrutor där appen annars har egna knappgrupper. Rubriken säger "Practise" och fliken "Practice". "Set 538954303, 60 questions" visar ett internt nummer; skriv om till något i stil med "Same questions each time you open this link · New set"
+  - Acceptans: övningsvalen använder samma komponenter som övriga flikar (`OptionPicker` eller motsvarande), stavningen är enhetlig och fröet visas inte som text
+- [ ] **UI-15** Inställningarna i en bättre ordning: stränginstrumentet (nischat) ligger först och notnamnen (som påverkar varje sida) nästan sist. Ordning: notnamn, ljud, instrument. Temat tas bort här när det ligger i sidhuvudet (UI-09)
+  - Acceptans: inställningssidan har avsnitten i den nya ordningen och temaväljaren finns bara på ett ställe
+- [ ] **UI-16** Mindre spelrad på mobil: den fasta spelraden i botten tar ungefär 14 % av skärmen och ligger över innehållet utan synlig kant, så grundtonsknapparna glider in under den. Gör den till en rad med mindre ikonknappar, ge den en kant eller skugga, och dölj den när de vanliga spelknapparna syns
+  - Acceptans: på 375×812 är raden högst 64 px hög, den syns inte när spelknapparna i sidan är i bild, och inget innehåll går att klicka på genom den
+- [ ] **UI-17** Putsning:
+  - `scrollbar-gutter: stable` på `html`, så att sidhuvudet inte hoppar ungefär 3 px när en kort sida (till exempel Öva) saknar rullningslist.
+  - ♯ och ♭ blir mindre och upphöjda i systemtypsnittet, och grundtonsknapparna trycker ihop två namn ("C♯/D♭") på ungefär 50 px, vilket ser trångt ut på mobil (hänger ihop med X-21c).
+  - Romerska siffror står i Georgia på progressionskorten men i sans-serif på andra ställen. Välj en stil och använd den överallt.
+  - Acceptans: inget sidledshopp vid flikbyte, förtecknen står på samma höjd som bokstaven i knapparna, och romerska siffror har samma typsnitt i alla vyer
+
 ### M6 – Ackord (fel från jazzgenomgången)
 
 - [ ] **M6-09** C11 utan ters: `dominant11` har i dag durtersen med, så E och F ligger en liten nona isär, ett ljud man undviker. I jazz betyder C11 utan ters (B♭/C). Tersen ska åtminstone märkas som "Often left out", och helst lämnas ute som i 13-ackordet där 11 redan utelämnas
