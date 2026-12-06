@@ -112,3 +112,62 @@ describe("MidiInput", () => {
     expect(screen.getByRole("button", { name: "Connect a MIDI keyboard" })).toBeInTheDocument();
   });
 });
+
+describe("MidiInput sound and inputs", () => {
+  it("plays what is played, with velocity, and holds notes while the pedal is down", async () => {
+    vi.resetModules();
+    const audio = { start: vi.fn(), stop: vi.fn(), stopAll: vi.fn() };
+    vi.doMock("../audio/playback", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../audio/playback")>()),
+      audioSupported: () => true,
+      startLiveNote: audio.start,
+      stopLiveNote: audio.stop,
+      stopAllLiveNotes: audio.stopAll,
+    }));
+    const { MidiInput: Fresh } = await import("./MidiInput");
+    const user = userEvent.setup();
+    const { nav, send } = fakeMidi();
+    render(<Fresh onUse={() => {}} nav={nav} />);
+    await user.click(screen.getByRole("button", { name: "Connect a MIDI keyboard" }));
+    await screen.findByText("Connected: Test Keys");
+
+    send(0x90, 60, 100);
+    expect(audio.start).toHaveBeenLastCalledWith(60, 100);
+    send(0xb0, 64, 127);
+    expect(screen.getByText(/Sustain pedal down/)).toBeInTheDocument();
+    send(0x80, 60, 0);
+    expect(audio.stop).not.toHaveBeenCalled();
+    send(0xb0, 64, 0);
+    expect(audio.stop).toHaveBeenLastCalledWith(60);
+    expect(screen.queryByText(/Sustain pedal down/)).not.toBeInTheDocument();
+
+    // Turned off, the keyboard is silent but the notes are still shown.
+    await user.click(screen.getByRole("checkbox", { name: /Play the notes/ }));
+    audio.start.mockClear();
+    send(0x90, 64, 90);
+    expect(audio.start).not.toHaveBeenCalled();
+    vi.doUnmock("../audio/playback");
+  });
+
+  it("lists the inputs when there are several and listens to the one chosen", async () => {
+    const user = userEvent.setup();
+    const { nav, inputs } = fakeMidi(["Keys A", "Keys B"]);
+    render(<MidiInput onUse={() => {}} nav={nav} />);
+    await user.click(screen.getByRole("button", { name: "Connect a MIDI keyboard" }));
+    await screen.findByText("Connected: Keys A, Keys B");
+    const select = screen.getByLabelText("Listen to");
+    expect([...(select as HTMLSelectElement).options].map((o) => o.text)).toEqual([
+      "All keyboards",
+      "Keys A",
+      "Keys B",
+    ]);
+    await user.selectOptions(select, "Keys B 2");
+    const sendFrom = (i: number, ...bytes: number[]) =>
+      act(() => inputs[i]!.onmidimessage?.({ data: new Uint8Array(bytes) }));
+    sendFrom(0, 0x90, 60, 90);
+    sendFrom(1, 0x90, 64, 90);
+    // Only Keys B's E is shown, not Keys A's C.
+    const label = screen.getByRole("img", { name: /Piano keyboard/ }).getAttribute("aria-label");
+    expect(label).toMatch(/MIDI keyboard: E$/);
+  });
+});

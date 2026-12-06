@@ -3,10 +3,14 @@ import {
   PROGRESSION_STEP,
   applyTempo,
   envelopeFor,
+  liveLevel,
   midiToFrequency,
   planPlayback,
   planProgression,
   playNotes,
+  startLiveNote,
+  stopAllLiveNotes,
+  stopLiveNote,
   stopPlayback,
 } from "./playback";
 import { DEFAULT_AUDIO_SETTINGS, TIMBRES } from "./settings";
@@ -269,5 +273,49 @@ describe("playNotes", () => {
     for (const o of oscillators) (o as unknown as { onended: () => void }).onended();
     stopPlayback();
     expect(cancelled).toHaveLength(0);
+  });
+});
+
+describe("liveLevel", () => {
+  it("rises with velocity and volume and stays below clipping", () => {
+    let last = -1;
+    for (let v = 0; v <= 127; v++) {
+      const level = liveLevel(v, 1);
+      expect(level).toBeGreaterThanOrEqual(last);
+      last = level;
+    }
+    expect(liveLevel(0, 1)).toBe(0);
+    expect(liveLevel(127, 1)).toBeCloseTo(0.12, 9);
+    expect(liveLevel(127, 0.5)).toBeCloseTo(0.06, 9);
+    expect(liveLevel(200, 1)).toBe(liveLevel(127, 1));
+  });
+});
+
+describe("live notes", () => {
+  beforeEach(() => {
+    oscillators.length = 0;
+    peaks.length = 0;
+    vi.stubGlobal("AudioContext", FakeContext);
+    stopAllLiveNotes();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sounds a note at a level set by its velocity until it is let go", () => {
+    startLiveNote(69, 127, DEFAULT_AUDIO_SETTINGS);
+    expect(oscillators).toHaveLength(1);
+    expect(oscillators[0]!.frequency.value).toBe(440);
+    expect(peaks.at(-1)).toBeCloseTo(liveLevel(127, DEFAULT_AUDIO_SETTINGS.volume), 9);
+    expect(oscillators[0]!.stop).not.toHaveBeenCalled();
+    stopLiveNote(69);
+    expect(oscillators[0]!.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("restarts a note struck again and lets go of every note at once", () => {
+    startLiveNote(60, 40, DEFAULT_AUDIO_SETTINGS);
+    startLiveNote(60, 100, DEFAULT_AUDIO_SETTINGS);
+    startLiveNote(64, 100, DEFAULT_AUDIO_SETTINGS);
+    expect(oscillators[0]!.stop).toHaveBeenCalledTimes(1);
+    stopAllLiveNotes();
+    expect(oscillators.every((o) => o.stop.mock.calls.length === 1)).toBe(true);
   });
 });
