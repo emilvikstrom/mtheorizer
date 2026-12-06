@@ -44,6 +44,17 @@ function accidentalGlyph(accidental: Accidental): string {
   return accidental > 0 ? "♯".repeat(accidental) : "♭".repeat(-accidental);
 }
 
+/** A curly brace from `top` to `bottom`, its tip pointing left from `x`. */
+function bracePath(x: number, top: number, bottom: number): string {
+  const mid = (top + bottom) / 2;
+  const w = 4;
+  return [
+    `M ${x} ${top}`,
+    `C ${x - w} ${top + 6}, ${x} ${mid - 8}, ${x - w} ${mid}`,
+    `C ${x} ${mid + 8}, ${x - w} ${bottom - 6}, ${x} ${bottom}`,
+  ].join(" ");
+}
+
 interface StaffProps {
   /** The tones to write: a chord's tones stacked, or a scale's tones one after another. */
   tones: readonly KeyboardTone[];
@@ -109,6 +120,22 @@ export function Staff({ tones, kind, signature = [], name }: StaffProps) {
         style={{ maxWidth: `${Math.round(width * 2.2)}px` }}
       >
         <title>{description}</title>
+        {clefs.length === 2 && (
+          // A grand staff: the two staves joined at the left by a line and a brace.
+          <g className="staff__system" aria-hidden="true">
+            <line
+              className="staff__system-line"
+              x1={LEFT}
+              x2={LEFT}
+              y1={y(TOP_LINE.treble)}
+              y2={y(BOTTOM_LINE.bass)}
+            />
+            <path
+              className="staff__brace"
+              d={bracePath(LEFT - 1, y(TOP_LINE.treble), y(BOTTOM_LINE.bass))}
+            />
+          </g>
+        )}
         {clefs.map((clef) => (
           <g key={clef} className="staff__clef-group" data-clef={clef}>
             {[0, 2, 4, 6, 8].map((i) => (

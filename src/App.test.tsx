@@ -789,6 +789,20 @@ describe("App", () => {
     expect(window.location.hash).toBe("#/C/major?on=piano&inv=1");
   });
 
+  it("moves the chord down an octave on the piano and onto the bass clef", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await user.click(screen.getByRole("radio", { name: "C3" }));
+    expect(window.location.hash).toBe("#/C/major?on=piano&oct=3");
+    expect(highlightedKeys(container)).toEqual(["48:root", "52:third", "55:fifth"]);
+    const clefs = [...container.querySelectorAll(".staff .staff__clef-group")].map(
+      (g) => (g as SVGElement).dataset.clef,
+    );
+    expect(clefs).toEqual(["bass"]);
+    await user.click(screen.getByRole("radio", { name: "C4 (middle C)" }));
+    expect(window.location.hash).toBe("#/C/major?on=piano");
+  });
+
   it("shows B major across the octave break", async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);

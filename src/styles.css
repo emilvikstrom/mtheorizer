@@ -2399,6 +2399,19 @@ body {
   stroke-width: 1;
 }
 
+/* A grand staff: the treble and bass staves joined at the left. */
+.staff__system-line {
+  stroke: var(--key-stroke);
+  stroke-width: 1.2;
+}
+
+.staff__brace {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
 .staff__clef,
 .staff__signature,
 .staff__accidental {

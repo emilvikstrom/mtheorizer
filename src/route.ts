@@ -82,6 +82,7 @@ export type { GuitarOptions } from "./neck";
  *   #/C/major?on=piano&vs=A-minor  C major compared with A minor (`vs=Root-base`, qualities in `vsw`)
  *   #/C/major?on=piano&vsscale=A-dorian  C major held against the A dorian scale
  *   #/C/major?on=piano&show=intervals  chord with intervals (R 3 5) on the keys; also names, steps, none
+ *   #/C/major?on=piano&oct=3       the chord from C3, below middle C, on the piano and the staff
  *   #/circle/Bb/major              circle of fifths with B♭ major selected
  *   #/circle/A/minor?camelot=1     the same with the Camelot wheel (8A) shown
  *   #/circle/C/major?topic=mirror&axis=tonic  negative harmony, mirrored at the tonic
@@ -123,7 +124,19 @@ export type Instrument = "piano" | StringInstrumentId;
  */
 export interface DisplayOptions {
   readonly show?: ToneDisplay;
+  /**
+   * The octave the piano and the staff start the chord or scale in: 3 starts C major on C3, below
+   * middle C. Left out for the usual 4.
+   */
+  readonly octave?: Octave;
 }
+
+/** The octaves a chord or scale can start in on the piano; 4 starts at middle C. */
+export const OCTAVES = [2, 3, 4, 5] as const;
+
+export type Octave = (typeof OCTAVES)[number];
+
+const isOctave = (value: number): value is Octave => (OCTAVES as readonly number[]).includes(value);
 
 /** The second chord of a comparison (the first is the route's own chord). */
 export interface ChordVs {
@@ -330,7 +343,10 @@ function rememberToneDisplay(show: ToneDisplay) {
 
 /** The display option of `route`, for carrying it over to another route. */
 export function displayOptions(route: LookupRoute): DisplayOptions {
-  return route.show ? { show: route.show } : {};
+  return {
+    ...(route.show ? { show: route.show } : {}),
+    ...(route.octave !== undefined && route.octave !== 4 ? { octave: route.octave } : {}),
+  };
 }
 
 /** The guitar options of `route`, for carrying them over to another route. */
@@ -427,7 +443,7 @@ function formatNeckOptions(instrument: Instrument, options: GuitarOptions): stri
 }
 
 function formatGuitarOptions(route: LookupRoute): string {
-  const show = route.show ? `&show=${route.show}` : "";
+  const show = `${route.show ? `&show=${route.show}` : ""}${route.octave !== undefined && route.octave !== 4 ? `&oct=${route.octave}` : ""}`;
   if (route.instrument === "piano") return show;
   return `${formatNeckOptions(route.instrument, guitarOptions(route))}${show}`;
 }
@@ -852,7 +868,11 @@ function parseLink(
   const instrument = isInstrument(onParam) ? onParam : fallbackInstrument;
   const options = parseNeckOptions(instrument, query);
   const showParam = query.get("show");
-  const display: DisplayOptions = isToneDisplay(showParam) ? { show: showParam } : {};
+  const octave = Number(query.get("oct"));
+  const display: DisplayOptions = {
+    ...(isToneDisplay(showParam) ? { show: showParam } : {}),
+    ...(isOctave(octave) && octave !== 4 ? { octave } : {}),
+  };
   const fallback = strict ? undefined : defaultChordRoute(instrument);
   const root = parseRouteNote(parts[0]);
   if (!root) return fallback;

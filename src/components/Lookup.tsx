@@ -25,6 +25,8 @@ import {
   guitarOptions,
   type Instrument,
   type LookupRoute,
+  OCTAVES,
+  type Octave,
   type ScaleRoute,
   storedToneDisplay,
   withNeck,
@@ -73,6 +75,12 @@ import {
 } from "../theory";
 
 export type View = "chord" | "scale";
+
+/** Where the chord or scale starts on the piano: C4 is middle C. */
+const OCTAVE_OPTIONS: readonly PickerOption<string>[] = OCTAVES.map((octave) => ({
+  value: String(octave),
+  label: octave === 4 ? "C4 (middle C)" : `C${octave}`,
+}));
 
 /** The piano, or the fretted instrument set up on the settings page. */
 const INSTRUMENT_OPTIONS: readonly PickerOption<"piano" | "neck">[] = [
@@ -250,6 +258,20 @@ export function Lookup({ route, onChange: onRoute }: LookupProps) {
       }
     />
   );
+  const octavePicker = instrument === "piano" && (
+    <OptionPicker
+      legend="Octave"
+      name="octave"
+      options={OCTAVE_OPTIONS}
+      value={String(route.octave ?? 4)}
+      onChange={(value) => {
+        const octave = Number(value) as Octave;
+        const rest = { ...route };
+        delete rest.octave;
+        onChange(octave === 4 ? rest : { ...rest, octave });
+      }}
+    />
+  );
   const neckSummary = instrument !== "piano" && (
     <p className="controls__note">
       {presetFor(neckTuning.strings)?.label ?? `${neckTuning.strings.length} strings`}:{" "}
@@ -279,6 +301,7 @@ export function Lookup({ route, onChange: onRoute }: LookupProps) {
             {instrumentPicker}
             {neckSummary}
             {displayPicker}
+            {octavePicker}
             {instrument === "piano" && (
               <InversionPicker
                 chord={chordFromSpec(root, route.spec)}
@@ -297,6 +320,7 @@ export function Lookup({ route, onChange: onRoute }: LookupProps) {
               {instrumentPicker}
               {displayPicker}
             </div>
+            {octavePicker}
             {neckSummary}
           </>
         )}
@@ -491,7 +515,7 @@ function ChordView({
   );
   // The inversion is clamped to what this chord has: a triad has no third inversion.
   const inversion = Math.min(route.inversion, inversionCount(chord));
-  const keys = chordOnKeyboard(chord, 4, inversion);
+  const keys = chordOnKeyboard(chord, route.octave ?? 4, inversion);
   return (
     <>
       <ChordInfo chord={chord} symbol={inversionSymbol(chord, inversion)} />
@@ -553,7 +577,7 @@ function ScaleView({
   const chord = over && chordFromSpec(over.root, over.spec);
   const found = chord && chordInScale(chord, scale);
   const tones = scaleHighlights(scale);
-  const keys = scaleOnKeyboard(scale);
+  const keys = scaleOnKeyboard(scale, route.octave ?? 4);
   const tuning = tuningFor(
     route.instrument === "piano" ? "guitar" : route.instrument,
     route.tuning,

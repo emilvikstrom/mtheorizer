@@ -792,6 +792,37 @@ describe("tone display", () => {
   });
 });
 
+describe("octave on the piano", () => {
+  it("writes an octave other than middle C's to the link, for chords and scales", () => {
+    expect(formatRoute({ ...defaultChordRoute(), octave: 3 })).toBe("#/C/major?on=piano&oct=3");
+    expect(formatRoute({ ...defaultChordRoute(), octave: 4 })).toBe("#/C/major?on=piano");
+    expect(
+      formatRoute({
+        page: "scale",
+        root: note("G"),
+        scaleId: "major",
+        instrument: "piano",
+        show: "steps",
+        octave: 2,
+      }),
+    ).toBe("#/G/scale/major?on=piano&show=steps&oct=2");
+  });
+
+  it("reads every octave back on every root, and ignores others", () => {
+    for (let pc = 0; pc < 12; pc++) {
+      for (const root of commonSpellings(pc)) {
+        for (const octave of [2, 3, 5] as const) {
+          const route: ChordRoute = { ...defaultChordRoute(), root, octave };
+          expect(parseRoute(formatRoute(route))).toEqual(route);
+        }
+      }
+    }
+    for (const bad of ["4", "1", "6", "x", ""]) {
+      expect(parseRoute(`#/C/major?on=piano&oct=${bad}`)).not.toHaveProperty("octave");
+    }
+  });
+});
+
 const chordRoute = (spec: ChordSpec, extra: Partial<ChordRoute> = {}): ChordRoute => ({
   ...defaultChordRoute(),
   spec,
