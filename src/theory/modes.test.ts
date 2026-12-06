@@ -6,10 +6,16 @@ import {
   buildScale,
   circlePosition,
   formatNote,
+  type Key,
+  key,
   keyScale,
   mod12,
+  keysAt,
   modeKeySignature,
+  modesAt,
+  modesOfKey,
   noteEquals,
+  parallelModePositions,
   pitchClass,
 } from ".";
 
@@ -203,4 +209,109 @@ describe("mode key signatures", () => {
       "flats:5",
     ]);
   });
+});
+
+describe("circle of modes", () => {
+  const POSITIONS = PITCH_CLASSES;
+  const names = (position: number, mode: ModeId) => modesAt(position, mode).map(formatNote);
+
+  it("holds the seven modes of C major at the top", () => {
+    expect(MODE_IDS.map((mode) => names(0, mode).join("/"))).toEqual([
+      "F",
+      "C",
+      "G",
+      "D",
+      "A",
+      "E",
+      "B",
+    ]);
+  });
+
+  it("spells both keys at the positions with two", () => {
+    expect(names(5, "lydian")).toEqual(["E", "F♭"]);
+    expect(names(6, "naturalMinor")).toEqual(["D♯", "E♭"]);
+    expect(names(7, "locrian")).toEqual(["C", "B♯"]);
+  });
+
+  describe.each(MODE_IDS)("%s", (mode) => {
+    it.each(POSITIONS)("at position %i has the notes and signature of the major key there", (p) => {
+      const majors = keysAt(p, "major");
+      const tonics = modesAt(p, mode);
+      expect(tonics).toHaveLength(majors.length);
+      tonics.forEach((tonic, i) => {
+        const parent = majors[i];
+        if (!parent) throw new Error("no major key");
+        const own = buildScale(tonic, SCALES[mode]);
+        const major = keyScale(parent);
+        expect(own).toHaveLength(7);
+        for (const n of own) expect(major.some((m) => noteEquals(m, n))).toBe(true);
+      });
+    });
+  });
+
+  it.each(PITCH_CLASSES)(
+    "puts the modes on pitch class %i one step counterclockwise per ring",
+    (pc) => {
+      const positions = parallelModePositions(modeKeySignature(pc, "major").tonic);
+      MODE_IDS.forEach((mode, ring) => {
+        expect(positions[mode]).toBe(mod12(positions.lydian - ring));
+        // And the ring holds that tonic there.
+        expect(modesAt(positions[mode], mode).some((n) => pitchClass(n) === pc)).toBe(true);
+      });
+    },
+  );
+
+  it("puts C lydian at G and C locrian at D♭", () => {
+    const positions = parallelModePositions({ letter: "C", accidental: 0 });
+    expect(MODE_IDS.map((mode) => positions[mode])).toEqual([1, 0, 11, 10, 9, 8, 7]);
+  });
+});
+
+describe("modes of a key", () => {
+  const describeKey = (k: Key) =>
+    modesOfKey(k).map(({ mode, tonic, chord }) => `${formatNote(tonic)} ${mode} ${chord.roman}`);
+
+  it("puts C major's seven modes on its chords' roots", () => {
+    expect(describeKey(key({ letter: "C", accidental: 0 }, "major"))).toEqual([
+      "F lydian IV",
+      "C major I",
+      "G mixolydian V",
+      "D dorian ii",
+      "A naturalMinor vi",
+      "E phrygian iii",
+      "B locrian vii°",
+    ]);
+  });
+
+  it("gives a minor key the same modes with its own step numbers", () => {
+    expect(describeKey(key({ letter: "A", accidental: 0 }, "minor"))).toEqual([
+      "F lydian VI",
+      "C major III",
+      "G mixolydian VII",
+      "D dorian iv",
+      "A naturalMinor i",
+      "E phrygian v",
+      "B locrian ii°",
+    ]);
+  });
+
+  it("spells the modes as the key does where a position has two keys", () => {
+    expect(describeKey(key({ letter: "F", accidental: 1 }, "major"))[6]).toBe("E♯ locrian vii°");
+    expect(describeKey(key({ letter: "G", accidental: -1 }, "major"))[6]).toBe("F locrian vii°");
+  });
+
+  it.each(PITCH_CLASSES)(
+    "has seven modes, one per chord, in both modes on pitch class %i",
+    (pc) => {
+      for (const mode of ["major", "minor"] as const) {
+        const k = key(
+          modeKeySignature(pc, mode === "major" ? "major" : "naturalMinor").tonic,
+          mode,
+        );
+        const modes = modesOfKey(k);
+        expect(modes.map((m) => m.mode)).toEqual([...MODE_IDS]);
+        expect(new Set(modes.map((m) => m.chord.degree)).size).toBe(7);
+      }
+    },
+  );
 });
