@@ -98,9 +98,9 @@ function addedString(strings: readonly OpenString[]): OpenString {
  * sound and the colour theme are set here too.
  */
 const NAMING_OPTIONS: readonly PickerOption<NoteNaming>[] = [
-  { value: "english", label: "C D E F G A B (English, B♭)" },
-  { value: "german", label: "C D E F G A H (German and Nordic, B = B♭)" },
-  { value: "solfege", label: "Do Re Mi Fa Sol La Si (fixed do)" },
+  { value: "english", label: "B and B♭" },
+  { value: "german", label: "H and B" },
+  { value: "solfege", label: "Do Re Mi" },
 ];
 
 export function Settings() {
@@ -256,8 +256,10 @@ export function Settings() {
           Note names
         </h2>
         <p className="settings__text">
-          How notes and chords are named on every page. The notes stay the same: B♭ is still B♭,
-          only its name changes. Chord symbols are still typed with English names.
+          How notes and chords are named on every page. "B and B♭" is the English way. "H and B" is
+          the German and Nordic way, where B♭ is called B and B is called H. "Do Re Mi" is fixed do:
+          Do Re Mi Fa Sol La Si. The notes stay the same, only their names change, and chord symbols
+          are still typed with English names.
         </p>
         <OptionPicker
           legend="Names"

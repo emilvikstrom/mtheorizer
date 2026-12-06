@@ -11,7 +11,7 @@ describe("note names", () => {
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("B♭ dominant seventh");
 
     await user.click(screen.getByRole("tab", { name: "Settings" }));
-    await user.click(screen.getByRole("radio", { name: /German and Nordic/ }));
+    await user.click(screen.getByRole("radio", { name: "H and B" }));
     expect(window.location.hash).toBe("#/settings?names=h");
     await user.click(screen.getByRole("tab", { name: "Chords" }));
     expect(window.location.hash).toBe("#/Bb/major?with=7&on=piano&names=h");

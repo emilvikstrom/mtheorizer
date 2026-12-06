@@ -28,6 +28,8 @@
   --neck-nut: #3a3632;
   --neck-inlay: #d3c6b3;
 
+  /* Staff lines: the text colour, a little softer, so they show in both themes. */
+  --staff-ink: color-mix(in srgb, var(--text) 80%, var(--bg));
   color-scheme: light;
   font-family:
     system-ui,
@@ -2429,13 +2431,13 @@ body {
 
 .staff__line,
 .staff__ledger {
-  stroke: var(--key-stroke);
+  stroke: var(--staff-ink);
   stroke-width: 1;
 }
 
 /* A grand staff: the treble and bass staves joined at the left. */
 .staff__system-line {
-  stroke: var(--key-stroke);
+  stroke: var(--staff-ink);
   stroke-width: 1.2;
 }
 
@@ -2470,7 +2472,7 @@ body {
 }
 
 .staff__barline {
-  stroke: var(--key-stroke);
+  stroke: var(--staff-ink);
   stroke-width: 1;
 }
 
@@ -3001,8 +3003,20 @@ body {
   gap: 12px;
 }
 
+/* The app's own colours, not the browser's default button (WebKit's fails contrast in dark mode). */
 .tonnetz__open {
   min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tonnetz__open:hover {
+  border-color: var(--muted);
 }
 
 .tonnetz__toggle {

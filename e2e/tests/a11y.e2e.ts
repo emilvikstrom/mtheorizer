@@ -98,6 +98,8 @@ async function unmarkedFocus(page: Page, stops: number) {
 test.describe("keyboard focus", () => {
   for (const view of VIEWS) {
     test(`${view}: every control shows where the focus is`, async ({ page }) => {
+      // Eighty key presses, each followed by a look at the styles, take a while in Firefox.
+      test.setTimeout(120_000);
       await page.goto(view);
       await expect(page.getByRole("tablist", { name: "Views" })).toBeVisible();
       expect(await unmarkedFocus(page, 80)).toEqual([]);
