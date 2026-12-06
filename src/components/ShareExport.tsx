@@ -7,6 +7,7 @@ import {
   viewBoxSize,
 } from "../share";
 import type { Note } from "../theory";
+import { shareUrl } from "../route";
 
 interface ShareExportProps {
   /** What is shown, e.g. "C major"; it titles exported images and the shared link. */
@@ -68,7 +69,7 @@ export function ShareExport({ title, notes }: ShareExportProps) {
   };
 
   const shareLink = async () => {
-    const url = window.location.href;
+    const url = shareUrl();
     if (canShare) {
       try {
         await navigator.share({ title, text: `${title}: ${text}`, url });

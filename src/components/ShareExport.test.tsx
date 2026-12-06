@@ -5,6 +5,8 @@ import { ShareExport } from "./ShareExport";
 import { note } from "../theory";
 
 const NOTES = [note("C"), note("E", -1), note("G")];
+/** The link shared from the start page: the chord shown there, with the instrument it is on. */
+const SHARED = `${window.location.origin}/#/C/major?on=piano`;
 
 function setNavigator(values: Record<string, unknown>) {
   for (const [key, value] of Object.entries(values)) {
@@ -48,7 +50,7 @@ describe("ShareExport", () => {
     setNavigator({ clipboard: { writeText } });
     render(<Page />);
     await userEvent.click(screen.getByRole("button", { name: "Copy link" }));
-    expect(writeText).toHaveBeenCalledWith(window.location.href);
+    expect(writeText).toHaveBeenCalledWith(SHARED);
     expect(await screen.findByRole("status")).toHaveTextContent("Link copied.");
   });
 
@@ -61,7 +63,7 @@ describe("ShareExport", () => {
     expect(share).toHaveBeenCalledWith({
       title: "C minor",
       text: "C minor: C–E♭–G",
-      url: window.location.href,
+      url: SHARED,
     });
     expect(writeText).not.toHaveBeenCalled();
   });
@@ -81,7 +83,7 @@ describe("ShareExport", () => {
     setNavigator({ share, clipboard: { writeText } });
     render(<Page />);
     await userEvent.click(screen.getByRole("button", { name: "Share link" }));
-    expect(writeText).toHaveBeenCalledWith(window.location.href);
+    expect(writeText).toHaveBeenCalledWith(SHARED);
   });
 
   it("explains calmly when copying is not possible", async () => {

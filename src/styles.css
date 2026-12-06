@@ -1648,7 +1648,21 @@ body {
   text-decoration: none;
 }
 
-.mode-map__cell:hover {
+/* The selected key's own cell is filled like the tonic on the circle, and its row name is bold. */
+.mode-map__cell--key {
+  background: var(--accent-root);
+  color: var(--on-accent);
+}
+
+.mode-map__cell--key .mode-map__signature {
+  color: inherit;
+}
+
+.mode-map__table th.mode-map__selected-row {
+  font-weight: 700;
+}
+
+.mode-map__cell:not(.mode-map__cell--key):hover {
   background: color-mix(in srgb, var(--accent-tone) 14%, transparent);
 }
 

@@ -7,11 +7,13 @@ import {
   defaultCircleRoute,
   defaultProgressionRoute,
   formatLegacyChordRoute,
+  formatLocation,
   formatRoute,
   namingOfHash,
   parseRoute,
   withNaming,
   parseRouteStrict,
+  shareUrl,
 } from "./route";
 import { hashOf } from "./saved";
 import {
@@ -1088,5 +1090,67 @@ describe("note names in the link", () => {
 
   it("leaves the route itself alone", () => {
     expect(parseRoute("#/Bb/major?names=h")).toEqual(parseRoute("#/Bb/major"));
+  });
+});
+
+describe("settings left out of the address", () => {
+  const guitar = (hash: string) =>
+    parseRoute(hash, {
+      instrument: "guitar",
+      neck: { instrument: "guitar", tuning: "dropD", left: true },
+    });
+
+  it("writes chords and scales without the instrument, neck and tone display", () => {
+    const route = parseRoute("#/C/minor?with=7&on=guitar&tuning=dropD&hand=left&show=intervals");
+    expect(formatRoute(route)).toBe(
+      "#/C/minor?with=7&on=guitar&tuning=dropD&hand=left&show=intervals",
+    );
+    expect(formatLocation(route)).toBe("#/C/minor?with=7");
+    expect(formatLocation(parseRoute("#/C/major?on=piano&inv=1&oct=3"))).toBe(
+      "#/C/major?inv=1&oct=3",
+    );
+    expect(formatLocation(parseRoute("#/A/scale/dorian?on=custom&tune=E4,B3,G3"))).toBe(
+      "#/A/scale/dorian",
+    );
+  });
+
+  it("reads an address without settings as the settings say", () => {
+    expect(guitar("#/C/minor?with=7")).toEqual(
+      parseRoute("#/C/minor?with=7&on=guitar&tuning=dropD&hand=left"),
+    );
+    // A link that names its instrument is shown on that one, as it says.
+    expect(guitar("#/C/minor?on=piano")).toEqual(parseRoute("#/C/minor?on=piano"));
+    expect(guitar("#/C/minor?on=ukulele")).toEqual(parseRoute("#/C/minor?on=ukulele"));
+  });
+
+  it("writes 'What chord is this?' on a neck as neck=1, the neck set up in the settings", () => {
+    const route = parseRoute("#/identify?on=guitar&tuning=dropD&frets=5.2,6.0&from=13");
+    expect(formatLocation(route)).toBe("#/identify?neck=1&frets=5.2,6.0&from=13");
+    expect(guitar("#/identify?neck=1&frets=5.2,6.0&from=13")).toEqual(route);
+    expect(formatLocation(parseRoute("#/identify?keys=60,64,67"))).toBe("#/identify?keys=60,64,67");
+  });
+
+  it("leaves views without settings as they are", () => {
+    for (const hash of [
+      "#/circle/Bb/major?camelot=1",
+      "#/progression/C/pop?lt=half",
+      "#/settings",
+    ]) {
+      expect(formatLocation(parseRoute(hash))).toBe(hash);
+    }
+  });
+
+  it("puts the remembered settings into the link to share", () => {
+    window.localStorage.setItem("mtheorizer.instrument", "guitar");
+    window.localStorage.setItem(
+      "mtheorizer.neck",
+      JSON.stringify({ instrument: "guitar", tuning: "dropD", left: true }),
+    );
+    window.localStorage.setItem("mtheorizer.show", "intervals");
+    window.localStorage.setItem("mtheorizer.noteNames", "german");
+    window.history.replaceState(null, "", "#/C/minor?with=7");
+    expect(shareUrl()).toBe(
+      `${window.location.origin}/#/C/minor?with=7&on=guitar&tuning=dropD&hand=left&show=intervals&names=h`,
+    );
   });
 });

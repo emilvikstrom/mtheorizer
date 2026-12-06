@@ -10,6 +10,7 @@ import {
   presetFor,
   tuningFor,
 } from "./theory";
+import { readSetting, writeSetting } from "./storage";
 
 /**
  * How the neck is shown. Left out of a route when it is the default (standard tuning,
@@ -86,29 +87,20 @@ function parseSetup(text: string | null): NeckSetup | undefined {
 
 /** The setup chosen last (on the settings page or in a link), the guitar in standard tuning at first. */
 export function storedNeck(): NeckSetup {
-  try {
-    const stored = parseSetup(window.localStorage.getItem(NECK_KEY));
-    if (stored) return stored;
-    const instrument = window.localStorage.getItem(INSTRUMENT_KEY);
-    if (isStringInstrument(instrument)) return { instrument };
-  } catch {
-    // Storage can be blocked; fall through to the default.
-  }
-  return DEFAULT_NECK;
+  const stored = parseSetup(readSetting(NECK_KEY));
+  if (stored) return stored;
+  const instrument = readSetting(INSTRUMENT_KEY);
+  return isStringInstrument(instrument) ? { instrument } : DEFAULT_NECK;
 }
 
 export function rememberNeck(setup: NeckSetup) {
-  try {
-    window.localStorage.setItem(
-      NECK_KEY,
-      JSON.stringify({
-        instrument: setup.instrument,
-        ...(setup.tuning ? { tuning: setup.tuning } : {}),
-        ...(setup.strings ? { tune: formatTune(setup.strings) } : {}),
-        ...(setup.left ? { left: true } : {}),
-      }),
-    );
-  } catch {
-    // Not remembering is fine.
-  }
+  writeSetting(
+    NECK_KEY,
+    JSON.stringify({
+      instrument: setup.instrument,
+      ...(setup.tuning ? { tuning: setup.tuning } : {}),
+      ...(setup.strings ? { tune: formatTune(setup.strings) } : {}),
+      ...(setup.left ? { left: true } : {}),
+    }),
+  );
 }

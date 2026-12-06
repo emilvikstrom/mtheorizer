@@ -12,7 +12,7 @@ import { SavedChoices } from "./components/SavedChoices";
 import { type TabItem, Tabs, panelId, tabId } from "./components/Tabs";
 import { ThemeSwitch } from "./components/ThemeSwitch";
 import { Tonnetz } from "./components/Tonnetz";
-import { rememberNeck, storedNeck } from "./neck";
+import { rememberNeck } from "./neck";
 import {
   type BuildRoute,
   type ChordRoute,
@@ -36,7 +36,7 @@ import {
   storedLookupSetup,
   useNoteNaming,
   useRoute,
-  withNeck,
+  withStoredSetup,
 } from "./route";
 import {
   type BuilderChord,
@@ -140,10 +140,9 @@ export function App() {
     }
   }, [route]);
 
-  // A remembered chord or scale is shown on the neck as set up now, not as it was.
-  const fresh = <R extends ChordRoute | ScaleRoute>(remembered: R): R => {
-    return remembered.instrument === "piano" ? remembered : withNeck(remembered, storedNeck());
-  };
+  // A remembered chord or scale is shown on the instrument and neck as set up now, not as it was.
+  const fresh = <R extends ChordRoute | ScaleRoute>(remembered: R): R =>
+    withStoredSetup(remembered);
 
   // Chords and scales are two tabs over the same root: moving between them keeps the root
   // and turns the chord into its scale (and back), as the old Chord/Scale switch did.

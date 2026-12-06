@@ -76,8 +76,8 @@ describe("ModeMap", () => {
     expect(cell(/: C lydian,/)).toHaveAccessibleName(
       "G 1♯: C lydian, same notes as G major, 1 sharp. Open scale",
     );
-    expect(cell(/: C major,/)).toHaveAccessibleName(
-      "C 0: C major, same notes as C major, no sharps or flats. Open scale",
+    expect(cell(/: A natural minor,/)).toHaveAccessibleName(
+      "C 0: A natural minor, same notes as C major, no sharps or flats. Open scale",
     );
     expect(cell(/: F mixolydian,/)).toHaveAccessibleName(
       "B♭ 2♭: F mixolydian, same notes as B♭ major, 2 flats. Open scale",
@@ -94,9 +94,9 @@ describe("ModeMap", () => {
 
   it("links every cell to its scale", () => {
     render(<ModeMap selected={key(note("C"), "major")} />);
-    expect(cell(/: C lydian,/)).toHaveAttribute("href", "#/C/scale/lydian?on=piano");
-    expect(cell(/: C♯ dorian,/)).toHaveAttribute("href", "#/Cs/scale/dorian?on=piano");
-    expect(cell(/: E♭ natural minor,/)).toHaveAttribute("href", "#/Eb/scale/naturalMinor?on=piano");
+    expect(cell(/: C lydian,/)).toHaveAttribute("href", "#/C/scale/lydian");
+    expect(cell(/: C♯ dorian,/)).toHaveAttribute("href", "#/Cs/scale/dorian");
+    expect(cell(/: E♭ natural minor,/)).toHaveAttribute("href", "#/Eb/scale/naturalMinor");
     const hrefs = within(table())
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
@@ -107,7 +107,7 @@ describe("ModeMap", () => {
     const user = userEvent.setup();
     render(<ModeMap selected={key(note("C"), "major")} />);
     await user.click(cell(/: C lydian,/));
-    expect(window.location.hash).toBe("#/C/scale/lydian?on=piano");
+    expect(window.location.hash).toBe("#/C/scale/lydian");
   });
 
   it("marks the column of the selected tonic, with text and not only colour", () => {
@@ -124,6 +124,26 @@ describe("ModeMap", () => {
 
     rerender(<ModeMap selected={key(note("D", -1), "major")} />);
     expect(current()).toEqual(["C♯/D♭"]);
+  });
+
+  it("marks the selected key's own cell: the major row for a major key, aeolian for a minor key", () => {
+    const current = () =>
+      within(table())
+        .getAllByRole("link")
+        .filter((a) => a.getAttribute("aria-current") === "true");
+    const { rerender } = render(<ModeMap selected={key(note("C"), "major")} />);
+    expect(current()).toEqual([cell(/: C major,/)]);
+    expect(cell(/: C major,/)).toHaveAccessibleName(
+      "C 0: C major, same notes as C major, no sharps or flats, the selected key. Open scale",
+    );
+
+    rerender(<ModeMap selected={key(note("A"), "minor")} />);
+    expect(current()).toEqual([cell(/: A natural minor,/)]);
+    expect(cell(/: A natural minor,/)).toHaveTextContent("C 0");
+    expect(cell(/: A major,/)).not.toHaveAttribute("aria-current");
+
+    rerender(<ModeMap selected={key(note("E", -1), "minor")} />);
+    expect(current()).toEqual([cell(/: E♭ natural minor,/)]);
   });
 
   it("sits under the circle and follows the selected key", async () => {
