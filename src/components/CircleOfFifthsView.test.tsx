@@ -54,6 +54,20 @@ const triadSymbols = () =>
     .map((item) => item.querySelector(".triad__symbol")?.textContent);
 
 describe("CircleOfFifthsView", () => {
+  it("writes the diatonic triads on a staff in the key's signature", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("radio", { name: "A major" }));
+    const staff = screen.getByRole("img", {
+      name: /Staff notation of the diatonic triads of A major/,
+    });
+    expect(staff.getAttribute("aria-label")).toMatch(/bar 1, A: A4 C♯5 E5; bar 2, Bm: B4 D5 F♯5/);
+    expect(staff.querySelectorAll(".staff__bar")).toHaveLength(7);
+    // Three sharps in the signature, so no note of the key needs an accidental of its own.
+    expect(staff.querySelectorAll(".staff__signature").length).toBeGreaterThanOrEqual(3);
+    expect(staff.querySelectorAll(".staff__accidental")).toHaveLength(0);
+  });
+
   it("starts on C major", () => {
     render(<Harness />);
     expect(heading()).toHaveTextContent("C major");

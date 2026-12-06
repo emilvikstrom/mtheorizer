@@ -36,6 +36,7 @@ import {
 import { ChordSymbolField } from "./ChordSymbolField";
 import { Fretboard } from "./Fretboard";
 import { Piano } from "./Piano";
+import { ProgressionStaff } from "./Staff";
 
 interface ChordCompareProps {
   /** The chord that is open. */
@@ -247,6 +248,16 @@ export function ChordCompare({
             shared={sharedPitchClasses}
           />
         </>
+      )}
+      {display !== "none" && (
+        <ProgressionStaff
+          bars={[
+            { symbol: first.symbol, tones: firstKeys },
+            { symbol: second.symbol, tones: secondKeys },
+          ]}
+          signature={[]}
+          name={`${first.symbol} then ${second.symbol}`}
+        />
       )}
       <div className="compare__actions">
         {audioSupported() && (

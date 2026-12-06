@@ -6,7 +6,11 @@ import {
   type Key,
   type Note,
   borrowedChords,
+  buildChord,
   camelotCode,
+  chordOnKeyboard,
+  keyTonality,
+  tonalitySignature,
   secondaryDominantArrow,
   secondaryDominants,
   circlePosition,
@@ -27,6 +31,7 @@ import type { KeyTopic } from "../route";
 import type { NegativeAxis } from "../theory";
 import { NegativeHarmony } from "./NegativeHarmony";
 import { PivotChords } from "./PivotChords";
+import { ProgressionStaff } from "./Staff";
 import { type TabItem, Tabs, panelId, tabId } from "./Tabs";
 
 const FUNCTION_LABELS: Record<HarmonicFunction, string> = {
@@ -268,6 +273,17 @@ function KeyChords({ value, onOpenChord }: TopicProps) {
             </li>
           ))}
         </ol>
+        <details className="key-details__staff">
+          <summary>The triads on the staff</summary>
+          <ProgressionStaff
+            bars={diatonicTriads(value).map((triad) => ({
+              symbol: triad.symbol,
+              tones: chordOnKeyboard(buildChord(triad.notes[0] ?? value.tonic, triad.quality)),
+            }))}
+            signature={tonalitySignature(keyTonality(value))}
+            name={`the diatonic triads of ${formatKey(value)}`}
+          />
+        </details>
         {harmonicDominant && (
           <p className="key-details__note">
             In harmonic minor the seventh is raised, so the dominant becomes major:{" "}

@@ -3602,9 +3602,14 @@ body {
   fill: var(--sounding);
 }
 
-.cadence__voices summary {
+.cadence__voices summary,
+.key-details__staff summary {
   cursor: pointer;
   font-size: 0.9rem;
+}
+
+.key-details__staff {
+  margin-top: 0.75rem;
 }
 
 .cadence__voice-step {
