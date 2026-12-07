@@ -88,12 +88,25 @@ describe("which scales fit over a chord", () => {
     for (const id of fits) expect(scaleFitsChord(chord, id)).toBe(true);
   });
 
-  it("lists seven-note scales before longer ones in the fallback", () => {
-    const fits = scalesForChord(buildChord(note("C"), "sus4"));
+  it("lists seven-note scales before the diminished ones in the fallback", () => {
+    const spec: ChordSpec = { base: "major", qualities: ["7", "flat5", "flat9"] };
+    const fits = scalesForChord(chordFromSpec(note("C"), spec));
     const sizes = fits.map((id) => SCALES[id].degrees.length);
-    expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
-    expect(Math.min(...sizes)).toBe(7);
+    expect(sizes).toEqual([7, 8]);
   });
+
+  it.each(["add9", "sixNine", "sus4"] as const)("does not offer bebop dominant over C %s", (id) => {
+    expect(scalesForChord(buildChord(note("C"), id))).not.toContain("bebopDominant");
+  });
+
+  it.each(["minorSixNine", "minorAdd9", "minorMajor9"] as const)(
+    "does not offer a diminished scale over C %s, whose fifth is only optional",
+    (id) => {
+      const fits = scalesForChord(buildChord(note("C"), id));
+      expect(fits).not.toContain("diminishedWholeHalf");
+      expect(fits).not.toContain("diminishedHalfWhole");
+    },
+  );
 
   it("does not require the optional tones", () => {
     // The fifth of C7♭5 is required, but the fifth of C13 is optional: a scale that lacks it fits.
