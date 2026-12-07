@@ -16,6 +16,7 @@ export * from "./keys";
 export * from "./modalCadences";
 export * from "./modes";
 export * from "./negativeHarmony";
+export * from "./nashville";
 export * from "./notes";
 export * from "./pianoKeys";
 export * from "./pivotChords";

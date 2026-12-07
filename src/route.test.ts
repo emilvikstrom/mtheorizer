@@ -14,6 +14,8 @@ import {
   withNaming,
   parseRouteStrict,
   shareUrl,
+  chordLabelsOfHash,
+  storedChordLabels,
 } from "./route";
 import { hashOf } from "./saved";
 import {
@@ -1138,6 +1140,20 @@ describe("settings left out of the address", () => {
     ]) {
       expect(formatLocation(parseRoute(hash))).toBe(hash);
     }
+  });
+
+  it("puts Nashville numbers into the link to share a progression, and takes them from one", () => {
+    window.localStorage.setItem("mtheorizer.chordLabels", "nashville");
+    window.history.replaceState(null, "", "#/progression/C/pop");
+    expect(shareUrl()).toBe(`${window.location.origin}/#/progression/C/pop?nums=1`);
+    window.history.replaceState(null, "", "#/C/major");
+    expect(shareUrl()).not.toContain("nums");
+    window.localStorage.clear();
+    expect(storedChordLabels()).toBe("names");
+    expect(chordLabelsOfHash("#/progression/C/pop?nums=1")).toBe("nashville");
+    expect(chordLabelsOfHash("#/progression/C/pop?nums=0")).toBe("names");
+    expect(chordLabelsOfHash("#/progression/C/pop")).toBeUndefined();
+    expect(formatLocation(parseRoute("#/progression/C/pop?nums=1"))).toBe("#/progression/C/pop");
   });
 
   it("puts the remembered settings into the link to share", () => {

@@ -996,10 +996,49 @@ function rememberNaming(naming: NoteNaming) {
   writeSetting(NAMING_STORAGE_KEY, naming);
 }
 
+// --- Chord labels in progressions: chord names or Nashville numbers ---------
+
+/** How the progression view and builder label chords next to the roman numerals. */
+export const CHORD_LABELS = ["names", "nashville"] as const;
+export type ChordLabels = (typeof CHORD_LABELS)[number];
+
+const CHORD_LABELS_STORAGE_KEY = "mtheorizer.chordLabels";
+
+/** The labels a link asks for: `nums=1` for Nashville numbers, `nums=0` for names. */
+export function chordLabelsOfHash(hash: string): ChordLabels | undefined {
+  const value = new URLSearchParams(splitHash(hash).params.join("&")).get("nums");
+  if (value === null) return undefined;
+  return value === "1" ? "nashville" : "names";
+}
+
+/** The labels chosen last time; chord names until Nashville numbers are chosen. */
+export function storedChordLabels(): ChordLabels {
+  return readSetting(CHORD_LABELS_STORAGE_KEY) === "nashville" ? "nashville" : "names";
+}
+
+/** How chords are labelled in progressions, as chosen last (here or by a shared link). */
+export function useChordLabels(): ChordLabels {
+  useSyncExternalStore(subscribe, snapshot);
+  return storedChordLabels();
+}
+
+/** Choose how chords are labelled in progressions, from now on. */
+export function chooseChordLabels(labels: ChordLabels) {
+  writeSetting(CHORD_LABELS_STORAGE_KEY, labels);
+  notify();
+}
+
+/** `hash` with `nums=1` when Nashville numbers are chosen on a progression page. */
+function withChordLabels(hash: string, route: Route): string {
+  if (storedChordLabels() !== "nashville") return hash;
+  if (route.page !== "progression" && route.page !== "build") return hash;
+  return `${hash}${hash.includes("?") ? "&" : "?"}nums=1`;
+}
+
 // --- Settings in links: only in shared ones -------------------------------
 
 /** The parameters that are settings, remembered in the browser rather than kept in the address bar. */
-const SETTING_PARAMS = ["on", "tuning", "tune", "hand", "show", "names"] as const;
+const SETTING_PARAMS = ["on", "tuning", "tune", "hand", "show", "names", "nums"] as const;
 
 /** The parameters of `hash`, taken apart by hand so commas and slashes stay as they are. */
 function splitHash(hash: string): { path: string; params: string[] } {
@@ -1039,6 +1078,8 @@ function adoptLinkSettings() {
   if (!splitHash(hash).params.some(isSettingParam)) return;
   const naming = namingOfHash(hash);
   if (naming) rememberNaming(naming);
+  const labels = chordLabelsOfHash(hash);
+  if (labels) writeSetting(CHORD_LABELS_STORAGE_KEY, labels);
   const route = parseRoute(hash, storedDefaults());
   if (route.page === "chord" || route.page === "scale") rememberLookupSettings(route);
   if (route.page === "identify" && route.instrument) {
@@ -1067,7 +1108,8 @@ export function shareUrl(): string {
       ? { ...route, show }
       : route;
   const { origin, pathname, search } = window.location;
-  return `${origin}${pathname}${search}${withNaming(formatRoute(shown), storedNaming())}`;
+  const hash = withChordLabels(withNaming(formatRoute(shown), storedNaming()), route);
+  return `${origin}${pathname}${search}${hash}`;
 }
 
 // --- The URL as app state ---------------------------------------------------
@@ -1102,6 +1144,7 @@ function snapshot(): string {
     JSON.stringify(storedNeck()),
     storedToneDisplay(),
     storedNaming(),
+    storedChordLabels(),
   ].join("\n");
 }
 
