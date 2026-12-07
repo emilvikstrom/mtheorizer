@@ -6,12 +6,6 @@ export type Theme = "light" | "dark";
 
 export const THEME_CHOICES: readonly ThemeChoice[] = ["system", "light", "dark"];
 
-export const THEME_LABELS: Record<ThemeChoice, string> = {
-  system: "System",
-  light: "Light",
-  dark: "Dark",
-};
-
 /**
  * The localStorage key of the choice. The script in index.html reads the same key
  * before the page is drawn, so that the first paint already has the right theme.
