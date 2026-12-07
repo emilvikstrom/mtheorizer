@@ -1621,4 +1621,45 @@ describe("playback", () => {
     render(<App />);
     expect(screen.queryByRole("group", { name: "Listen" })).not.toBeInTheDocument();
   });
+
+  it("starts in Swedish from a link with lang=sv, and remembers it", () => {
+    window.history.replaceState(null, "", "#/C/major?lang=sv");
+    render(<App />);
+    expect(screen.getByRole("tablist", { name: "Vyer" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Ackord" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Inställningar" })).toBeInTheDocument();
+    expect(screen.getByText("Slå upp ackord, skalor och tonarter.")).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("sv");
+    // A setting: remembered, and out of the address bar.
+    expect(window.location.hash).toBe("#/C/major");
+    expect(window.localStorage.getItem("mtheorizer.language")).toBe("sv");
+  });
+
+  it("keeps the chosen language when a link asks for one it does not know", () => {
+    window.localStorage.setItem("mtheorizer.language", "sv");
+    window.history.replaceState(null, "", "#/C/major?lang=xx");
+    render(<App />);
+    expect(screen.getByRole("tab", { name: "Ackord" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("mtheorizer.language")).toBe("sv");
+    expect(window.location.hash).toBe("#/C/major");
+  });
+
+  it("switches language on the settings page", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "#/settings");
+    render(<App />);
+    expect(document.documentElement.lang).toBe("en");
+    await user.click(screen.getByRole("radio", { name: "Svenska" }));
+    expect(screen.getByRole("heading", { name: "Språk" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Stränginstrument med band" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Inställningar" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("radio", { name: "Svenska" })).toBeChecked();
+    expect(document.documentElement.lang).toBe("sv");
+    await user.click(screen.getByRole("radio", { name: "English" }));
+    expect(screen.getByRole("tab", { name: "Settings" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("en");
+  });
 });

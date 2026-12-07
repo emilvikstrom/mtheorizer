@@ -12,6 +12,7 @@ import { SavedChoices } from "./components/SavedChoices";
 import { type TabItem, Tabs, panelId, tabId } from "./components/Tabs";
 import { ThemeSwitch } from "./components/ThemeSwitch";
 import { Tonnetz } from "./components/Tonnetz";
+import { type MessageKey, t } from "./i18n";
 import { rememberNeck } from "./neck";
 import {
   type BuildRoute,
@@ -34,6 +35,7 @@ import {
   neckOf,
   storedInstrument,
   storedLookupSetup,
+  useLanguage,
   useNoteNaming,
   useRoute,
   withStoredSetup,
@@ -83,20 +85,23 @@ function withoutMirror(route: ProgressionRoute): ProgressionRoute {
   return rest;
 }
 
-const TABS: readonly TabItem<Tab>[] = [
-  { id: "chords", label: "Chords" },
-  { id: "scales", label: "Scales" },
-  { id: "circle-of-fifths", label: "Circle of fifths" },
-  { id: "progressions", label: "Progressions" },
-  { id: "identify", label: "What chord is this?" },
-  { id: "tonnetz", label: "Tonnetz" },
-  { id: "quiz", label: "Practice" },
-  { id: "settings", label: "Settings" },
+/** Each tab and the key of its label. */
+const TABS: readonly { readonly id: Tab; readonly label: MessageKey }[] = [
+  { id: "chords", label: "tab.chords" },
+  { id: "scales", label: "tab.scales" },
+  { id: "circle-of-fifths", label: "tab.circle" },
+  { id: "progressions", label: "tab.progressions" },
+  { id: "identify", label: "tab.identify" },
+  { id: "tonnetz", label: "tab.tonnetz" },
+  { id: "quiz", label: "tab.quiz" },
+  { id: "settings", label: "tab.settings" },
 ];
 
 export function App() {
-  // First, so that every note below is named the chosen way.
+  // First, so that every text and note below is in the chosen language and named the chosen way.
+  const language = useLanguage();
   const naming = useNoteNaming();
+  const tabs: readonly TabItem<Tab>[] = TABS.map(({ id, label }) => ({ id, label: t(label) }));
   const route = useRoute();
   const tab: Tab =
     route.page === "circle"
@@ -195,11 +200,11 @@ export function App() {
   // The scales tab looks a scale up, or finds the scales that hold some notes.
   const scaleMode = (
     <OptionPicker
-      legend="Scales"
+      legend={t("scales.mode")}
       name="scale-mode"
       options={[
-        { value: "lookup", label: "Look up a scale" },
-        { value: "find", label: "Find from notes" },
+        { value: "lookup", label: t("scales.lookup") },
+        { value: "find", label: t("scales.find") },
       ]}
       value={route.page === "scaleFinder" ? "find" : "lookup"}
       onChange={(mode) =>
@@ -215,16 +220,16 @@ export function App() {
       <header className="app__header">
         <div>
           <h1 className="app__title">mtheorizer</h1>
-          <p className="app__tagline">Look up chords, scales and keys.</p>
+          <p className="app__tagline">{t("app.tagline")}</p>
         </div>
         <ThemeSwitch />
       </header>
 
-      <Tabs label="Views" tabs={TABS} value={tab} onChange={showTab} />
+      <Tabs label={t("app.views")} tabs={tabs} value={tab} onChange={showTab} />
 
       <div
-        // Drawn afresh when the naming changes, so that no remembered text keeps the old names.
-        key={naming}
+        // Drawn afresh when the naming or language changes, so no remembered text keeps the old.
+        key={`${naming} ${language}`}
         className="app__panel"
         role="tabpanel"
         id={panelId(tab)}

@@ -10,6 +10,14 @@ import {
   subscribeAudioSettings,
   updateAudioSettings,
 } from "../audio/settings";
+import { type MessageKey, t } from "../i18n";
+
+/** The key of each timbre's name. */
+const TIMBRE_LABELS: Record<Timbre, MessageKey> = {
+  sine: "sound.timbre.sine",
+  triangle: "sound.timbre.triangle",
+  pluck: "sound.timbre.pluck",
+};
 
 /**
  * Timbre, tempo, volume and tuning for the listen buttons, in a box that starts closed (`open` on
@@ -21,24 +29,24 @@ export function SoundSettings({ open = false }: { open?: boolean }) {
   if (!audioSupported()) return null;
   return (
     <details className="sound" open={open}>
-      <summary className="sound__summary">Sound settings</summary>
+      <summary className="sound__summary">{t("sound.summary")}</summary>
       <div className="sound__fields">
         <label className="sound__field" htmlFor={`${id}-timbre`}>
-          <span>Sound</span>
+          <span>{t("sound.timbre")}</span>
           <select
             id={`${id}-timbre`}
             value={settings.timbre}
             onChange={(e) => updateAudioSettings({ timbre: e.target.value as Timbre })}
           >
-            {TIMBRES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
+            {TIMBRES.map((timbre) => (
+              <option key={timbre.id} value={timbre.id}>
+                {t(TIMBRE_LABELS[timbre.id])}
               </option>
             ))}
           </select>
         </label>
         <label className="sound__field" htmlFor={`${id}-tempo`}>
-          <span>Tempo {Math.round(settings.tempo * 100)}%</span>
+          <span>{t("sound.tempo", { percent: Math.round(settings.tempo * 100) })}</span>
           <input
             id={`${id}-tempo`}
             type="range"
@@ -50,7 +58,7 @@ export function SoundSettings({ open = false }: { open?: boolean }) {
           />
         </label>
         <label className="sound__field" htmlFor={`${id}-volume`}>
-          <span>Volume {Math.round(settings.volume * 100)}%</span>
+          <span>{t("sound.volume", { percent: Math.round(settings.volume * 100) })}</span>
           <input
             id={`${id}-volume`}
             type="range"
@@ -80,7 +88,7 @@ export function SoundSettings({ open = false }: { open?: boolean }) {
           />
         </label>
         <button type="button" className="sound__reset" onClick={resetAudioSettings}>
-          Reset
+          {t("sound.reset")}
         </button>
       </div>
     </details>
