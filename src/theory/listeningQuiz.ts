@@ -7,13 +7,7 @@ import { type KeyboardTone, chordOnKeyboard, inversionCount } from "./voicing";
  * have been mixed up before, so it has no fixed list.
  */
 export type ListeningLevelId =
-  | "basic"
-  | "triads"
-  | "sevenths"
-  | "colours"
-  | "mixed"
-  | "everything"
-  | "mixups";
+  "basic" | "triads" | "sevenths" | "colours" | "mixed" | "everything" | "mixups";
 
 export interface ListeningLevel {
   readonly id: ListeningLevelId;

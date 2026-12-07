@@ -58,9 +58,10 @@ describe("modalCadences", () => {
 
   it("spells the classic modal cadences on C", () => {
     const symbols = (id: (typeof NOT_MAJOR)[number], name: string, tonic = note("C")) =>
-      modalCadenceChords(modalCadences(id).find((c) => c.name === name)!, tonality(tonic, id)).map(
-        ({ chord }) => chord.symbol,
-      );
+      modalCadenceChords(
+        modalCadences(id).find((c) => c.name === name)!,
+        tonality(tonic, id),
+      ).map(({ chord }) => chord.symbol);
     expect(symbols("dorian", "Subtonic", note("D"))).toEqual(["C", "Dm"]);
     expect(symbols("dorian", "Dorian plagal", note("D"))).toEqual(["G", "Dm"]);
     expect(symbols("phrygian", "Phrygian", note("E"))).toEqual(["F", "Em"]);
