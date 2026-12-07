@@ -24,6 +24,9 @@ describe("which scales fit over a chord", () => {
     ["dominant7", ["mixolydian", "lydianDominant", "altered"]],
     ["minor7", ["dorian", "naturalMinor"]],
     ["halfDiminished7", ["locrian", "locrianNatural2"]],
+    // The thirteenth decides: half–whole has the natural 13, phrygian dominant and altered the ♭13.
+    ["dominant7Flat9", ["diminishedHalfWhole", "phrygianDominant", "altered"]],
+    ["dominant7Sharp9", ["altered", "diminishedHalfWhole"]],
     ["diminished7", ["diminishedWholeHalf"]],
   ];
 
@@ -58,6 +61,23 @@ describe("which scales fit over a chord", () => {
     ] as const) {
       expect(scalesForChord(buildChord(note("G"), id))).toContain("altered");
     }
+  });
+
+  describe.each(["dominant7Flat9", "dominant7Sharp9"] as const)("the scales over %s", (id) => {
+    it.each(PITCH_CLASSES)("on pitch class %i hold every tone of the chord", (pc) => {
+      const chord = chordOnPitchClass(pc, id);
+      for (const scaleId of scalesForChord(chord)) {
+        expect(scaleFitsChord(chord, scaleId), scaleId).toBe(true);
+      }
+    });
+  });
+
+  it("tells the scales over 7♭9 and 7♯9 apart by the thirteenth", () => {
+    const thirteenths = (scaleId: ScaleId) =>
+      SCALES[scaleId].degrees.map((d) => d.semitones % 12).filter((s) => s === 8 || s === 9);
+    expect(thirteenths("diminishedHalfWhole")).toEqual([9]);
+    expect(thirteenths("phrygianDominant")).toEqual([8]);
+    expect(thirteenths("altered")).toEqual([8]);
   });
 
   it("falls back to the scales that contain the tones for a free chord", () => {
