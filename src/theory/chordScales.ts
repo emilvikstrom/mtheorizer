@@ -18,6 +18,7 @@ export const CHORD_SCALES: Partial<Record<ChordQualityId, readonly ScaleId[]>> =
   minor7: ["dorian", "naturalMinor"],
   minorMajor7: ["melodicMinor", "harmonicMinor"],
   halfDiminished7: ["locrian", "locrianNatural2"],
+  diminished7: ["diminishedWholeHalf"],
   dominant9: ["mixolydian", "lydianDominant"],
   major9: ["major", "lydian"],
   minor9: ["dorian", "naturalMinor"],
@@ -39,6 +40,12 @@ const SEVEN_NOTE_SCALES = (Object.keys(SCALES) as ScaleId[]).filter(
   (id) => SCALES[id].degrees.length === 7,
 );
 
+/**
+ * The eight-note scales the fallback in `scalesForChord` may add after the seven-note ones. Bebop
+ * scales are left out: they hold both sevenths, so they would "fit" any chord without one.
+ */
+const OCTATONIC_SCALES: readonly ScaleId[] = ["diminishedWholeHalf", "diminishedHalfWhole"];
+
 /** Pitch classes of `scaleId` above its tonic. */
 function scalePitchClasses(scaleId: ScaleId): Set<number> {
   return new Set(SCALES[scaleId].degrees.map((d) => d.semitones % 12));
@@ -59,12 +66,22 @@ export function scaleFitsChord(chord: Chord, scaleId: ScaleId): boolean {
 /**
  * The scales to play over a chord, best first, all starting on its root. A chord of a named
  * quality takes the list in `CHORD_SCALES`; any other chord (a free combination from the chord
- * builder, or a quality without an entry) takes the seven-note scales that contain its tones.
+ * builder, or a quality without an entry) takes the seven-note scales that contain its tones,
+ * then the two diminished scales if they contain every tone, optional ones too: neither has a
+ * perfect fifth, so they fit Cm(add9) only by dropping its fifth.
  */
 export function scalesForChord(chord: Chord): ScaleId[] {
   const listed = chord.quality ? CHORD_SCALES[chord.quality.id] : undefined;
   if (listed) return [...listed];
-  return SEVEN_NOTE_SCALES.filter((id) => scaleFitsChord(chord, id));
+  const root = pitchClass(chord.root);
+  const allTones = chord.tones.map((t) => mod12(pitchClass(t.note) - root));
+  return [
+    ...SEVEN_NOTE_SCALES.filter((id) => scaleFitsChord(chord, id)),
+    ...OCTATONIC_SCALES.filter((id) => {
+      const pcs = scalePitchClasses(id);
+      return allTones.every((pc) => pcs.has(pc));
+    }),
+  ];
 }
 
 /** A chord built on one degree of a scale, stacking thirds from the scale's own tones. */
