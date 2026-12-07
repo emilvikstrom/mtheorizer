@@ -72,4 +72,8 @@ export const sv: Messages = {
   "sound.tempo": "Tempo {percent} %",
   "sound.volume": "Volym {percent} %",
   "sound.reset": "Återställ",
+
+  "progression.labels": "Ackord som",
+  "progression.labels.names": "Ackordnamn",
+  "progression.labels.nashville": "Nashville-nummer",
 };

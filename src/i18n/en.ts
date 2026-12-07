@@ -73,6 +73,10 @@ export const en = {
   "sound.tempo": "Tempo {percent}%",
   "sound.volume": "Volume {percent}%",
   "sound.reset": "Reset",
+
+  "progression.labels": "Chords as",
+  "progression.labels.names": "Chord names",
+  "progression.labels.nashville": "Nashville numbers",
 } as const;
 
 /** The key of a text. */

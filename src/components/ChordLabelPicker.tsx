@@ -1,10 +1,6 @@
+import { t } from "../i18n";
 import { type ChordLabels, chooseChordLabels } from "../route";
-import { OptionPicker, type PickerOption } from "./OptionPicker";
-
-const OPTIONS: readonly PickerOption<ChordLabels>[] = [
-  { value: "names", label: "Chord names" },
-  { value: "nashville", label: "Nashville numbers" },
-];
+import { OptionPicker } from "./OptionPicker";
 
 /**
  * Whether the chords of a progression are labelled by name (C G Am F) or by Nashville number
@@ -13,9 +9,12 @@ const OPTIONS: readonly PickerOption<ChordLabels>[] = [
 export function ChordLabelPicker({ value, name }: { value: ChordLabels; name: string }) {
   return (
     <OptionPicker
-      legend="Chords as"
+      legend={t("progression.labels")}
       name={name}
-      options={OPTIONS}
+      options={[
+        { value: "names", label: t("progression.labels.names") },
+        { value: "nashville", label: t("progression.labels.nashville") },
+      ]}
       value={value}
       onChange={chooseChordLabels}
     />
