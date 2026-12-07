@@ -1,4 +1,5 @@
 import { isNatural, pitchClassLabel, spellingsOf } from "../theory";
+import { t } from "../i18n";
 
 const PITCH_CLASSES = Array.from({ length: 12 }, (_, pc) => pc);
 
@@ -12,7 +13,7 @@ interface RootPickerProps {
   onChange: (pitchClass: number) => void;
 }
 
-export function RootPicker({ legend = "Root", value, onChange }: RootPickerProps) {
+export function RootPicker({ legend = t("legend.root"), value, onChange }: RootPickerProps) {
   return (
     <fieldset className="picker">
       <legend className="picker__legend">{legend}</legend>

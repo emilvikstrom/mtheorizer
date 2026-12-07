@@ -8,6 +8,7 @@ import {
 } from "../share";
 import type { Note } from "../theory";
 import { shareUrl } from "../route";
+import { t } from "../i18n";
 
 interface ShareExportProps {
   /** What is shown, e.g. "C major"; it titles exported images and the shared link. */
@@ -64,7 +65,7 @@ export function ShareExport({ title, notes }: ShareExportProps) {
       await navigator.clipboard.writeText(value);
       report(done);
     } catch {
-      report("Copying is not available here. Copy it from the address bar instead.", true);
+      report(t("share.noCopy"), true);
     }
   };
 
@@ -79,7 +80,7 @@ export function ShareExport({ title, notes }: ShareExportProps) {
         if (error instanceof DOMException && error.name === "AbortError") return;
       }
     }
-    await copy(url, "Link copied.");
+    await copy(url, t("share.linkCopied"));
   };
 
   /** The diagram on the page with its styles inline, wrapped with the title and notes. */
@@ -107,41 +108,41 @@ export function ShareExport({ title, notes }: ShareExportProps) {
 
   const saveSvg = () => {
     const built = exportSvg();
-    if (!built) return report("There is no diagram to save.", true);
+    if (!built) return report(t("share.noDiagram"), true);
     download(new Blob([built.svg], { type: "image/svg+xml" }), exportFileName(title, "svg"));
-    report("Image saved as SVG.");
+    report(t("share.svgSaved"));
   };
 
   const savePng = async () => {
     const built = exportSvg();
-    if (!built) return report("There is no diagram to save.", true);
+    if (!built) return report(t("share.noDiagram"), true);
     try {
       download(await pngBlob(built.svg, built.width, built.height), exportFileName(title, "png"));
-      report("Image saved as PNG.");
+      report(t("share.pngSaved"));
     } catch {
-      report("Could not make a PNG here. Try saving it as SVG.", true);
+      report(t("share.pngFailed"), true);
     }
   };
 
   return (
     <div className="share" ref={root}>
-      <div className="share__buttons" role="group" aria-label="Share and export">
+      <div className="share__buttons" role="group" aria-label={t("share.group")}>
         <button type="button" className="play__button" onClick={shareLink}>
-          {canShare ? "Share link" : "Copy link"}
+          {canShare ? t("share.share") : t("share.copyLink")}
         </button>
         <button
           type="button"
           className="play__button"
-          onClick={() => copy(text, "Notes copied.")}
-          aria-label={`Copy notes of ${title} as text`}
+          onClick={() => copy(text, t("share.notesCopied"))}
+          aria-label={t("share.copyNotes.label", { title })}
         >
-          Copy notes
+          {t("share.copyNotes")}
         </button>
         <button type="button" className="play__button" onClick={saveSvg}>
-          Save SVG
+          {t("share.saveSvg")}
         </button>
         <button type="button" className="play__button" onClick={savePng}>
-          Save PNG
+          {t("share.savePng")}
         </button>
       </div>
       <p

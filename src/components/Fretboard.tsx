@@ -16,6 +16,7 @@ import {
 import { type ToneDisplay, toneLabel } from "../toneLabels";
 import { type ToneMarks, marksText } from "../toneMarks";
 import { ToneLegend } from "./ToneLegend";
+import { t } from "../i18n";
 
 const NAME_COLUMN = 24; // string names
 const OPEN_COLUMN = 36; // open strings and muted-string marks, left of the nut
@@ -75,8 +76,8 @@ function nearestIndex(views: readonly NeckView[], wanted: Wanted): number {
 
 function whereOnNeck(view: NeckView): string {
   return view.positions.some((p) => p.fret === 0)
-    ? "Open position"
-    : `Frets ${view.firstFret}–${lastFret(view)}`;
+    ? t("neck.open")
+    : t("neck.frets", { from: view.firstFret, to: lastFret(view) });
 }
 
 function ToneDot({
@@ -441,7 +442,6 @@ export function Fretboard({
   const swipeFrom = useRef<{ x: number; y: number } | null>(null);
   const index = nearestIndex(views, wanted);
   const view = views[index];
-  const noun = kind === "shape" ? "Shape" : "Position";
   const pitches = view ? viewPitches(view).join(",") : "";
   useEffect(() => {
     onPitches?.(pitches === "" ? [] : pitches.split(",").map(Number));
@@ -450,30 +450,49 @@ export function Fretboard({
   if (!view) {
     return (
       <p className="fretboard__empty" role="status">
-        {kind === "shape" ? "No playable shape in this position" : "No playable position found"}
+        {kind === "shape" ? t("neck.noShape") : t("neck.noPosition")}
       </p>
     );
   }
 
   const where = whereOnNeck(view);
-  const status = `${noun} ${index + 1} of ${views.length}`;
+  const status = t(kind === "shape" ? "neck.shape" : "neck.position", {
+    number: index + 1,
+    count: views.length,
+  });
   const detail =
     kind === "shape"
       ? formatShape(view, tuning.strings.length)
       : display === "none"
-        ? "tone labels hidden"
+        ? t("neck.hidden")
         : tones.map((tone) => formatNote(tone.note)).join(", ");
   const omitted = kind === "shape" ? omittedTones(view, tones) : [];
   const without = omitted.length
-    ? `Without ${omitted
-        .map((t) => (display === "none" ? t.role : `${t.role} (${formatNote(t.note)})`))
-        .join(", ")}`
+    ? t("neck.without", {
+        tones: omitted
+          .map((o) => (display === "none" ? o.role : `${o.role} (${formatNote(o.note)})`))
+          .join(", "),
+      })
     : "";
-  const fingers = view.fingering ? `, fingers ${formatFingering(view, tuning.strings.length)}` : "";
+  const fingers = view.fingering
+    ? t("neck.fingers", { fingers: formatFingering(view, tuning.strings.length) })
+    : "";
   const instrument = STRING_INSTRUMENTS[tuning.instrument].label;
   const inTuning =
-    tuning.instrument === "guitar" && tuning.id !== "standard" ? ` in ${tuning.label} tuning` : "";
-  const description = `${left ? `Left-handed ${instrument.toLowerCase()}` : instrument} neck showing ${name}${inTuning}, ${status.toLowerCase()}, ${where.toLowerCase()}: ${detail}${fingers}${without ? `. ${without}` : ""}${marksText(marks, display === "none")}`;
+    tuning.instrument === "guitar" && tuning.id !== "standard"
+      ? t("neck.inTuning", { tuning: tuning.label })
+      : "";
+  const neck = left
+    ? t("neck.leftInstrument", { instrument: instrument.toLowerCase() })
+    : t("neck.instrument", { instrument });
+  const description = `${t("neck.description", {
+    neck,
+    name,
+    tuning: inTuning,
+    status: status.toLowerCase(),
+    where: where.toLowerCase(),
+    detail,
+  })}${fingers}${without ? `. ${without}` : ""}${marksText(marks, display === "none")}`;
   const step = (delta: number) => {
     const next = views[index + delta];
     if (next) setWanted({ fret: next.firstFret, key: viewKey(next) });
@@ -494,7 +513,7 @@ export function Fretboard({
         <button
           type="button"
           className="fretboard__arrow"
-          aria-label={`Previous ${noun.toLowerCase()}`}
+          aria-label={t(kind === "shape" ? "neck.previousShape" : "neck.previousPosition")}
           disabled={index === 0}
           onClick={() => step(-1)}
         >
@@ -507,7 +526,7 @@ export function Fretboard({
         <button
           type="button"
           className="fretboard__arrow"
-          aria-label={`Next ${noun.toLowerCase()}`}
+          aria-label={t(kind === "shape" ? "neck.nextShape" : "neck.nextPosition")}
           disabled={index === views.length - 1}
           onClick={() => step(1)}
         >

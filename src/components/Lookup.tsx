@@ -73,6 +73,7 @@ import {
   specOf,
   spellScale,
 } from "../theory";
+import { t } from "../i18n";
 
 export type View = "chord" | "scale";
 
@@ -120,8 +121,8 @@ const TRIAD_FOR_SCALE: Record<ScaleId, ChordQualityId> = {
   inSen: "major",
 };
 
-const CHORD_LEGEND = { root: "Root", tone: "Chord tone" };
-const SCALE_LEGEND = { root: "Tonic", tone: "Scale tone" };
+const chordLegend = () => ({ root: t("legend.root"), tone: t("legend.chordTone") });
+const scaleLegend = () => ({ root: t("legend.tonic"), tone: t("legend.scaleTone") });
 
 /** The root as the app would spell it by itself for this chord or scale. */
 function preferredRoot(route: LookupRoute, pc: number): Note {
@@ -536,7 +537,7 @@ function ChordView({
       <InstrumentView
         instrument={instrument}
         name={chord.name}
-        legend={CHORD_LEGEND}
+        legend={chordLegend()}
         tones={tones}
         keys={keys}
         neck={{ kind: "shape", views: shapes }}
@@ -612,7 +613,7 @@ function ScaleView({
       <InstrumentView
         instrument={route.instrument}
         name={scale.name}
-        legend={SCALE_LEGEND}
+        legend={scaleLegend()}
         tones={tones}
         keys={keys}
         neck={{ kind: "position", views: scalePositions(tones, tuning.strings) }}

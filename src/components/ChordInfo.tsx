@@ -1,4 +1,5 @@
 import { type Chord, formatNote, toneLabel } from "../theory";
+import { t } from "../i18n";
 
 interface ChordInfoProps {
   chord: Chord;
@@ -12,7 +13,7 @@ export function ChordInfo({ chord, symbol = chord.symbol }: ChordInfoProps) {
       <h2 id="chord-name" className="chord-info__name" aria-live="polite">
         {chord.name} <span className="chord-info__symbol">{symbol}</span>
       </h2>
-      <ol className="chord-info__tones" aria-label="Notes in the chord">
+      <ol className="chord-info__tones" aria-label={t("info.chordNotes")}>
         {chord.tones.map((tone) => (
           <li
             key={tone.role}
@@ -22,10 +23,10 @@ export function ChordInfo({ chord, symbol = chord.symbol }: ChordInfoProps) {
             <span className="tone__label">{toneLabel(tone)}</span>
             {tone.interval.semitones > 0 && (
               <span className="tone__semitones">
-                {tone.interval.semitones} semitones above root
+                {t("info.semitones", { count: tone.interval.semitones })}
               </span>
             )}
-            {tone.optional && <span className="tone__optional">Often left out</span>}
+            {tone.optional && <span className="tone__optional">{t("info.optional")}</span>}
           </li>
         ))}
       </ol>

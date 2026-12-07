@@ -17,12 +17,24 @@ _Inget just nu._
 
 ## Nästa
 
-X-16 (språk och notnamn) är nedbruten. Notnamnen (X-16a) och grunden för svenska i gränssnittet (X-16c) är klara, resten:
+X-16 (språk och notnamn) är nedbruten. Notnamnen (X-16a), grunden för svenska i gränssnittet (X-16c) och de gemensamma delarna på svenska (X-16d1) är klara, resten:
 
 - [ ] **X-16b** Nashville-nummer: progressionsvyn och progressionsbyggaren kan visa ackorden som nummer i tonarten (1 5 6m 4, ♭7 i mixolydiskt) i stället för ackordnamn. Ett visningsval bredvid de romerska siffrorna, ihågkommet och i delningslänken (inte i adressfältet, se X-23)
   - Acceptans: varje färdig progression i alla 12 tonarter ger samma nummer oavsett tonart (tabelltest), och lånade ackord och sekundärdominanter får ♭/♯ och "/" som i romerska siffror (♭6, 5/5)
-- [ ] **X-16d** Svenska i gränssnittet, vyerna: ackord, skalor, kvintcirkeln, progressioner, "What chord is this?", Tonnetz och övningarna översätts en vy i taget (kan delas upp vidare per vy). Teorins namn på ackord och skalor ("major seventh", "dorian") behöver egna översättningar
-  - Acceptans: ingen engelsk gränssnittstext kvar med `lang=sv` (ett test som letar efter de engelska strängarna i varje flik)
+- [ ] **X-16d2** Svenska, teorins namn: ackordkvaliteter ("major seventh"), skalor och skalgrupper ("dorian", "Pentatonic & blues"), intervall, tonernas roller (ters, kvint), omvändningar, funktioner, instrument och stämningar får översättningar, nycklade på id (`chord.<id>`, `scale.<id>`) så att teorimodulen inte ändras
+  - Acceptans: varje kvalitet, skala, grupp och intervall har en nyckel i båda språken (test som går igenom `CHORD_QUALITIES`, `SCALES` m.fl.), och ackordsymbolerna är oförändrade
+- [ ] **X-16d3** Svenska, fliken Ackord: `Lookup`, `ChordBuilder`, `ChordCompare`, `ChordScaleFit`, `TritoneSubstitute`, `ChordSymbolField`, `MidiInput`, `SymmetryCircle` och visningsvalen (Show on, Octave)
+  - Acceptans: testhjälpen från X-16d1 hittar ingen engelska på fliken med `lang=sv`, för ett ackord på pianot och ett på gitarrhalsen
+- [ ] **X-16d4** Svenska, fliken Skalor: uppslag och "Find from notes" (`ScaleFinder`, `ScalePicker`, `TonalityPicker`, `SameNotes`, `ModeMap`)
+  - Acceptans: testhjälpen hittar ingen engelska i någon av skalflikens två delar med `lang=sv`
+- [ ] **X-16d5** Svenska, Kvintcirkeln: vyns val, tonartspanelen (`KeyDetails`), `ModeDetails`, `PivotChords`, `FifthCircleComma`, `CamelotJump` och cirkelns tillgängliga namn
+  - Acceptans: testhjälpen hittar ingen engelska med `lang=sv`, med varje ringval (också "Modes") och ett valt modus
+- [ ] **X-16d6** Svenska, Progressioner: `ProgressionView`, `ProgressionBuilder`, `SmoothVoicing`, `VoiceLeadingPiano`, `NegativeProgression`, `ChromaticChords`, kadenserna och progressionernas namn och taggar
+  - Acceptans: testhjälpen hittar ingen engelska med `lang=sv`, i en vald progression och i byggaren
+- [ ] **X-16d7** Svenska, "What chord is this?" och Tonnetz: `ChordFinder`, `FretPicker`, `Tonnetz` och `NegativeHarmony`
+  - Acceptans: testhjälpen hittar ingen engelska i någon av flikarna med `lang=sv`, också med halsen (`neck=1`)
+- [ ] **X-16d8** Svenska, Öva: `Quiz`, `KeyQuiz`, `SpellingQuiz` och `ListeningQuiz`, med frågor, svar och "My mix-ups"
+  - Acceptans: testhjälpen hittar ingen engelska med `lang=sv` i någon av övningarna, före och efter ett svar
 
 ## Senare
 
@@ -173,6 +185,7 @@ Instrument och kvalitet:
 
 ## Klart
 
+- [x] **X-16d1** Svenska, gemensamma delar och testhjälp (2026-12-07): spelknapparna, "Share link" och exporten med sina meddelanden, tonvisningens val (Labels, Show the notes), teckenförklaringen, grundtonsväljarens förval, rutorna med ackordets och skalans toner ("semitones above root", "Often left out", "Degree"), pianots, gitarrhalsens och notsystemets beskrivningar och knappar (Shape 1 of 7, Open position, Previous/Next), markeringen av ett ackords toner och "Recent"/favoriterna går via `t()`. Ackord- och skalvyns teckenförklaring också, eftersom den syns på varje instrument. Testhjälpen `englishIn` i `src/test/english.ts` går igenom varje textbit och `aria-label`, `title` och `placeholder` och letar efter engelska ord som aldrig är svenska. Den tar en lista med text som får vara kvar (teorins namn fram till X-16d2). `SharedSwedish.test.tsx` kollar delarna med `lang=sv` och att hjälpen hittar engelskan med `lang=en`. X-16d är nedbruten i X-16d1–X-16d8. `ChordCompare` har kvar en egen engelsk teckenförklaring för skalor (X-16d3)
 - [x] **X-16c** Svenska i gränssnittet, grunden (2026-12-07): skalets text (sidhuvudet, flikarna, skalflikens val mellan att slå upp och hitta, temaväxeln, inställningssidan och ljudinställningarna) går via `t()` och översättningsfilerna `src/i18n/en.ts` och `sv.ts`. `t("settings.string", { number: 3 })` fyller i `{number}`. Inställningssidan har en ny del, "Language"/"Språk", där språken står på sitt eget språk (English, Svenska). Valet minns i webbläsaren (`mtheorizer.language`), skrivs inte i adressfältet och följer med "Share link" som `lang=sv`, sist efter `names=` (`languageOfHash`, `withLanguage`, `useLanguage`, `chooseLanguage` i `route.ts`). Sidans `<html lang>` följer valet. Engelska är förval även i en svensk webbläsare, tills vyerna är översatta. Tester: `sv` har exakt samma nycklar som `en`, ingen tom text och samma `{namn}` att fylla i, och appen startar på svenska (flikar, sidhuvud, `lang="sv"`) från `#/C/major?lang=sv`. Regeln i CLAUDE.md om engelsk gränssnittstext är omskriven: ny text läggs i båda filerna. Förvalens och instrumentens namn och teorins namn ingår i X-16d
 - [x] **M8-16** Ingen tritonussubstitution för sus-ackord (2026-12-07): 7sus4, 9sus4 och 13sus4 är borttagna ur `TRITONE_SUBSTITUTES`, så panelen "Tritone substitute" visas inte längre för dem (C7sus4 fick förut F♯7sus4, som inte delar någon ton). Ett test ser till att varje ackord i tabellen har tritonus mellan ters och septima, så att regeln håller för nya ackord. 7♭9 har den tritonusen och behåller sina substitut. 7sus4♭9 finns inte som ackordtyp än och får alltså ingen panel. Komponenttestat: inga paneler för sus-ackorden, och 7, 7♭9, 7♯9 och 13 visar panelen som förut
 - [x] **Bugg: ljudnivå i långa följder** (2026-12-06): en följd spelades tystare ju fler ackord den hade, eftersom nivån delades med alla toner i hela följden. LR-cykeln i Tonnetz (24 drag, 75 toner) lät mycket svagare än PL- och PR-cykeln. Nivån följer nu hur många toner som klingar samtidigt, alltså det största ackordet (`progressionVoices`). Det gäller Tonnetz-kedjan, ackordföljderna, kadenserna, tritonussubstitutionen och kvintfallet i kvintcirkeln. En följd spelas nu lika starkt som ett av dess ackord spelat ensamt

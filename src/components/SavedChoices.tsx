@@ -19,12 +19,13 @@ import {
   formatTonality,
   inversionSymbol,
 } from "../theory";
+import { t } from "../i18n";
 
 /** Short name of a stored choice: "Cm7", "C/E", "A Natural minor", "I–♭VI–V7/V–V in C major". */
 function labelOf(route: SavedRoute): string {
   if (route.page === "build") {
     const steps = builderChords(route.tonality, route.steps).map(({ step }) => step.roman);
-    return `${steps.join("–")} in ${formatTonality(route.tonality)}`;
+    return t("saved.inKey", { steps: steps.join("–"), key: formatTonality(route.tonality) });
   }
   if (route.page === "scale") return `${formatNote(route.root)} ${SCALES[route.scaleId].name}`;
   return inversionSymbol(chordFromSpec(route.root, route.spec), route.inversion);
@@ -35,7 +36,7 @@ const instrumentOf = (route: SavedRoute): string | undefined =>
   route.page === "build"
     ? undefined
     : route.instrument === "piano"
-      ? "Piano"
+      ? t("saved.piano")
       : STRING_INSTRUMENTS[route.instrument].label;
 
 interface Props {
@@ -81,11 +82,11 @@ export function SavedChoices({ route, onOpen }: Props) {
           type="button"
           className="saved__open"
           aria-current={hash === current ? "true" : undefined}
-          aria-label={`Open ${label}${instrument ? `, ${instrument}` : ""}`}
+          aria-label={t("saved.open", { name: instrument ? `${label}, ${instrument}` : label })}
           onClick={() => onOpen(saved)}
         >
           <span className="saved__label">{label}</span>
-          {instrument && instrument !== "Piano" ? (
+          {instrument && saved.page !== "build" && saved.instrument !== "piano" ? (
             <span className="saved__meta"> {instrument}</span>
           ) : null}
         </button>
@@ -93,7 +94,7 @@ export function SavedChoices({ route, onOpen }: Props) {
           type="button"
           className="saved__pin"
           aria-pressed={isFavorite}
-          aria-label={`Favorite ${named}`}
+          aria-label={t("saved.favorite", { name: named })}
           onClick={() => toggle(hash)}
         >
           {isFavorite ? "★" : "☆"}
@@ -106,7 +107,7 @@ export function SavedChoices({ route, onOpen }: Props) {
   if (recent.length === 0 && favorites.length === 0 && !canSave) return null;
 
   return (
-    <section className="saved" aria-label="Recent and favorite choices">
+    <section className="saved" aria-label={t("saved.group")}>
       {canSave ? (
         <div className="saved__group">
           <button
@@ -115,33 +116,33 @@ export function SavedChoices({ route, onOpen }: Props) {
             aria-pressed={favorites.includes(current)}
             onClick={() => toggle(current)}
           >
-            {favorites.includes(current) ? "★ Saved as a favorite" : "☆ Save this progression"}
+            {favorites.includes(current) ? t("saved.saved") : t("saved.save")}
           </button>
         </div>
       ) : null}
       {favorites.length > 0 ? (
         <div className="saved__group">
           <p className="saved__heading" aria-hidden="true">
-            Favorites
+            {t("saved.favorites")}
           </p>
-          <ul className="saved__list" aria-label="Favorites">
+          <ul className="saved__list" aria-label={t("saved.favorites")}>
             {favorites.map(chip)}
           </ul>
           <button type="button" className="saved__clear" onClick={clearFavorites}>
-            Clear favorites
+            {t("saved.clearFavorites")}
           </button>
         </div>
       ) : null}
       {recent.length > 0 ? (
         <div className="saved__group">
           <p className="saved__heading" aria-hidden="true">
-            Recent
+            {t("saved.recent")}
           </p>
-          <ul className="saved__list" aria-label="Recent">
+          <ul className="saved__list" aria-label={t("saved.recent")}>
             {recent.map(chip)}
           </ul>
           <button type="button" className="saved__clear" onClick={clearRecent}>
-            Clear recent
+            {t("saved.clearRecent")}
           </button>
         </div>
       ) : null}
