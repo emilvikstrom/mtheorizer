@@ -65,11 +65,25 @@ describe("TritoneSubstitute", () => {
     expect(formatNote(onOpen.mock.calls[0]?.[0])).toBe("D♭");
   });
 
-  it("says so when the suspended chords have no key in common", () => {
-    render(<TritoneSubstitute chord={buildChord(note("G"), "dominant7Sus4")} onOpen={() => {}} />);
-    const text = screen.getByText(/can stand in for G7sus4/);
-    expect(text).toHaveTextContent("C♯7sus4");
-    expect(text).toHaveTextContent("no key in common");
+  it.each(["dominant7Sus4", "dominant9Sus4", "dominant13Sus4"] as const)(
+    "shows nothing for the sus chord %s, which has no third to share",
+    (id) => {
+      const { container } = render(
+        <TritoneSubstitute chord={buildChord(note("C"), id)} onOpen={() => {}} />,
+      );
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
+
+  it.each([
+    ["dominant7", "C7"],
+    ["dominant7Flat9", "C7♭9"],
+    ["dominant7Sharp9", "C7♯9"],
+    ["dominant13", "C13"],
+  ] as const)("still shows the panel for %s", (id, symbol) => {
+    render(<TritoneSubstitute chord={buildChord(note("C"), id)} onOpen={() => {}} />);
+    expect(screen.getByRole("heading", { name: "Tritone substitute" })).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`can stand in for ${symbol}`))).toBeInTheDocument();
   });
 
   it("lets you choose another substitute, explains it, and opens it with its own quality", async () => {
