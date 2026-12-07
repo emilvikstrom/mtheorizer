@@ -18,16 +18,18 @@ const option = (quality: ChordQualityId, shares: number, reason: string): Substi
 
 const SAME_TYPE =
   "Same chord type: the third and seventh are the same two keys with their roles swapped.";
-const SUSPENDED =
-  "Keeps the suspension. The two suspended chords have no key in common, but the substitute still resolves down a half step instead of down a fifth.";
 
 /**
  * The substitutes of each dominant chord, the usual one first. A substitute keeps the colour of the
  * original where it can: a ninth stays a ninth and the altered ninths stay altered. A thirteenth
- * becomes a seventh with a sharp eleven (G13 → D♭7♯11), since G13's root is the ♯11 of D♭. A
- * suspended chord stays suspended, though the two sus chords have no key in common. The altered
- * 7♭13 and 7♯5♯9 become plain extended chords, since their altered tones are the substitute's own
- * ninth and thirteenth. `shares` is documented here and checked from every root in the tests.
+ * becomes a seventh with a sharp eleven (G13 → D♭7♯11), since G13's root is the ♯11 of D♭. The
+ * altered 7♭13 and 7♯5♯9 become plain extended chords, since their altered tones are the
+ * substitute's own ninth and thirteenth. `shares` is documented here and checked from every root in
+ * the tests.
+ *
+ * Only chords with a tritone between their third and seventh are here: the substitution rests on
+ * that shared tritone. The sus chords (7sus4, 9sus4, 13sus4) have no third, so C7sus4 and F♯7sus4
+ * share no key and nobody plays one for the other; they have no tritone substitute.
  */
 export const TRITONE_SUBSTITUTES: Readonly<
   Partial<Record<ChordQualityId, readonly SubstituteOption[]>>
@@ -115,9 +117,6 @@ export const TRITONE_SUBSTITUTES: Readonly<
       "The ♯5 of the original is the ninth of the substitute; the ♯9 is left out for a lighter chord.",
     ),
   ],
-  dominant7Sus4: [option("dominant7Sus4", 0, SUSPENDED)],
-  dominant9Sus4: [option("dominant9Sus4", 0, SUSPENDED)],
-  dominant13Sus4: [option("dominant13Sus4", 0, SUSPENDED)],
 };
 
 /** A dominant chord and the dominant chord a tritone away that can stand in for it. */
@@ -129,7 +128,7 @@ export interface TritoneSubstitution {
   /**
    * The keys the two chords have in common (by pitch class), each as its own chord spells them and
    * lowest first. For G7 and D♭7 they are the third and seventh, B–F and F–C♭, which swap roles;
-   * longer chords can share more (G13 and D♭7♯11 also share G). Empty for sus chords.
+   * longer chords can share more (G13 and D♭7♯11 also share G).
    */
   readonly shared: {
     readonly original: readonly Note[];
@@ -144,7 +143,7 @@ export function isDominantSeventh(chord: { readonly quality?: { readonly id: str
 
 /**
  * Whether a chord has a tritone substitute: the dominant seventh and its 9, 11, 13, 7♭9, 7♯9,
- * 7♭13, 7♯5♯9, 7sus4, 9sus4 and 13sus4 variants.
+ * 7♭13 and 7♯5♯9 variants. Sus chords have none, since they have no third.
  */
 export function hasTritoneSubstitute(chord: {
   readonly quality?: { readonly id: string };
