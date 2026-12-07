@@ -18,6 +18,7 @@ export const CHORD_SCALES: Partial<Record<ChordQualityId, readonly ScaleId[]>> =
   minor7: ["dorian", "naturalMinor"],
   minorMajor7: ["melodicMinor", "harmonicMinor"],
   halfDiminished7: ["locrian", "locrianNatural2"],
+  diminished7: ["diminishedWholeHalf"],
   dominant9: ["mixolydian", "lydianDominant"],
   major9: ["major", "lydian"],
   minor9: ["dorian", "naturalMinor"],
@@ -35,9 +36,14 @@ export const CHORD_SCALES: Partial<Record<ChordQualityId, readonly ScaleId[]>> =
   dominant7Sus4: ["mixolydian"],
 };
 
-const SEVEN_NOTE_SCALES = (Object.keys(SCALES) as ScaleId[]).filter(
-  (id) => SCALES[id].degrees.length === 7,
-);
+/**
+ * The scales the fallback in `scalesForChord` picks from: every scale with at least seven tones,
+ * the seven-note ones first, then the eight-note diminished and bebop scales. Pentatonic and
+ * blues scales are left out: they leave gaps a chord scale should fill.
+ */
+const FALLBACK_SCALES = (Object.keys(SCALES) as ScaleId[])
+  .filter((id) => SCALES[id].degrees.length >= 7)
+  .sort((a, b) => SCALES[a].degrees.length - SCALES[b].degrees.length);
 
 /** Pitch classes of `scaleId` above its tonic. */
 function scalePitchClasses(scaleId: ScaleId): Set<number> {
@@ -59,12 +65,13 @@ export function scaleFitsChord(chord: Chord, scaleId: ScaleId): boolean {
 /**
  * The scales to play over a chord, best first, all starting on its root. A chord of a named
  * quality takes the list in `CHORD_SCALES`; any other chord (a free combination from the chord
- * builder, or a quality without an entry) takes the seven-note scales that contain its tones.
+ * builder, or a quality without an entry) takes the scales of seven or more tones that contain
+ * its tones, seven-note scales first.
  */
 export function scalesForChord(chord: Chord): ScaleId[] {
   const listed = chord.quality ? CHORD_SCALES[chord.quality.id] : undefined;
   if (listed) return [...listed];
-  return SEVEN_NOTE_SCALES.filter((id) => scaleFitsChord(chord, id));
+  return FALLBACK_SCALES.filter((id) => scaleFitsChord(chord, id));
 }
 
 /** A chord built on one degree of a scale, stacking thirds from the scale's own tones. */
