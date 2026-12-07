@@ -28,7 +28,13 @@ export const STANDARD_TUNING: readonly OpenString[] = [
 
 /** The fretted string instruments the app shows besides the piano. */
 export type StringInstrumentId =
-  "guitar" | "ukulele" | "bass" | "bass5" | "mandolin" | "banjo" | "custom";
+  | "guitar"
+  | "ukulele"
+  | "bass"
+  | "bass5"
+  | "mandolin"
+  | "banjo"
+  | "custom";
 
 export const STRING_INSTRUMENTS: Readonly<Record<StringInstrumentId, { readonly label: string }>> =
   {
@@ -46,7 +52,14 @@ export const STRING_INSTRUMENT_IDS = Object.keys(STRING_INSTRUMENTS) as StringIn
 
 /** The guitar tunings, then the one tuning of each other instrument (named after it). */
 export type TuningId =
-  "standard" | "dropD" | "dadgad" | "ukulele" | "bass" | "bass5" | "mandolin" | "banjo";
+  | "standard"
+  | "dropD"
+  | "dadgad"
+  | "ukulele"
+  | "bass"
+  | "bass5"
+  | "mandolin"
+  | "banjo";
 
 export interface Tuning {
   readonly id: TuningId | "custom";

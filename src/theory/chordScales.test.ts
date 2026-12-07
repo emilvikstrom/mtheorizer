@@ -65,29 +65,33 @@ describe("which scales fit over a chord", () => {
   });
 
   describe.each(["dominant7Flat9", "dominant7Sharp9"] as const)("the scales over %s", (id) => {
-    it.each(PITCH_CLASSES)("on pitch class %i hold the ♭9 or ♯9 and differ in the 13th", (pc) => {
+    it.each(PITCH_CLASSES)("on pitch class %i hold every tone and come with advice", (pc) => {
       const chord = chordOnPitchClass(pc, id);
       for (const scaleId of scalesForChord(chord)) {
         expect(scaleFitsChord(chord, scaleId), scaleId).toBe(true);
       }
-      const thirteenths = (scaleId: ScaleId) =>
-        SCALES[scaleId].degrees.map((d) => d.semitones % 12).filter((s) => s === 8 || s === 9);
-      expect(thirteenths("diminishedHalfWhole")).toEqual([9]);
-      expect(thirteenths("phrygianDominant")).toEqual([8]);
-      expect(thirteenths("altered")).toEqual([8]);
       expect(chordScaleAdvice(chord)).toBe(CHORD_SCALE_ADVICE[id]);
     });
   });
 
+  it("tells the scales over 7♭9 and 7♯9 apart by the thirteenth", () => {
+    const thirteenths = (scaleId: ScaleId) =>
+      SCALES[scaleId].degrees.map((d) => d.semitones % 12).filter((s) => s === 8 || s === 9);
+    expect(thirteenths("diminishedHalfWhole")).toEqual([9]);
+    expect(thirteenths("phrygianDominant")).toEqual([8]);
+    expect(thirteenths("altered")).toEqual([8]);
+  });
+
   it("explains the choice over 7♭9 and 7♯9 by the thirteenth", () => {
+    const expected = {
+      dominant7Flat9: ["Half–whole diminished", "Phrygian dominant", "Altered", "perfect fifth"],
+      dominant7Sharp9: ["Altered", "Half–whole diminished", "perfect fifth"],
+    } as const;
     for (const id of ["dominant7Flat9", "dominant7Sharp9"] as const) {
       const advice = chordScaleAdvice(buildChord(note("C"), id)) ?? "";
       expect(advice).toMatch(/natural 13/);
       expect(advice).toMatch(/♭13/);
-      for (const scaleId of CHORD_SCALES[id] ?? []) {
-        const name = SCALES[scaleId].name.replace(/ \(.*\)| scale$/g, "").split(" ")[0] ?? "";
-        expect(advice.toLowerCase(), scaleId).toContain(name.toLowerCase());
-      }
+      for (const words of expected[id]) expect(advice, id).toContain(words);
     }
     expect(chordScaleAdvice(buildChord(note("C"), "dominant7"))).toBeUndefined();
   });

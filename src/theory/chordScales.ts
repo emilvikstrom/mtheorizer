@@ -45,10 +45,10 @@ export const CHORD_SCALE_ADVICE: Partial<Record<ChordQualityId, string>> = {
   dominant7Flat9:
     "Half–whole diminished has the natural 13 and suits a dominant that resolves to major. " +
     "Phrygian dominant has the ♭13 and is the sound of a V7♭9 resolving to minor. " +
-    "Altered adds the ♯9 and ♭5 on top of the ♭13.",
+    "Altered adds the ♯9 and ♭5 to the ♭13 and drops the perfect fifth the chord has.",
   dominant7Sharp9:
-    "Altered has the ♭13 and no perfect fifth, the classic tension before a minor or major chord. " +
-    "Half–whole diminished keeps the perfect fifth and the natural 13, with both ♭9 and ♯9.",
+    "Altered has the ♭13 and no perfect fifth, the most tense choice. " +
+    "Half–whole diminished keeps the perfect fifth and the natural 13, with ♭9, ♯9 and ♯11.",
 };
 
 /** The line on how to choose between the scales over a chord, if its quality has one. */

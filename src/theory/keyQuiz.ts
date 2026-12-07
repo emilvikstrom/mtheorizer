@@ -173,12 +173,14 @@ export function allQuestions(options: KeyQuizOptions = {}): KeyQuestion[] {
   const keys = keysFor(options);
   return [
     ...keys.map((k): KeyQuestion => ({ type: "count", key: k })),
-    ...keys.map((k): KeyQuestion => ({
-      type: "find",
-      key: k,
-      mode: k.mode,
-      signature: signatureOf(k),
-    })),
+    ...keys.map(
+      (k): KeyQuestion => ({
+        type: "find",
+        key: k,
+        mode: k.mode,
+        signature: signatureOf(k),
+      }),
+    ),
   ];
 }
 
