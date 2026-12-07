@@ -74,6 +74,9 @@ export const en = {
   "sound.volume": "Volume {percent}%",
   "sound.reset": "Reset",
 
+  "progression.labels": "Chords as",
+  "progression.labels.names": "Chord names",
+  "progression.labels.nashville": "Nashville numbers",
   "scalesFit.advice.dominant7Flat9":
     "Half–whole diminished has the natural 13 and suits a dominant that resolves to major. Phrygian dominant has the ♭13 and is the sound of a V7♭9 resolving to minor. Altered adds the ♯9 and ♭5 to the ♭13 and drops the perfect fifth the chord has.",
   "scalesFit.advice.dominant7Sharp9":

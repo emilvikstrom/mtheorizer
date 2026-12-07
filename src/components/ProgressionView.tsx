@@ -9,6 +9,7 @@ import {
   PROGRESSIONS,
   PROGRESSION_TAGS,
   type ProgressionChord,
+  nashvilleNumber,
   type ProgressionId,
   type ProgressionTag,
   TONALITY_DESCRIPTIONS,
@@ -39,6 +40,8 @@ import {
   type VoicedProgression,
   voiceProgression,
 } from "../theory";
+import { useChordLabels } from "../route";
+import { ChordLabelPicker } from "./ChordLabelPicker";
 import { ChromaticChords } from "./ChromaticChords";
 import { LeadingToneChords } from "./LeadingToneChords";
 import { NegativeProgression } from "./NegativeProgression";
@@ -349,6 +352,11 @@ export function ProgressionView({
   const name = formatTonality(t);
   const k: Key | undefined = tonalityKey(t);
   const editable = builderStepsFor(progression);
+  const labels = useChordLabels();
+  const label = ({ step, chord }: ProgressionChord) =>
+    labels === "nashville"
+      ? nashvilleNumber(t.tonic, chord.root, step.quality, step.roman)
+      : chord.symbol;
 
   // Smooth voicing: each chord in the inversion and octave that keeps the movement small.
   const [smooth, setSmooth] = useState(false);
@@ -375,6 +383,7 @@ export function ProgressionView({
           value={t}
           onChange={(next) => onChange(next, id)}
         />
+        <ChordLabelPicker name="progression-labels" value={labels} />
       </div>
 
       <section className="progression__result" aria-labelledby="progression-name">
@@ -404,19 +413,22 @@ export function ProgressionView({
           aria-label="Chords of the progression"
           style={{ "--per-row": progression.perRow } as CSSProperties}
         >
-          {chords.map(({ step, chord }, i) => (
-            <li key={i}>
-              <button
-                type="button"
-                className="triad"
-                aria-label={`${step.roman} ${chord.symbol}: open ${chord.symbol} in Chords`}
-                onClick={() => onOpenChord(chord.root, step.quality)}
-              >
-                <span className="triad__roman">{step.roman}</span>{" "}
-                <span className="triad__symbol">{chord.symbol}</span>
-              </button>
-            </li>
-          ))}
+          {chords.map((c, i) => {
+            const { step, chord } = c;
+            return (
+              <li key={i}>
+                <button
+                  type="button"
+                  className="triad"
+                  aria-label={`${step.roman} ${label(c)}: open ${chord.symbol} in Chords`}
+                  onClick={() => onOpenChord(chord.root, step.quality)}
+                >
+                  <span className="triad__roman">{step.roman}</span>{" "}
+                  <span className="triad__symbol">{label(c)}</span>
+                </button>
+              </li>
+            );
+          })}
         </ol>
 
         <ProgressionNotation

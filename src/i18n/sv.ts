@@ -72,6 +72,10 @@ export const sv: Messages = {
   "sound.tempo": "Tempo {percent} %",
   "sound.volume": "Volym {percent} %",
   "sound.reset": "Återställ",
+
+  "progression.labels": "Ackord som",
+  "progression.labels.names": "Ackordnamn",
+  "progression.labels.nashville": "Nashville-nummer",
   "scalesFit.advice.dominant7Flat9":
     "Halv–hel förminskad har ren 13 och passar en dominant som löser upp till dur. Frygisk dominant har ♭13 och är klangen av ett V7♭9 som löser upp till moll. Alterad lägger till ♯9 och ♭5 till ♭13 och saknar ackordets rena kvint.",
   "scalesFit.advice.dominant7Sharp9":

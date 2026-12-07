@@ -185,6 +185,26 @@ describe("ProgressionBuilder", () => {
     ]);
   });
 
+  it("shows Nashville numbers when chosen, with ♭ for borrowed chords and / for secondary dominants", async () => {
+    setup([
+      triad(1),
+      { degree: 6, size: "triad", from: "borrowed" },
+      { degree: 5, size: "seventh", from: "secondary" },
+      triad(5),
+    ]);
+    await userEvent.click(screen.getByRole("radio", { name: "Nashville numbers" }));
+    const list = screen.getByRole("list", { name: "Chords of your progression" });
+    expect(
+      within(list)
+        .getAllByRole("button", { name: /in Chords$/ })
+        .map((b) => b.textContent),
+    ).toEqual(["I 1", "♭VI ♭6", "V7/V 5⁷/5", "V 5"]);
+    expect(screen.getByRole("button", { name: "vi 6m: add Am" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "V7/ii 5⁷/2 → Dm: add A7, resolves to Dm" }),
+    ).toBeInTheDocument();
+  });
+
   it("marks borrowed chords and secondary dominants in the list in words", () => {
     setup([
       triad(1),
