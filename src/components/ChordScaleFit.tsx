@@ -12,6 +12,17 @@ import {
   scaleToneChords,
   scalesForChord,
 } from "../theory";
+import { type MessageKey, t } from "../i18n";
+
+/**
+ * A line on how to choose between the scales over the chords where the choice depends on more
+ * than taste. Over 7♭9 and 7♯9 it is the thirteenth: half–whole diminished has the natural 13
+ * (and the perfect fifth), phrygian dominant and altered the ♭13, which pulls towards minor.
+ */
+const SCALE_ADVICE: Partial<Record<ChordQualityId, MessageKey>> = {
+  dominant7Flat9: "scalesFit.advice.dominant7Flat9",
+  dominant7Sharp9: "scalesFit.advice.dominant7Sharp9",
+};
 
 interface ScalesThatFitProps {
   chord: Chord;
@@ -27,6 +38,7 @@ export function ScalesThatFit({ chord, onOpen }: ScalesThatFitProps) {
   const scales = scalesForChord(chord);
   if (scales.length === 0) return null;
   const root = formatNote(chord.root);
+  const adviceKey = chord.quality ? SCALE_ADVICE[chord.quality.id] : undefined;
   return (
     <section className="fit" aria-labelledby="scales-fit-title">
       <h3 id="scales-fit-title" className="fit__title">
@@ -44,6 +56,7 @@ export function ScalesThatFit({ chord, onOpen }: ScalesThatFitProps) {
           </li>
         ))}
       </ul>
+      {adviceKey && <p className="fit__text fit__advice">{t(adviceKey)}</p>}
     </section>
   );
 }
