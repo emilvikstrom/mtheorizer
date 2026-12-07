@@ -5,6 +5,7 @@ import {
   SCALES,
   type ScaleId,
   type SpelledScale,
+  chordScaleAdvice,
   chordsInScale,
   formatNote,
   scaleChordSymbol,
@@ -27,6 +28,7 @@ export function ScalesThatFit({ chord, onOpen }: ScalesThatFitProps) {
   const scales = scalesForChord(chord);
   if (scales.length === 0) return null;
   const root = formatNote(chord.root);
+  const advice = chordScaleAdvice(chord);
   return (
     <section className="fit" aria-labelledby="scales-fit-title">
       <h3 id="scales-fit-title" className="fit__title">
@@ -44,6 +46,7 @@ export function ScalesThatFit({ chord, onOpen }: ScalesThatFitProps) {
           </li>
         ))}
       </ul>
+      {advice && <p className="fit__text fit__advice">{advice}</p>}
     </section>
   );
 }

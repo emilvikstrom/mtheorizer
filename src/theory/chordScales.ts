@@ -21,8 +21,8 @@ export const CHORD_SCALES: Partial<Record<ChordQualityId, readonly ScaleId[]>> =
   dominant9: ["mixolydian", "lydianDominant"],
   major9: ["major", "lydian"],
   minor9: ["dorian", "naturalMinor"],
-  dominant7Flat9: ["phrygianDominant", "diminishedHalfWhole", "altered"],
-  dominant7Sharp9: ["altered"],
+  dominant7Flat9: ["diminishedHalfWhole", "phrygianDominant", "altered"],
+  dominant7Sharp9: ["altered", "diminishedHalfWhole"],
   dominant7Sharp5Sharp9: ["altered"],
   dominant7Flat5: ["lydianDominant", "altered"],
   dominant7Sharp11: ["lydianDominant"],
@@ -34,6 +34,27 @@ export const CHORD_SCALES: Partial<Record<ChordQualityId, readonly ScaleId[]>> =
   augmented7: ["altered"],
   dominant7Sus4: ["mixolydian"],
 };
+
+/**
+ * A line on how to choose between the scales of `CHORD_SCALES`, for the chords where the choice
+ * depends on more than taste. Over 7♭9 and 7♯9 it is the thirteenth: the half–whole diminished
+ * scale has the natural 13 (and the perfect fifth), the phrygian dominant and altered scales the
+ * ♭13, which pulls towards a minor chord.
+ */
+export const CHORD_SCALE_ADVICE: Partial<Record<ChordQualityId, string>> = {
+  dominant7Flat9:
+    "Half–whole diminished has the natural 13 and suits a dominant that resolves to major. " +
+    "Phrygian dominant has the ♭13 and is the sound of a V7♭9 resolving to minor. " +
+    "Altered adds the ♯9 and ♭5 on top of the ♭13.",
+  dominant7Sharp9:
+    "Altered has the ♭13 and no perfect fifth, the classic tension before a minor or major chord. " +
+    "Half–whole diminished keeps the perfect fifth and the natural 13, with both ♭9 and ♯9.",
+};
+
+/** The line on how to choose between the scales over a chord, if its quality has one. */
+export function chordScaleAdvice(chord: Chord): string | undefined {
+  return chord.quality ? CHORD_SCALE_ADVICE[chord.quality.id] : undefined;
+}
 
 const SEVEN_NOTE_SCALES = (Object.keys(SCALES) as ScaleId[]).filter(
   (id) => SCALES[id].degrees.length === 7,

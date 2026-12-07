@@ -27,6 +27,25 @@ describe("ScalesThatFit", () => {
     expect(onOpen).toHaveBeenCalledWith("altered");
   });
 
+  it("lists half–whole first over C7♭9 and says when each scale fits", () => {
+    render(<ScalesThatFit chord={buildChord(note("C"), "dominant7Flat9")} onOpen={() => {}} />);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "C Diminished (half–whole)",
+      "C Phrygian dominant",
+      "C Altered",
+    ]);
+    expect(screen.getByText(/Phrygian dominant has the ♭13/)).toBeInTheDocument();
+  });
+
+  it("offers half–whole as well as altered over C7♯9", () => {
+    render(<ScalesThatFit chord={buildChord(note("C"), "dominant7Sharp9")} onOpen={() => {}} />);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "C Altered",
+      "C Diminished (half–whole)",
+    ]);
+    expect(screen.getByText(/natural 13/)).toBeInTheDocument();
+  });
+
   it("renders nothing when no scale covers the chord", () => {
     const { container } = render(
       <ScalesThatFit chord={buildChord(note("C"), "diminished7")} onOpen={() => {}} />,
