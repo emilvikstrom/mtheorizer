@@ -1001,13 +1001,14 @@ function rememberNaming(naming: NoteNaming) {
 
 const LANGUAGE_STORAGE_KEY = "mtheorizer.language";
 
-/** The language a link asks for with `lang=sv`, if it asks. An unknown one is English. */
+/**
+ * The language a link asks for with `lang=sv`, if it asks for one the app has. An unknown one is
+ * ignored, so it does not replace the language chosen before.
+ */
 export function languageOfHash(hash: string): Language | undefined {
-  const queryAt = hash.indexOf("?");
-  if (queryAt === -1) return undefined;
-  const value = new URLSearchParams(hash.slice(queryAt + 1)).get("lang");
-  if (value === null) return undefined;
-  return isLanguage(value) ? value : DEFAULT_LANGUAGE;
+  const param = splitHash(hash).params.find((p) => p.startsWith("lang="));
+  const value = param?.slice("lang=".length);
+  return isLanguage(value) ? value : undefined;
 }
 
 /** `hash` with `lang=` for `language`, replacing any it had, and without one for English. */
@@ -1180,6 +1181,8 @@ export function chooseNaming(naming: NoteNaming) {
 export function useLanguage(): Language {
   useSyncExternalStore(subscribe, snapshot);
   const language = storedLanguage();
+  // During render, not in an effect: every `t()` below must already see it. It only sets a value,
+  // the same one each time for the same snapshot, so rendering twice does no harm.
   setLanguage(language);
   useEffect(() => {
     document.documentElement.lang = language;

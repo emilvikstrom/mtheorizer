@@ -1635,6 +1635,15 @@ describe("playback", () => {
     expect(window.localStorage.getItem("mtheorizer.language")).toBe("sv");
   });
 
+  it("keeps the chosen language when a link asks for one it does not know", () => {
+    window.localStorage.setItem("mtheorizer.language", "sv");
+    window.history.replaceState(null, "", "#/C/major?lang=xx");
+    render(<App />);
+    expect(screen.getByRole("tab", { name: "Ackord" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("mtheorizer.language")).toBe("sv");
+    expect(window.location.hash).toBe("#/C/major");
+  });
+
   it("switches language on the settings page", async () => {
     const user = userEvent.setup();
     window.history.replaceState(null, "", "#/settings");

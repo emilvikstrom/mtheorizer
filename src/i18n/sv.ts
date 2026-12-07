@@ -50,7 +50,7 @@ export const sv: Messages = {
   "settings.preview.scaleTone": "Skalton",
   "settings.sound.heading": "Ljud",
   "settings.sound.text":
-    "Hur lyssnaknapparna låter överallt i appen. Samma ruta finns bredvid knapparna.",
+    "Hur knapparna för att lyssna låter överallt i appen. Samma ruta finns bredvid knapparna.",
   "settings.names.heading": "Notnamn",
   "settings.names.text":
     "Hur toner och ackord heter på alla sidor. ”B och B♭” är det engelska sättet. ”H och B” är det tyska och nordiska, där B♭ heter B och B heter H. ”Do Re Mi” är fast do: Do Re Mi Fa Sol La Si. Tonerna är desamma, bara namnen ändras, och ackordsymboler skrivs fortfarande med engelska namn.",

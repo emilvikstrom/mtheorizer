@@ -1171,7 +1171,8 @@ describe("language in links", () => {
     expect(languageOfHash("#/C/major?on=guitar")).toBeUndefined();
     expect(languageOfHash("#/C/major?lang=sv")).toBe("sv");
     expect(languageOfHash("#/C/major?lang=en")).toBe("en");
-    expect(languageOfHash("#/C/major?lang=xx")).toBe("en");
+    expect(languageOfHash("#/C/major?lang=xx")).toBeUndefined();
+    expect(languageOfHash("#/C/major?langx=sv")).toBeUndefined();
   });
 
   it("writes lang= last, and none for English", () => {
