@@ -19,7 +19,7 @@ interface TritoneSubstituteProps {
 const keys = (notes: readonly Note[]) => notes.map(formatNote).join("–");
 
 /**
- * For a dominant chord (7, 9, 11, 13, 7♭9, 7♯9, 7♭13, 7♯5♯9 and the sus chords): the dominant
+ * For a dominant chord (7, 9, 11, 13, 7♭9, 7♯9, 7♭13 and 7♯5♯9, not the sus chords): the dominant
  * chords a tritone away that can replace it, a choice between them when there is more than one,
  * why the chosen one works (the keys the two share, and the reason), and a way to hear both.
  * Renders nothing for any other chord.
@@ -48,21 +48,11 @@ export function TritoneSubstitute({ chord, onOpen }: TritoneSubstituteProps) {
         />
       )}
       <p className="tritone__text">
-        <strong>{substitute.symbol}</strong> can stand in for {original.symbol}.{" "}
-        {shared.original.length === 0 ? (
-          <>
-            The two have no key in common, and {substitute.symbol} resolves down a half step instead
-            of down a fifth.
-          </>
-        ) : (
-          <>
-            Both chords contain the same keys: in {original.symbol} they are{" "}
-            <span className="tritone__notes">{keys(shared.original)}</span>, and in{" "}
-            {substitute.symbol} they are{" "}
-            <span className="tritone__notes">{keys(shared.substitute)}</span>. {substitute.symbol}{" "}
-            then resolves down a half step instead of down a fifth.
-          </>
-        )}
+        <strong>{substitute.symbol}</strong> can stand in for {original.symbol}. Both chords contain
+        the same keys: in {original.symbol} they are{" "}
+        <span className="tritone__notes">{keys(shared.original)}</span>, and in {substitute.symbol}{" "}
+        they are <span className="tritone__notes">{keys(shared.substitute)}</span>.{" "}
+        {substitute.symbol} then resolves down a half step instead of down a fifth.
       </p>
       <p className="tritone__reason">
         <span className="tritone__reason-label">Why {substitute.symbol}: </span>
