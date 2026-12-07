@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ChordsThatFit, ScalesThatFit } from "./ChordScaleFit";
-import { buildChord, formatNote, note, scaleOnPitchClass } from "../theory";
+import { buildChord, chordFromSpec, formatNote, note, scaleOnPitchClass } from "../theory";
 
 describe("ScalesThatFit", () => {
   it("lists the scales over C7, each starting on the root", () => {
@@ -27,10 +27,16 @@ describe("ScalesThatFit", () => {
     expect(onOpen).toHaveBeenCalledWith("altered");
   });
 
+  it("offers the whole–half diminished scale over C°7", () => {
+    render(<ScalesThatFit chord={buildChord(note("C"), "diminished7")} onOpen={() => {}} />);
+    const buttons = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(buttons).toEqual(["C Diminished (whole–half)"]);
+  });
+
   it("renders nothing when no scale covers the chord", () => {
-    const { container } = render(
-      <ScalesThatFit chord={buildChord(note("C"), "diminished7")} onOpen={() => {}} />,
-    );
+    // C E G♭ B♭ D F: the eleventh against the major third and flat fifth is in no scale.
+    const chord = chordFromSpec(note("C"), { base: "major", qualities: ["7", "11", "flat5"] });
+    const { container } = render(<ScalesThatFit chord={chord} onOpen={() => {}} />);
     expect(container).toBeEmptyDOMElement();
   });
 });
