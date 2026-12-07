@@ -12,6 +12,9 @@ import {
   namingOfHash,
   parseRoute,
   withNaming,
+  withLanguage,
+  languageOfHash,
+  storedLanguage,
   parseRouteStrict,
   shareUrl,
 } from "./route";
@@ -1152,5 +1155,39 @@ describe("settings left out of the address", () => {
     expect(shareUrl()).toBe(
       `${window.location.origin}/#/C/minor?with=7&on=guitar&tuning=dropD&hand=left&show=intervals&names=h`,
     );
+  });
+
+  it("puts the language into the link to share, after the note names", () => {
+    window.localStorage.setItem("mtheorizer.noteNames", "german");
+    window.localStorage.setItem("mtheorizer.language", "sv");
+    window.history.replaceState(null, "", "#/C/major");
+    expect(shareUrl()).toBe(`${window.location.origin}/#/C/major?on=piano&names=h&lang=sv`);
+  });
+});
+
+describe("language in links", () => {
+  it("reads lang= from a link", () => {
+    expect(languageOfHash("#/C/major")).toBeUndefined();
+    expect(languageOfHash("#/C/major?on=guitar")).toBeUndefined();
+    expect(languageOfHash("#/C/major?lang=sv")).toBe("sv");
+    expect(languageOfHash("#/C/major?lang=en")).toBe("en");
+    expect(languageOfHash("#/C/major?lang=xx")).toBe("en");
+  });
+
+  it("writes lang= last, and none for English", () => {
+    expect(withLanguage("#/C/major", "sv")).toBe("#/C/major?lang=sv");
+    expect(withLanguage("#/C/major?on=guitar&tune=E2,A2", "sv")).toBe(
+      "#/C/major?on=guitar&tune=E2,A2&lang=sv",
+    );
+    expect(withLanguage("#/C/major?lang=sv&on=guitar", "en")).toBe("#/C/major?on=guitar");
+    expect(withLanguage("#/C/major?lang=sv", "en")).toBe("#/C/major");
+  });
+
+  it("remembers English when nothing is stored, or something unknown", () => {
+    expect(storedLanguage()).toBe("en");
+    window.localStorage.setItem("mtheorizer.language", "xx");
+    expect(storedLanguage()).toBe("en");
+    window.localStorage.setItem("mtheorizer.language", "sv");
+    expect(storedLanguage()).toBe("sv");
   });
 });

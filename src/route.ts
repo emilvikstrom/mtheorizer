@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import {
   NOTE_NAMINGS,
   type NoteNaming,
@@ -72,6 +72,7 @@ import {
 import { DEFAULT_NECK, type GuitarOptions, type NeckSetup, rememberNeck, storedNeck } from "./neck";
 import { DEFAULT_TONE_DISPLAY, type ToneDisplay, isToneDisplay } from "./toneLabels";
 import { readSetting, writeSetting } from "./storage";
+import { DEFAULT_LANGUAGE, type Language, isLanguage, setLanguage } from "./i18n";
 
 export type { GuitarOptions } from "./neck";
 
@@ -996,10 +997,41 @@ function rememberNaming(naming: NoteNaming) {
   writeSetting(NAMING_STORAGE_KEY, naming);
 }
 
+// --- Language: a setting like the note names, remembered and in shared links ---
+
+const LANGUAGE_STORAGE_KEY = "mtheorizer.language";
+
+/** The language a link asks for with `lang=sv`, if it asks. An unknown one is English. */
+export function languageOfHash(hash: string): Language | undefined {
+  const queryAt = hash.indexOf("?");
+  if (queryAt === -1) return undefined;
+  const value = new URLSearchParams(hash.slice(queryAt + 1)).get("lang");
+  if (value === null) return undefined;
+  return isLanguage(value) ? value : DEFAULT_LANGUAGE;
+}
+
+/** `hash` with `lang=` for `language`, replacing any it had, and without one for English. */
+export function withLanguage(hash: string, language: Language): string {
+  const { path, params } = splitHash(hash);
+  const rest = params.filter((p) => !p.startsWith("lang="));
+  if (language !== DEFAULT_LANGUAGE) rest.push(`lang=${language}`);
+  return rest.length > 0 ? `${path}?${rest.join("&")}` : path;
+}
+
+/** The language chosen last time, for links that do not say. */
+export function storedLanguage(): Language {
+  const value = readSetting(LANGUAGE_STORAGE_KEY);
+  return isLanguage(value) ? value : DEFAULT_LANGUAGE;
+}
+
+function rememberLanguage(language: Language) {
+  writeSetting(LANGUAGE_STORAGE_KEY, language);
+}
+
 // --- Settings in links: only in shared ones -------------------------------
 
 /** The parameters that are settings, remembered in the browser rather than kept in the address bar. */
-const SETTING_PARAMS = ["on", "tuning", "tune", "hand", "show", "names"] as const;
+const SETTING_PARAMS = ["on", "tuning", "tune", "hand", "show", "names", "lang"] as const;
 
 /** The parameters of `hash`, taken apart by hand so commas and slashes stay as they are. */
 function splitHash(hash: string): { path: string; params: string[] } {
@@ -1039,6 +1071,8 @@ function adoptLinkSettings() {
   if (!splitHash(hash).params.some(isSettingParam)) return;
   const naming = namingOfHash(hash);
   if (naming) rememberNaming(naming);
+  const language = languageOfHash(hash);
+  if (language) rememberLanguage(language);
   const route = parseRoute(hash, storedDefaults());
   if (route.page === "chord" || route.page === "scale") rememberLookupSettings(route);
   if (route.page === "identify" && route.instrument) {
@@ -1055,7 +1089,7 @@ function adoptLinkSettings() {
 
 /**
  * A link to share the view on screen: the address with the settings it is shown with (instrument,
- * neck, tone display and note names), so it opens the same for someone else.
+ * neck, tone display, note names and language), so it opens the same for someone else.
  */
 export function shareUrl(): string {
   const route = parseRoute(window.location.hash, storedDefaults());
@@ -1067,7 +1101,10 @@ export function shareUrl(): string {
       ? { ...route, show }
       : route;
   const { origin, pathname, search } = window.location;
-  return `${origin}${pathname}${search}${withNaming(formatRoute(shown), storedNaming())}`;
+  return `${origin}${pathname}${search}${withLanguage(
+    withNaming(formatRoute(shown), storedNaming()),
+    storedLanguage(),
+  )}`;
 }
 
 // --- The URL as app state ---------------------------------------------------
@@ -1102,6 +1139,7 @@ function snapshot(): string {
     JSON.stringify(storedNeck()),
     storedToneDisplay(),
     storedNaming(),
+    storedLanguage(),
   ].join("\n");
 }
 
@@ -1132,6 +1170,27 @@ export function useNoteNaming(): NoteNaming {
 export function chooseNaming(naming: NoteNaming) {
   rememberNaming(naming);
   setNoteNaming(naming);
+  notify();
+}
+
+/**
+ * The language of the interface, as chosen last (in the settings or by a shared link). Sets the
+ * language `t()` uses and the page's `lang`, so call it before anything is drawn.
+ */
+export function useLanguage(): Language {
+  useSyncExternalStore(subscribe, snapshot);
+  const language = storedLanguage();
+  setLanguage(language);
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+  return language;
+}
+
+/** Choose the language of the interface, on this page and from now on. */
+export function chooseLanguage(language: Language) {
+  rememberLanguage(language);
+  setLanguage(language);
   notify();
 }
 
