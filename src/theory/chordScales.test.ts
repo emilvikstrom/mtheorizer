@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CHORD_SCALES,
-  CHORD_SCALE_ADVICE,
   SCALE_TONE_QUALITIES,
-  chordScaleAdvice,
   chordInScale,
   chordsInScale,
   scaleChordSymbol,
@@ -65,12 +63,11 @@ describe("which scales fit over a chord", () => {
   });
 
   describe.each(["dominant7Flat9", "dominant7Sharp9"] as const)("the scales over %s", (id) => {
-    it.each(PITCH_CLASSES)("on pitch class %i hold every tone and come with advice", (pc) => {
+    it.each(PITCH_CLASSES)("on pitch class %i hold every tone of the chord", (pc) => {
       const chord = chordOnPitchClass(pc, id);
       for (const scaleId of scalesForChord(chord)) {
         expect(scaleFitsChord(chord, scaleId), scaleId).toBe(true);
       }
-      expect(chordScaleAdvice(chord)).toBe(CHORD_SCALE_ADVICE[id]);
     });
   });
 
@@ -80,20 +77,6 @@ describe("which scales fit over a chord", () => {
     expect(thirteenths("diminishedHalfWhole")).toEqual([9]);
     expect(thirteenths("phrygianDominant")).toEqual([8]);
     expect(thirteenths("altered")).toEqual([8]);
-  });
-
-  it("explains the choice over 7♭9 and 7♯9 by the thirteenth", () => {
-    const expected = {
-      dominant7Flat9: ["Half–whole diminished", "Phrygian dominant", "Altered", "perfect fifth"],
-      dominant7Sharp9: ["Altered", "Half–whole diminished", "perfect fifth"],
-    } as const;
-    for (const id of ["dominant7Flat9", "dominant7Sharp9"] as const) {
-      const advice = chordScaleAdvice(buildChord(note("C"), id)) ?? "";
-      expect(advice).toMatch(/natural 13/);
-      expect(advice).toMatch(/♭13/);
-      for (const words of expected[id]) expect(advice, id).toContain(words);
-    }
-    expect(chordScaleAdvice(buildChord(note("C"), "dominant7"))).toBeUndefined();
   });
 
   it("falls back to the scales that contain the tones for a free chord", () => {

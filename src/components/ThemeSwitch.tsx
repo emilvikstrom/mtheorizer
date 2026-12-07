@@ -2,16 +2,21 @@ import { useEffect, useState } from "react";
 import {
   DARK_QUERY,
   THEME_CHOICES,
-  THEME_LABELS,
   type ThemeChoice,
   applyTheme,
   readThemeChoice,
   saveThemeChoice,
   subscribeThemeChoice,
 } from "../theme";
+import { type MessageKey, t } from "../i18n";
 import { OptionPicker } from "./OptionPicker";
 
-const OPTIONS = THEME_CHOICES.map((value) => ({ value, label: THEME_LABELS[value] }));
+/** The key of each choice's label. */
+const LABELS: Record<ThemeChoice, MessageKey> = {
+  system: "theme.system",
+  light: "theme.light",
+  dark: "theme.dark",
+};
 
 /**
  * Chooses the colour theme: follow the system, or light or dark. The choice is
@@ -36,7 +41,13 @@ export function ThemeSwitch({ name = "theme" }: { name?: string }) {
 
   return (
     <div className="theme-switch">
-      <OptionPicker legend="Theme" name={name} options={OPTIONS} value={choice} onChange={change} />
+      <OptionPicker
+        legend={t("theme.legend")}
+        name={name}
+        options={THEME_CHOICES.map((value) => ({ value, label: t(LABELS[value]) }))}
+        value={choice}
+        onChange={change}
+      />
     </div>
   );
 }

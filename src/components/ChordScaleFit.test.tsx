@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ChordsThatFit, ScalesThatFit } from "./ChordScaleFit";
 import { buildChord, formatNote, note, scaleOnPitchClass } from "../theory";
+import { setLanguage } from "../i18n";
 
 describe("ScalesThatFit", () => {
   it("lists the scales over C7, each starting on the root", () => {
@@ -44,6 +45,16 @@ describe("ScalesThatFit", () => {
       "C Diminished (half–whole)",
     ]);
     expect(screen.getByText(/natural 13/)).toBeInTheDocument();
+  });
+
+  it("gives the line on the scales over 7♭9 in Swedish", () => {
+    setLanguage("sv");
+    try {
+      render(<ScalesThatFit chord={buildChord(note("C"), "dominant7Flat9")} onOpen={() => {}} />);
+      expect(screen.getByText(/Frygisk dominant har ♭13/)).toBeInTheDocument();
+    } finally {
+      setLanguage("en");
+    }
   });
 
   it("renders nothing when no scale covers the chord", () => {

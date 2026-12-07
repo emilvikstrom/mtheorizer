@@ -21,7 +21,8 @@ import {
   type NoteNaming,
   noteNaming,
 } from "../theory";
-import { chooseNaming } from "../route";
+import { chooseLanguage, chooseNaming } from "../route";
+import { LANGUAGES, LANGUAGE_NAMES, type Language, language, t } from "../i18n";
 import { type NeckSetup, neckTuning, rememberNeck, setupFor, storedNeck, withHand } from "../neck";
 import { audioSupported } from "../audio/playback";
 import { Fretboard } from "./Fretboard";
@@ -42,20 +43,20 @@ function NeckPreview({ tuning, left }: { tuning: Tuning; left: boolean }) {
         rootInBass: tuning.rootInBass,
         openChordMaxFret: tuning.openChordMaxFret,
       });
-      return { kind: "shape" as const, tones, views, name: "C major" };
+      return { kind: "shape" as const, tones, views, name: t("settings.preview.chordName") };
     }
     const tones = scaleHighlights(scaleOnPitchClass(0, "major"));
     const views = scalePositions(tones, tuning.strings);
-    return { kind: "position" as const, tones, views, name: "C major scale" };
+    return { kind: "position" as const, tones, views, name: t("settings.preview.scaleName") };
   }, [shown, tuning]);
   return (
     <div className="settings__preview">
       <OptionPicker
-        legend="Preview"
+        legend={t("settings.preview")}
         name="neck-preview"
         options={[
-          { value: "chord", label: "C major chord" },
-          { value: "scale", label: "C major scale" },
+          { value: "chord", label: t("settings.preview.chord") },
+          { value: "scale", label: t("settings.preview.scale") },
         ]}
         value={shown}
         onChange={setShown}
@@ -67,8 +68,8 @@ function NeckPreview({ tuning, left }: { tuning: Tuning; left: boolean }) {
         name={neck.name}
         legend={
           shown === "chord"
-            ? { root: "Root", tone: "Chord tone" }
-            : { root: "Tonic", tone: "Scale tone" }
+            ? { root: t("settings.preview.root"), tone: t("settings.preview.chordTone") }
+            : { root: t("settings.preview.tonic"), tone: t("settings.preview.scaleTone") }
         }
         tuning={tuning}
         left={left}
@@ -91,18 +92,24 @@ function addedString(strings: readonly OpenString[]): OpenString {
   return { note: spelling, octave: Math.max(0, Math.floor(midi / 12) - 1) };
 }
 
+const namingOptions = (): readonly PickerOption<NoteNaming>[] => [
+  { value: "english", label: t("settings.names.english") },
+  { value: "german", label: t("settings.names.german") },
+  { value: "solfege", label: "Do Re Mi" },
+];
+
+/** Each language named in itself, so it can be found whatever language is shown. */
+const LANGUAGE_OPTIONS: readonly PickerOption<Language>[] = LANGUAGES.map((value) => ({
+  value,
+  label: LANGUAGE_NAMES[value],
+}));
+
 /**
  * The fretted instrument the neck shows: how many strings, how each is tuned, and which hand.
  * Presets fill it in for the usual instruments and tunings, and a preview shows C major on the neck
  * as it is set up. The choice is remembered in the browser and used by every neck in the app. The
- * sound and the colour theme are set here too.
+ * sound, note names, language and colour theme are set here too.
  */
-const NAMING_OPTIONS: readonly PickerOption<NoteNaming>[] = [
-  { value: "english", label: "B and B♭" },
-  { value: "german", label: "H and B" },
-  { value: "solfege", label: "Do Re Mi" },
-];
-
 export function Settings() {
   const [setup, setSetup] = useState<NeckSetup>(storedNeck);
   const tuning = neckTuning(setup);
@@ -121,15 +128,12 @@ export function Settings() {
     <>
       <section className="settings" aria-labelledby="settings-neck">
         <h2 id="settings-neck" className="settings__heading">
-          Fretted instrument
+          {t("settings.neck.heading")}
         </h2>
-        <p className="settings__text">
-          Chords, scales and “What chord is this?” show a neck set up like this when you choose the
-          fretboard instead of the piano. The setting is remembered in this browser.
-        </p>
+        <p className="settings__text">{t("settings.neck.text")}</p>
 
         <label className="settings__field">
-          <span className="picker__legend">Preset</span>
+          <span className="picker__legend">{t("settings.preset")}</span>
           <select
             value={preset?.id ?? CUSTOM}
             onChange={(e) => {
@@ -139,7 +143,7 @@ export function Settings() {
           >
             {!preset && (
               <option value={CUSTOM} disabled>
-                Custom ({describeTuning(strings)})
+                {t("settings.custom", { tuning: describeTuning(strings) })}
               </option>
             )}
             {PRESET_GROUPS.map((group) => (
@@ -154,12 +158,12 @@ export function Settings() {
           </select>
         </label>
 
-        <div className="settings__count" role="group" aria-label="Number of strings">
-          <span className="picker__legend">Strings</span>
+        <div className="settings__count" role="group" aria-label={t("settings.strings.group")}>
+          <span className="picker__legend">{t("settings.strings")}</span>
           <button
             type="button"
             className="toggle"
-            aria-label="Remove a string"
+            aria-label={t("settings.strings.remove")}
             disabled={strings.length <= MIN_STRINGS}
             onClick={() => retune(strings.slice(0, -1))}
           >
@@ -171,7 +175,7 @@ export function Settings() {
           <button
             type="button"
             className="toggle"
-            aria-label="Add a string"
+            aria-label={t("settings.strings.add")}
             disabled={strings.length >= MAX_STRINGS}
             onClick={() => retune([...strings, addedString(strings)])}
           >
@@ -180,16 +184,16 @@ export function Settings() {
         </div>
 
         <fieldset className="picker">
-          <legend className="picker__legend">Tuning, string 1 first</legend>
+          <legend className="picker__legend">{t("settings.tuning")}</legend>
           <ol className="settings__strings">
             {strings.map((open, index) => {
               const number = index + 1;
               return (
                 // Strings are told apart by position: two strings can be tuned alike.
                 <li key={number} className="settings__string">
-                  <span className="settings__string-name">String {number}</span>
+                  <span className="settings__string-name">{t("settings.string", { number })}</span>
                   <select
-                    aria-label={`String ${number} note`}
+                    aria-label={t("settings.string.note", { number })}
                     value={formatNote(open.note)}
                     onChange={(e) => {
                       const chosen = NOTE_NAMES.find((n) => formatNote(n) === e.target.value);
@@ -204,7 +208,7 @@ export function Settings() {
                     ))}
                   </select>
                   <select
-                    aria-label={`String ${number} octave`}
+                    aria-label={t("settings.string.octave", { number })}
                     value={open.octave}
                     onChange={(e) => setString(index, { octave: Number(e.target.value) })}
                   >
@@ -215,21 +219,25 @@ export function Settings() {
                     ))}
                   </select>
                   {open.firstFret !== undefined && (
-                    <span className="settings__short">short, starts at fret {open.firstFret}</span>
+                    <span className="settings__short">
+                      {t("settings.string.short", { fret: open.firstFret })}
+                    </span>
                   )}
                 </li>
               );
             })}
           </ol>
-          <p className="settings__text">Low to high: {describeTuning(strings)}</p>
+          <p className="settings__text">
+            {t("settings.lowToHigh", { tuning: describeTuning(strings) })}
+          </p>
         </fieldset>
 
         <OptionPicker
-          legend="Hand"
+          legend={t("settings.hand")}
           name="hand"
           options={[
-            { value: "right", label: "Right-handed" },
-            { value: "left", label: "Left-handed" },
+            { value: "right", label: t("settings.hand.right") },
+            { value: "left", label: t("settings.hand.left") },
           ]}
           value={setup.left ? "left" : "right"}
           onChange={(hand) => apply(withHand(setup, hand === "left"))}
@@ -241,40 +249,46 @@ export function Settings() {
       {audioSupported() && (
         <section className="settings" aria-labelledby="settings-sound">
           <h2 id="settings-sound" className="settings__heading">
-            Sound
+            {t("settings.sound.heading")}
           </h2>
-          <p className="settings__text">
-            How the listen buttons sound everywhere in the app. The same box sits next to the
-            buttons.
-          </p>
+          <p className="settings__text">{t("settings.sound.text")}</p>
           <SoundSettings open />
         </section>
       )}
 
       <section className="settings" aria-labelledby="settings-names">
         <h2 id="settings-names" className="settings__heading">
-          Note names
+          {t("settings.names.heading")}
         </h2>
-        <p className="settings__text">
-          How notes and chords are named on every page. "B and B♭" is the English way. "H and B" is
-          the German and Nordic way, where B♭ is called B and B is called H. "Do Re Mi" is fixed do:
-          Do Re Mi Fa Sol La Si. The notes stay the same, only their names change, and chord symbols
-          are still typed with English names.
-        </p>
+        <p className="settings__text">{t("settings.names.text")}</p>
         <OptionPicker
-          legend="Names"
+          legend={t("settings.names.legend")}
           name="settings-names"
-          options={NAMING_OPTIONS}
+          options={namingOptions()}
           value={noteNaming()}
           onChange={chooseNaming}
         />
       </section>
 
+      <section className="settings" aria-labelledby="settings-language">
+        <h2 id="settings-language" className="settings__heading">
+          {t("settings.language.heading")}
+        </h2>
+        <p className="settings__text">{t("settings.language.text")}</p>
+        <OptionPicker
+          legend={t("settings.language.legend")}
+          name="settings-language"
+          options={LANGUAGE_OPTIONS}
+          value={language()}
+          onChange={chooseLanguage}
+        />
+      </section>
+
       <section className="settings" aria-labelledby="settings-theme">
         <h2 id="settings-theme" className="settings__heading">
-          Theme
+          {t("settings.theme.heading")}
         </h2>
-        <p className="settings__text">The same switch sits at the top of every page.</p>
+        <p className="settings__text">{t("settings.theme.text")}</p>
         <ThemeSwitch name="settings-theme" />
       </section>
     </>

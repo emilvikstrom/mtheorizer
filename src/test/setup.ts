@@ -3,6 +3,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 import { setNoteNaming } from "../theory";
 import { forgetUnsavedSettings } from "../storage";
+import { setLanguage } from "../i18n";
 
 afterEach(() => {
   cleanup();
@@ -11,4 +12,6 @@ afterEach(() => {
   window.localStorage.clear();
   forgetUnsavedSettings();
   setNoteNaming("english");
+  setLanguage("en");
+  document.documentElement.lang = "en";
 });

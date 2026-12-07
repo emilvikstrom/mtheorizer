@@ -34,6 +34,7 @@ Om `package.json` har ändrats och dev-servern körs med gamla `node_modules`: `
   - `fretboard.ts`: gitarrstämning och var tonerna ligger på halsen (sträng + band). `positionsOnNeck` fungerar för både ackord och skalor.
   - `guitarShapes.ts`: utsnitt av halsen på fyra band. `chordShapes` söker spelbara grepp i grundläge, `scalePositions` ger skallägen.
   - `keys.ts`: tonarter, förtecken, kvintcirkeln, närliggande tonarter och diatoniska treklanger.
+- `src/i18n/` innehåller gränssnittstexten (`en.ts`, `sv.ts`), `t()` och det valda språket. Språket väljs på inställningssidan, minns i webbläsaren och följer med delade länkar som `lang=sv`.
 - `src/components/` innehåller React-komponenter som bara presenterar det teorimodulen räknar fram.
 - `docs/` innehåller planeringen (se nedan).
 
@@ -41,7 +42,8 @@ Om `package.json` har ändrats och dev-servern körs med gamla `node_modules`: `
 
 - **Stava alltid toner.** Representera aldrig en ton som bara en tonklass (0–11) när den ska visas. Gå via `Note` och `transpose` så blir stavningen rätt (E♭–G–B♭, inte D♯–G–A♯).
 - Nya ackord, skalor och intervall läggs till som data i teorimodulen, tillsammans med tabelltester som täcker alla 12 grundtoner.
-- Kod, kommentarer och gränssnittstext skrivs på engelska. Planeringsdokumenten skrivs på svenska.
+- Kod och kommentarer skrivs på engelska. Planeringsdokumenten skrivs på svenska.
+- Gränssnittet finns på engelska och svenska. Ny gränssnittstext läggs som en nyckel i både `src/i18n/en.ts` och `src/i18n/sv.ts` och visas med `t("nyckel")`, inte som en sträng direkt i komponenten. Ett test kräver att `sv` har varje nyckel som `en` har. Skalet (sidhuvud, flikar, inställningssidan) går redan via `t()`. Vyerna har fortfarande engelsk text direkt i koden tills de översätts (X-16d); när en vy ändå ändras, flytta gärna dess text till översättningsfilerna.
 - Bas-images i `Dockerfile` är pinnade till exakta versioner. Uppdatera dem medvetet.
 
 ## Planering: så arbetar vi
