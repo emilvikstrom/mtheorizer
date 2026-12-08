@@ -12,6 +12,7 @@ import {
   formatShape,
   lastFret,
   omittedTones,
+  roleName,
 } from "../theory";
 import { type ToneDisplay, toneLabel } from "../toneLabels";
 import { type ToneMarks, marksText } from "../toneMarks";
@@ -470,7 +471,9 @@ export function Fretboard({
   const without = omitted.length
     ? t("neck.without", {
         tones: omitted
-          .map((o) => (display === "none" ? o.role : `${o.role} (${formatNote(o.note)})`))
+          .map((o) =>
+            display === "none" ? roleName(o.role) : `${roleName(o.role)} (${formatNote(o.note)})`,
+          )
           .join(", "),
       })
     : "";

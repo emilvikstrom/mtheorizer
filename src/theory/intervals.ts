@@ -1,3 +1,4 @@
+import { theoryName } from "./names";
 import { type Note, letterAt, mod12, naturalPitchClass, note, pitchClass } from "./notes";
 
 /**
@@ -17,7 +18,15 @@ export interface Interval {
 }
 
 function interval(name: string, short: string, steps: number, semitones: number): Interval {
-  return { name, short, steps, semitones };
+  // The name follows the language (`interval.<short>`).
+  return {
+    get name(): string {
+      return theoryName(`interval.${short}`, name);
+    },
+    short,
+    steps,
+    semitones,
+  };
 }
 
 export const PERFECT_UNISON = interval("Perfect unison", "P1", 0, 0);
