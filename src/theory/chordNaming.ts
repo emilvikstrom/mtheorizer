@@ -6,6 +6,7 @@ import {
   normalizeSpec,
   specOf,
 } from "./chordSpec";
+import { hasTheoryNames, theoryName } from "./names";
 import { type Note, formatNote } from "./notes";
 
 /**
@@ -220,7 +221,30 @@ export function chordFromSpec(root: Note, spec: ChordSpec): Chord {
     root,
     ...(id ? { quality: CHORD_QUALITIES[id] } : {}),
     tones,
-    name: `${formatNote(root)} ${chordNameFor(normalized)}`,
+    name: `${formatNote(root)} ${hasTheoryNames() ? translatedName(normalized) : chordNameFor(normalized)}`,
     symbol: chordSymbolFor(root, normalized),
   };
+}
+
+/**
+ * The name after the root in the language set (`theory/names.ts`): a named chord by its own
+ * name, any other chord as the nearest named one with the rest listed ("septimackord med sänkt
+ * kvint och liten nona"), since composing names word by word only works in English.
+ */
+function translatedName(spec: ChordSpec): string {
+  const named = identifyQuality(spec);
+  if (named) return CHORD_QUALITIES[named].name;
+  const nearest = nearestQuality(spec);
+  const has = new Set(normalizeSpec(specOf(nearest)).qualities);
+  const extra = normalizeSpec(spec)
+    .qualities.filter((m) => !has.has(m))
+    .map((m) => theoryName(`modifier.${m}`, m));
+  const and = ` ${theoryName("format.and", "and")} `;
+  const withWord = ` ${theoryName("format.with", "with")} `;
+  // The nearest name's own list goes first: "dur med stor septima och nona" and ♯11 give
+  // "dur med stor septima, nona och höjd undecima".
+  const [head = "", own = ""] = CHORD_QUALITIES[nearest].name.split(withWord);
+  const items = [...(own ? own.split(and) : []), ...extra];
+  const last = items.pop() ?? "";
+  return head + withWord + (items.length ? `${items.join(", ")}${and}${last}` : last);
 }

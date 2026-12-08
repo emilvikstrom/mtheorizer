@@ -41,7 +41,7 @@ Om `package.json` har ändrats och dev-servern körs med gamla `node_modules`: `
 ## Konventioner
 
 - **Stava alltid toner.** Representera aldrig en ton som bara en tonklass (0–11) när den ska visas. Gå via `Note` och `transpose` så blir stavningen rätt (E♭–G–B♭, inte D♯–G–A♯).
-- Nya ackord, skalor och intervall läggs till som data i teorimodulen, tillsammans med tabelltester som täcker alla 12 grundtoner.
+- Nya ackord, skalor och intervall läggs till som data i teorimodulen, tillsammans med tabelltester som täcker alla 12 grundtoner. De behöver också ett svenskt namn i `src/i18n/theorySv.ts` (tabellerna är typade på id, så det märks vid typkontrollen). Teorins namn följer språket via `theory/names.ts`.
 - Kod och kommentarer skrivs på engelska. Planeringsdokumenten skrivs på svenska.
 - Gränssnittet finns på engelska och svenska. Ny gränssnittstext läggs som en nyckel i både `src/i18n/en.ts` och `src/i18n/sv.ts` och visas med `t("nyckel")`, inte som en sträng direkt i komponenten. Ett test kräver att `sv` har varje nyckel som `en` har. Skalet (sidhuvud, flikar, inställningssidan) går redan via `t()`. Vyerna har fortfarande engelsk text direkt i koden tills de översätts (X-16d); när en vy ändå ändras, flytta gärna dess text till översättningsfilerna.
 - Bas-images i `Dockerfile` är pinnade till exakta versioner. Uppdatera dem medvetet.

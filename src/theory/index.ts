@@ -15,6 +15,7 @@ export * from "./keyQuiz";
 export * from "./keys";
 export * from "./modalCadences";
 export * from "./modes";
+export * from "./names";
 export * from "./negativeHarmony";
 export * from "./nashville";
 export * from "./notes";

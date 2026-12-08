@@ -37,8 +37,8 @@ function chordPage(lang: "en" | "sv", settings = "") {
   };
 }
 
-// Names from the theory module stay English until X-16d2.
-const THEORY = ["C major", "Guitar", "guitar"];
+// The instruments' names stay English until X-16d2b.
+const THEORY = ["Guitar", "guitar"];
 
 describe("the shared parts in Swedish (X-16d1)", () => {
   it("leave no English in the play and share buttons, the piano, the staff and the saved choices", () => {
@@ -46,10 +46,8 @@ describe("the shared parts in Swedish (X-16d1)", () => {
     for (const part of [page.play, page.share, page.piano(), page.notation, page.saved]) {
       expect(englishIn(part, THEORY)).toEqual([]);
     }
-    expect(
-      screen.getByRole("button", { name: "Spela ackordet: C major, samtidigt" }),
-    ).toBeVisible();
-    expect(screen.getByRole("img", { name: /^Piano som visar C major: C, E, G/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Spela ackordet: C dur, samtidigt" })).toBeVisible();
+    expect(screen.getByRole("img", { name: /^Piano som visar C dur: C, E, G/ })).toBeVisible();
   });
 
   it("leave no English on the guitar neck", () => {
@@ -90,7 +88,7 @@ describe("the shared parts in Swedish (X-16d1)", () => {
     expect(container).toHaveTextContent("Ton i C7");
   });
 
-  it("leave no English around the notes of a chord and a scale, apart from the theory's names", () => {
+  it("leave no English around the notes of a chord and a scale", () => {
     setLanguage("sv");
     const optional = (Object.keys(CHORD_QUALITIES) as ChordQualityId[]).find((id) =>
       CHORD_QUALITIES[id].tones.some((tone) => tone.optional),
@@ -104,11 +102,8 @@ describe("the shared parts in Swedish (X-16d1)", () => {
         <ScaleInfo scale={scale} />
       </>,
     );
-    for (const el of container.querySelectorAll(
-      ".tone__semitones, .tone__optional, .tone__degree",
-    )) {
-      expect(englishIn(el)).toEqual([]);
-    }
+    expect(englishIn(container)).toEqual([]);
+    expect(container).toHaveTextContent("Stor ters");
     expect(screen.getByRole("list", { name: "Tonerna i ackordet" })).toBeVisible();
     expect(container).toHaveTextContent("Utelämnas ofta");
     expect(screen.getByRole("list", { name: "Tonerna i skalan" })).toBeVisible();

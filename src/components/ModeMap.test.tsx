@@ -169,7 +169,20 @@ describe("ModeMap", () => {
     expect(screen.getByRole("heading", { name: "Modus på cirkeln" })).toBeInTheDocument();
     const region = screen.getByRole("region", { name: /Moduskarta/ });
     expect(within(region).getByRole("link", { current: true })).toHaveAccessibleName(
-      /^D natural minor, steg 6 i F-dur, 1 b, den valda tonarten/,
+      "D naturlig moll, steg 6 i F-dur, 1 b, den valda tonarten. Öppna skalan",
     );
+    expect(
+      within(region)
+        .getAllByRole("rowheader")
+        .map((h) => h.textContent),
+    ).toEqual([
+      "1 Dur (Jonisk)",
+      "2 Dorisk",
+      "3 Frygisk",
+      "4 Lydisk",
+      "5 Mixolydisk",
+      "6 Naturlig moll (Eolisk)",
+      "7 Lokrisk",
+    ]);
   });
 });
