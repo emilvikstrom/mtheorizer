@@ -11,6 +11,7 @@ import {
   MIN_STRINGS,
   type OpenString,
   PRESET_GROUPS,
+  presetGroupName,
   TUNING_PRESETS,
   commonSpellings,
   describeTuning,
@@ -147,7 +148,7 @@ export function Settings() {
               </option>
             )}
             {PRESET_GROUPS.map((group) => (
-              <optgroup key={group} label={group}>
+              <optgroup key={group} label={presetGroupName(group)}>
                 {TUNING_PRESETS.filter((p) => p.group === group).map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.label}

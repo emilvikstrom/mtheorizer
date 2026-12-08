@@ -1,3 +1,4 @@
+import { theoryName } from "./names";
 import {
   type OpenString,
   MAX_STRINGS,
@@ -83,7 +84,16 @@ const preset = (
 ): TuningPreset => {
   const strings = parseTune(tune);
   if (!strings) throw new Error(`Bad tuning for ${id}: ${tune}`);
-  return { id, group, label, strings, ...(builtIn ? { builtIn } : {}) };
+  return {
+    id,
+    group,
+    // The name follows the language (`preset.<id>`).
+    get label(): string {
+      return theoryName(`preset.${id}`, label);
+    },
+    strings,
+    ...(builtIn ? { builtIn } : {}),
+  };
 };
 
 /** Ready-made setups, as the settings page lists them. */
@@ -124,6 +134,10 @@ export const TUNING_PRESETS: readonly TuningPreset[] = [
 ];
 
 export const PRESET_GROUPS: readonly PresetGroup[] = ["Guitar", "Ukulele", "Bass", "Other"];
+
+/** A group of presets in words, in the language set now (`presetGroup.<group>`). */
+export const presetGroupName = (group: PresetGroup): string =>
+  theoryName(`presetGroup.${group}`, group);
 
 const sameStrings = (a: readonly OpenString[], b: readonly OpenString[]) =>
   a.length === b.length &&

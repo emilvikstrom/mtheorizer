@@ -1,3 +1,4 @@
+import { theoryName } from "./names";
 import { type Chord, type ChordQualityId, buildChord, chordSymbol } from "./chords";
 import {
   type Interval,
@@ -163,6 +164,17 @@ export function parallelKey(k: Key): Key {
 
 export type TriadQuality = "major" | "minor" | "diminished" | "augmented";
 export type HarmonicFunction = "tonic" | "subdominant" | "dominant";
+
+const FUNCTION_NAMES: Record<HarmonicFunction, string> = {
+  tonic: "Tonic",
+  subdominant: "Subdominant",
+  dominant: "Dominant",
+};
+
+/** A harmonic function in words, in the language set now (`function.<function>`). */
+export function functionName(fn: HarmonicFunction): string {
+  return theoryName(`function.${fn}`, FUNCTION_NAMES[fn]);
+}
 
 export interface DiatonicTriad {
   /** Scale degree, 1–7. */
