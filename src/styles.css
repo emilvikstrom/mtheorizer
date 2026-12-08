@@ -1548,7 +1548,7 @@ body {
   text-align: center;
 }
 
-/* Mode map: the key signature of every mode on every tonic. */
+/* Mode map: the seven modes of every major key, a column per key. */
 
 .mode-map {
   /* A grid item otherwise grows to the table's width instead of letting it scroll. */
@@ -1676,6 +1676,19 @@ body {
 }
 
 .mode-map__signature {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* The column's key signature goes under the key's name. */
+.mode-map__table thead .mode-map__signature {
+  display: block;
+  font-weight: 400;
+}
+
+.mode-map__degree {
+  display: inline-block;
+  min-width: 1em;
   font-size: 0.75rem;
   color: var(--muted);
 }

@@ -99,6 +99,37 @@ const DEGREE_OFFSET: Record<ModeId, Interval> = {
   locrian: MAJOR_SEVENTH, // B locrian
 };
 
+/** The modes in the order of the major scale's steps: ionian on 1, dorian on 2 … locrian on 7. */
+export const MODES_BY_DEGREE = [
+  "major",
+  "dorian",
+  "phrygian",
+  "lydian",
+  "mixolydian",
+  "naturalMinor",
+  "locrian",
+] as const satisfies readonly ModeId[];
+
+export interface ModeInMajor {
+  readonly mode: ModeId;
+  /** The step of the major scale the mode starts on, 1–7. */
+  readonly degree: number;
+  /** The mode's tonic, spelled as the major key spells it. */
+  readonly tonic: Note;
+}
+
+/**
+ * The seven modes with the notes of the major key on `tonic`, one per step of its scale:
+ * F major → F ionian, G dorian, A phrygian, B♭ lydian, C mixolydian, D aeolian, E locrian.
+ */
+export function modesOfMajor(tonic: Note): ModeInMajor[] {
+  return MODES_BY_DEGREE.map((mode, i) => ({
+    mode,
+    degree: i + 1,
+    tonic: transpose(tonic, DEGREE_OFFSET[mode]),
+  }));
+}
+
 /**
  * The circle of modes: the tonics of `mode` at a position on the circle of fifths (0 = C major,
  * no sharps or flats). All seven modes at one position share the key signature, so at 0 they are

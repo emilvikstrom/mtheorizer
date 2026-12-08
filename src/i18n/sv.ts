@@ -163,4 +163,20 @@ export const sv: Messages = {
     "Halv–hel förminskad har ren 13 och passar en dominant som löser upp till dur. Frygisk dominant har ♭13 och är klangen av ett V7♭9 som löser upp till moll. Alterad lägger till ♯9 och ♭5 till ♭13 och saknar ackordets rena kvint.",
   "scalesFit.advice.dominant7Sharp9":
     "Alterad har ♭13 och ingen ren kvint, det mest spända valet. Halv–hel förminskad behåller den rena kvinten och ren 13, med ♭9, ♯9 och ♯11.",
+
+  "modeMap.title": "Modus på cirkeln",
+  "modeMap.intro":
+    "Varje kolumn är en durtonart, från flest ♭ till flest ♯, med dess sju modus. Alla har tonartens toner och förtecken, men vart och ett börjar på sitt eget steg i skalan: i F-dur (1♭) börjar G dorisk på steg 2 och D naturlig moll, parallelltonarten, på steg 6. Den valda tonartens kolumn är inramad och tonarten själv är ifylld. En molltonart står i sin parallella durtonarts kolumn, på raden för naturlig moll. Öppna en ruta för att se skalan.",
+  "modeMap.region": "Moduskarta, rullar i sidled på smala skärmar",
+  "modeMap.caption":
+    "De sju modusen i varje durtonart, med tonartens antal korsförtecken (♯) eller b-förtecken (♭) överst",
+  "modeMap.mode": "Modus",
+  "modeMap.cell": "{scale}, steg {degree} i {key}-dur, {signature}. Öppna skalan",
+  "modeMap.cell.selected":
+    "{scale}, steg {degree} i {key}-dur, {signature}, den valda tonarten. Öppna skalan",
+  "modeMap.none": "inga förtecken",
+  "modeMap.sharp": "{count} kors",
+  "modeMap.sharps": "{count} kors",
+  "modeMap.flat": "{count} b",
+  "modeMap.flats": "{count} b",
 };
