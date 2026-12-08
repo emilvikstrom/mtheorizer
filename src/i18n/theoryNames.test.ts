@@ -3,6 +3,14 @@ import * as intervals from "../theory/intervals";
 import {
   CHORD_GROUPS,
   CHORD_MODIFIERS,
+  type HarmonicFunction,
+  PRESET_GROUPS,
+  STRING_INSTRUMENTS,
+  STRING_INSTRUMENT_IDS,
+  TUNING_PRESETS,
+  functionName,
+  inversionName,
+  presetGroupName,
   CHORD_QUALITIES,
   CHORD_QUALITY_IDS,
   type ChordRole,
@@ -39,12 +47,13 @@ const ROLES: ChordRole[] = [
   "thirteenth",
   "bass",
 ];
+const FUNCTIONS: HarmonicFunction[] = ["tonic", "subdominant", "dominant"];
 const ROOTS = Array.from({ length: 12 }, (_, pc) => pc);
 
 afterEach(() => setLanguage("en"));
 
 describe("the theory's names in Swedish (X-16d2)", () => {
-  it("cover every chord quality, group, scale, scale group, interval and role", () => {
+  it("cover every chord, scale, interval, role, inversion, function, instrument and preset", () => {
     const keys = [
       ...CHORD_QUALITY_IDS.map((id) => `chord.${id}`),
       ...CHORD_GROUPS.map(({ id }) => `chordGroup.${id}`),
@@ -54,6 +63,11 @@ describe("the theory's names in Swedish (X-16d2)", () => {
       ...ALL_INTERVALS.map(({ short }) => `interval.${short}`),
       ...ROLES.map((role) => `role.${role}`),
       ...CHORD_MODIFIERS.map((m) => `modifier.${m}`),
+      ...STRING_INSTRUMENT_IDS.map((id) => `instrument.${id}`),
+      ...TUNING_PRESETS.map(({ id }) => `preset.${id}`),
+      ...PRESET_GROUPS.map((group) => `presetGroup.${group}`),
+      ...FUNCTIONS.map((fn) => `function.${fn}`),
+      ...[0, 1, 2, 3].map((n) => `inversion.${n}`),
     ];
     expect(ALL_INTERVALS.length).toBeGreaterThan(20);
     for (const key of keys)
@@ -120,6 +134,24 @@ describe("the theory's names in Swedish (X-16d2)", () => {
     expect(chordFromSpec(c, { base: "major", qualities: ["maj7", "9", "sharp11"] }).name).toBe(
       "C dur med stor septima, nona och höjd undecima",
     );
+  });
+
+  it("name inversions, functions, instruments and tuning presets", () => {
+    setLanguage("sv");
+    expect([0, 1, 2, 3].map(inversionName)).toEqual([
+      "Grundläge",
+      "1:a omvändningen",
+      "2:a omvändningen",
+      "3:e omvändningen",
+    ]);
+    expect(functionName("tonic")).toBe("Tonika");
+    expect(STRING_INSTRUMENTS.guitar.label).toBe("Gitarr");
+    expect(TUNING_PRESETS.find((p) => p.id === "guitarOpenG")?.label).toBe("Gitarr, öppen G");
+    expect(presetGroupName("Other")).toBe("Övrigt");
+    setLanguage("en");
+    expect(inversionName(1)).toBe("1st inversion");
+    expect(STRING_INSTRUMENTS.guitar.label).toBe("Guitar");
+    expect(TUNING_PRESETS.find((p) => p.id === "guitarOpenG")?.label).toBe("Guitar, open G");
   });
 
   it("labels the tones of a chord and a scale", () => {

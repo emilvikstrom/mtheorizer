@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   type BuilderChord,
   type ChordQualityId,
-  type HarmonicFunction,
+  functionName,
   type Key,
   type Note,
   borrowedChords,
@@ -34,12 +34,6 @@ import { NegativeHarmony } from "./NegativeHarmony";
 import { PivotChords } from "./PivotChords";
 import { ProgressionStaff } from "./Staff";
 import { type TabItem, Tabs, panelId, tabId } from "./Tabs";
-
-const FUNCTION_LABELS: Record<HarmonicFunction, string> = {
-  tonic: "Tonic",
-  subdominant: "Subdominant",
-  dominant: "Dominant",
-};
 
 export type { KeyTopic };
 
@@ -266,7 +260,7 @@ function KeyChords({ value, onOpenChord }: TopicProps) {
               <button
                 type="button"
                 className={`triad triad--${triad.quality}`}
-                aria-label={`${triad.roman} ${triad.symbol}${triad.function ? ` ${FUNCTION_LABELS[triad.function]}` : ""}: open ${triad.symbol} in Chords`}
+                aria-label={`${triad.roman} ${triad.symbol}${triad.function ? ` ${functionName(triad.function)}` : ""}: open ${triad.symbol} in Chords`}
                 onClick={() => {
                   const root = triad.notes[0];
                   if (root) onOpenChord(root, triad.quality);
@@ -275,7 +269,7 @@ function KeyChords({ value, onOpenChord }: TopicProps) {
                 <span className="triad__roman">{triad.roman}</span>{" "}
                 <span className="triad__symbol">{triad.symbol}</span>{" "}
                 <span className="triad__function">
-                  {triad.function && FUNCTION_LABELS[triad.function]}
+                  {triad.function && functionName(triad.function)}
                 </span>
               </button>
             </li>

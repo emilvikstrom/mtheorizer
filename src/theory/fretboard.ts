@@ -1,3 +1,4 @@
+import { theoryName } from "./names";
 import type { Chord, ChordTone } from "./chords";
 import { type Letter, type Note, note, pitchClass } from "./notes";
 import { midiOf } from "./voicing";
@@ -32,15 +33,24 @@ export type StringInstrumentId =
 
 export const STRING_INSTRUMENTS: Readonly<Record<StringInstrumentId, { readonly label: string }>> =
   {
-    guitar: { label: "Guitar" },
-    ukulele: { label: "Ukulele" },
-    bass: { label: "Bass" },
-    bass5: { label: "5-string bass" },
-    mandolin: { label: "Mandolin" },
-    banjo: { label: "Banjo" },
+    guitar: instrument("guitar", "Guitar"),
+    ukulele: instrument("ukulele", "Ukulele"),
+    bass: instrument("bass", "Bass"),
+    bass5: instrument("bass5", "5-string bass"),
+    mandolin: instrument("mandolin", "Mandolin"),
+    banjo: instrument("banjo", "Banjo"),
     // Any number of strings in any tuning, set on the settings page.
-    custom: { label: "Custom" },
+    custom: instrument("custom", "Custom"),
   };
+
+/** An instrument whose name follows the language (`instrument.<id>`). */
+function instrument(id: StringInstrumentId, english: string): { readonly label: string } {
+  return {
+    get label(): string {
+      return theoryName(`instrument.${id}`, english);
+    },
+  };
+}
 
 export const STRING_INSTRUMENT_IDS = Object.keys(STRING_INSTRUMENTS) as StringInstrumentId[];
 

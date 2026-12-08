@@ -3,8 +3,11 @@ import type {
   ChordModifier,
   ChordQualityId,
   ChordRole,
+  HarmonicFunction,
+  PresetGroup,
   ScaleGroupId,
   ScaleId,
+  StringInstrumentId,
 } from "../theory";
 
 /**
@@ -181,6 +184,63 @@ const MODIFIERS: Record<ChordModifier, string> = {
   add11: "tillagd undecima",
 };
 
+const INSTRUMENTS: Record<StringInstrumentId, string> = {
+  guitar: "Gitarr",
+  ukulele: "Ukulele",
+  bass: "Elbas",
+  bass5: "5-strängad elbas",
+  mandolin: "Mandolin",
+  banjo: "Banjo",
+  custom: "Egen",
+};
+
+/** By preset id, as `TUNING_PRESETS` lists them. */
+const PRESETS: Readonly<Record<string, string>> = {
+  guitar: "Gitarr, standard",
+  guitarDropD: "Gitarr, drop D",
+  guitarDadgad: "Gitarr, DADGAD",
+  guitarHalfDown: "Gitarr, ett halvt steg ner",
+  guitarDropC: "Gitarr, drop C",
+  guitarOpenG: "Gitarr, öppen G",
+  guitarOpenD: "Gitarr, öppen D",
+  guitarOpenE: "Gitarr, öppen E",
+  guitarBaritone: "Barytongitarr (B till B)",
+  guitar7: "7-strängad gitarr",
+  guitar8: "8-strängad gitarr",
+  ukulele: "Ukulele, GCEA",
+  ukuleleLowG: "Ukulele, låg G",
+  ukuleleBaritone: "Barytonukulele, DGBE",
+  bass: "Elbas, EADG",
+  bassDropD: "Elbas, drop D",
+  bass5: "5-strängad elbas, BEADG",
+  bass6: "6-strängad elbas, BEADGC",
+  mandolin: "Mandolin, GDAE",
+  mandola: "Mandola, CGDA",
+  banjo: "Banjo, öppen G (gDGBD)",
+  banjoDoubleC: "Banjo, dubbel C (gCGCD)",
+};
+
+const PRESET_GROUPS: Record<PresetGroup, string> = {
+  Guitar: "Gitarr",
+  Ukulele: "Ukulele",
+  Bass: "Elbas",
+  Other: "Övrigt",
+};
+
+const FUNCTIONS: Record<HarmonicFunction, string> = {
+  tonic: "Tonika",
+  subdominant: "Subdominant",
+  dominant: "Dominant",
+};
+
+/** By number: 0 is root position. */
+const INVERSIONS: Readonly<Record<string, string>> = {
+  0: "Grundläge",
+  1: "1:a omvändningen",
+  2: "2:a omvändningen",
+  3: "3:e omvändningen",
+};
+
 const keyed = (prefix: string, table: Readonly<Record<string, string>>) =>
   Object.fromEntries(Object.entries(table).map(([id, name]) => [`${prefix}.${id}`, name]));
 
@@ -193,6 +253,11 @@ export const THEORY_SV: Readonly<Record<string, string>> = {
   ...keyed("interval", INTERVALS),
   ...keyed("role", ROLES),
   ...keyed("modifier", MODIFIERS),
+  ...keyed("instrument", INSTRUMENTS),
+  ...keyed("preset", PRESETS),
+  ...keyed("presetGroup", PRESET_GROUPS),
+  ...keyed("function", FUNCTIONS),
+  ...keyed("inversion", INVERSIONS),
   "label.root": "Grundton",
   "label.tonic": "Grundton",
   "format.scale": "{tonic} {scale}",

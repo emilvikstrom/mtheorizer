@@ -37,28 +37,25 @@ function chordPage(lang: "en" | "sv", settings = "") {
   };
 }
 
-// The instruments' names stay English until X-16d2b.
-const THEORY = ["Guitar", "guitar"];
-
 describe("the shared parts in Swedish (X-16d1)", () => {
   it("leave no English in the play and share buttons, the piano, the staff and the saved choices", () => {
     const page = chordPage("sv");
     for (const part of [page.play, page.share, page.piano(), page.notation, page.saved]) {
-      expect(englishIn(part, THEORY)).toEqual([]);
+      expect(englishIn(part)).toEqual([]);
     }
     expect(screen.getByRole("button", { name: "Spela ackordet: C dur, samtidigt" })).toBeVisible();
     expect(screen.getByRole("img", { name: /^Piano som visar C dur: C, E, G/ })).toBeVisible();
   });
 
   it("leave no English on the guitar neck", () => {
-    expect(englishIn(chordPage("sv", "on=guitar&").neck(), THEORY)).toEqual([]);
+    expect(englishIn(chordPage("sv", "on=guitar&").neck())).toEqual([]);
     expect(screen.getByRole("button", { name: "Nästa grepp" })).toBeVisible();
   });
 
   it("are found by the check in English", () => {
     const page = chordPage("en");
     for (const part of [page.play, page.share, page.piano(), page.notation, page.saved]) {
-      expect(englishIn(part, THEORY)).not.toEqual([]);
+      expect(englishIn(part)).not.toEqual([]);
     }
   });
 

@@ -1,3 +1,4 @@
+import { theoryName } from "./names";
 import type { Chord, ChordTone } from "./chords";
 import type { Interval } from "./intervals";
 import { type Note, formatNote, pitchClass } from "./notes";
@@ -89,9 +90,9 @@ export function inversionCount(chord: Chord): number {
 
 /** The name of an inversion: "Root position", "1st inversion", "2nd inversion" … */
 export function inversionName(inversion: number): string {
-  if (inversion === 0) return "Root position";
+  if (inversion === 0) return theoryName("inversion.0", "Root position");
   const suffix = inversion === 1 ? "st" : inversion === 2 ? "nd" : inversion === 3 ? "rd" : "th";
-  return `${inversion}${suffix} inversion`;
+  return theoryName(`inversion.${inversion}`, `${inversion}${suffix} inversion`);
 }
 
 /**
