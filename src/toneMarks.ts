@@ -1,5 +1,6 @@
 import { type Chord, type ChordTone, formatNote, pitchClass } from "./theory";
 import { intervalLabel } from "./toneLabels";
+import { t } from "./i18n";
 
 /** A chord's tones to mark among the tones of a scale. */
 export interface ToneMarks {
@@ -26,5 +27,5 @@ export const toneMarks = (chord: Chord, tones: readonly ChordTone[]): ToneMarks 
 export const marksText = (marks: ToneMarks | undefined, hidden: boolean): string => {
   if (!marks || marks.labels.size === 0) return "";
   const list = hidden ? "" : `: ${[...marks.labels.values()].join(", ")}`;
-  return `. Tones of ${marks.chord} are marked${list}`;
+  return t("marks.text", { chord: marks.chord, list });
 };

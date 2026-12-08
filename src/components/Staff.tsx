@@ -19,6 +19,7 @@ import {
   signatureStep,
   tonalitySignature,
 } from "../theory";
+import { t } from "../i18n";
 
 /** Half the distance between two staff lines: one diatonic step. */
 const STEP = 5;
@@ -106,9 +107,10 @@ export function Staff({ tones, kind, signature = [], name }: StaffProps) {
       ? start + NOTE_RX * 4 + 14
       : start + (placed.length - 1) * SCALE_SPACING + NOTE_RX + 16;
 
-  const description = `Staff notation of ${name}: ${placed
-    .map((p) => `${formatNote(p.note)}${p.octave}`)
-    .join(", ")}`;
+  const description = t("staff.chord", {
+    name,
+    notes: placed.map((p) => `${formatNote(p.note)}${p.octave}`).join(", "),
+  });
 
   return (
     <figure className="staff">
@@ -234,13 +236,9 @@ export function Notation({ hidden, ...staff }: NotationProps) {
   return (
     <section className="notation" aria-labelledby="notation-title">
       <h3 id="notation-title" className="notation__title">
-        Notation
+        {t("staff.heading")}
       </h3>
-      {hidden ? (
-        <p className="notation__hint">The staff is hidden while the tone labels are off.</p>
-      ) : (
-        <Staff {...staff} />
-      )}
+      {hidden ? <p className="notation__hint">{t("staff.hidden")}</p> : <Staff {...staff} />}
     </section>
   );
 }
@@ -301,12 +299,18 @@ export function ProgressionStaff({ bars, signature, name }: ProgressionStaffProp
     rows.push(placed.slice(i, i + BARS_PER_ROW).map((_, j) => i + j));
   }
 
-  const description = `Staff notation of ${name}: ${placed
-    .map(
-      (bar, i) =>
-        `bar ${i + 1}, ${bars[i]?.symbol ?? ""}: ${bar.map((p) => `${formatNote(p.note)}${p.octave}`).join(" ")}`,
-    )
-    .join("; ")}`;
+  const description = t("staff.chord", {
+    name,
+    notes: placed
+      .map((bar, i) =>
+        t("staff.bar", {
+          number: i + 1,
+          symbol: bars[i]?.symbol ?? "",
+          notes: bar.map((p) => `${formatNote(p.note)}${p.octave}`).join(" "),
+        }),
+      )
+      .join("; "),
+  });
 
   return (
     <figure className="staff staff--progression" role="img" aria-label={description}>
@@ -450,7 +454,7 @@ export function ProgressionNotation({ chords, tonality, voiced, name }: Progress
   return (
     <section className="notation" aria-labelledby="progression-notation-title">
       <h3 id="progression-notation-title" className="notation__title">
-        Notation
+        {t("staff.heading")}
       </h3>
       <ProgressionStaff bars={bars} signature={tonalitySignature(tonality)} name={name} />
     </section>

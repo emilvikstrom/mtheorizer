@@ -3,6 +3,7 @@ import { type KeyboardTone, formatNote, midiOf } from "../theory";
 import { type ToneDisplay, toneLabel } from "../toneLabels";
 import { type ToneMarks, marksText } from "../toneMarks";
 import { ToneLegend } from "./ToneLegend";
+import { t } from "../i18n";
 
 /** The keyboard always shows at least C4–B5; it grows by whole octaves for wider chords. */
 const MIN_OCTAVE = 4;
@@ -252,8 +253,8 @@ export function Piano({
   // With the names hidden, the description does not give them away either.
   const shows =
     display === "none"
-      ? `Piano keyboard showing ${name}, tone labels hidden`
-      : `Piano keyboard showing ${name}: ${tones.map((tone) => formatNote(tone.note)).join(", ")}`;
+      ? t("piano.hidden", { name })
+      : t("piano.showing", { name, notes: tones.map((tone) => formatNote(tone.note)).join(", ") });
   const description = `${shows}${marksText(marks, display === "none")}`;
 
   return (

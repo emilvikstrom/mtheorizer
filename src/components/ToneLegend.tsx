@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+
 interface ToneLegendProps {
   /** Label for the root of a chord or the tonic of a scale. An empty label leaves it out. */
   root?: string;
@@ -13,8 +15,8 @@ interface ToneLegendProps {
 
 /** Colour key shared by the piano and the guitar neck. */
 export function ToneLegend({
-  root = "Root",
-  tone = "Chord tone",
+  root = t("legend.root"),
+  tone = t("legend.chordTone"),
   bass = false,
   shared = false,
   over,
@@ -23,9 +25,11 @@ export function ToneLegend({
     <figcaption className="tone-legend">
       {root !== "" && <span className="legend legend--root">{root}</span>}
       <span className="legend legend--tone">{tone}</span>
-      {shared && <span className="legend legend--shared">Common tone</span>}
-      {over !== undefined && <span className="legend legend--over">Tone of {over}</span>}
-      {bass && <span className="legend legend--bass">Bass</span>}
+      {shared && <span className="legend legend--shared">{t("legend.common")}</span>}
+      {over !== undefined && (
+        <span className="legend legend--over">{t("legend.toneOf", { chord: over })}</span>
+      )}
+      {bass && <span className="legend legend--bass">{t("legend.bass")}</span>}
     </figcaption>
   );
 }

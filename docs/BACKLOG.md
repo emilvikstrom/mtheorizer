@@ -17,10 +17,22 @@ _Inget just nu._
 
 ## Nästa
 
-X-16 (språk och notnamn) är nedbruten. Notnamnen (X-16a), Nashville-numren (X-16b) och grunden för svenska i gränssnittet (X-16c) är klara, resten:
+X-16 (språk och notnamn) är nedbruten. Notnamnen (X-16a), Nashville-numren (X-16b), grunden för svenska i gränssnittet (X-16c) och de gemensamma delarna på svenska (X-16d1) är klara, resten:
 
-- [ ] **X-16d** Svenska i gränssnittet, vyerna: ackord, skalor, kvintcirkeln, progressioner, "What chord is this?", Tonnetz och övningarna översätts en vy i taget (kan delas upp vidare per vy). Teorins namn på ackord och skalor ("major seventh", "dorian") behöver egna översättningar
-  - Acceptans: ingen engelsk gränssnittstext kvar med `lang=sv` (ett test som letar efter de engelska strängarna i varje flik)
+- [ ] **X-16d2** Svenska, teorins namn: ackordkvaliteter ("major seventh"), skalor och skalgrupper ("dorian", "Pentatonic & blues"), intervall, tonernas roller (ters, kvint), omvändningar, funktioner, instrument och stämningar får översättningar, nycklade på id (`chord.<id>`, `scale.<id>`) så att teorimodulen inte ändras
+  - Acceptans: varje kvalitet, skala, grupp och intervall har en nyckel i båda språken (test som går igenom `CHORD_QUALITIES`, `SCALES` m.fl.), och ackordsymbolerna är oförändrade
+- [ ] **X-16d3** Svenska, fliken Ackord: `Lookup`, `ChordBuilder`, `ChordCompare`, `ChordScaleFit`, `TritoneSubstitute`, `ChordSymbolField`, `MidiInput`, `SymmetryCircle` och visningsvalen (Show on, Octave)
+  - Acceptans: testhjälpen från X-16d1 hittar ingen engelska på fliken med `lang=sv`, för ett ackord på pianot och ett på gitarrhalsen
+- [ ] **X-16d4** Svenska, fliken Skalor: uppslag och "Find from notes" (`ScaleFinder`, `ScalePicker`, `TonalityPicker`, `SameNotes`, `ModeMap`)
+  - Acceptans: testhjälpen hittar ingen engelska i någon av skalflikens två delar med `lang=sv`
+- [ ] **X-16d5** Svenska, Kvintcirkeln: vyns val, tonartspanelen (`KeyDetails`), `ModeDetails`, `PivotChords`, `FifthCircleComma`, `CamelotJump` och cirkelns tillgängliga namn
+  - Acceptans: testhjälpen hittar ingen engelska med `lang=sv`, med varje ringval (också "Modes") och ett valt modus
+- [ ] **X-16d6** Svenska, Progressioner: `ProgressionView`, `ProgressionBuilder`, `SmoothVoicing`, `VoiceLeadingPiano`, `NegativeProgression`, `ChromaticChords`, kadenserna och progressionernas namn och taggar
+  - Acceptans: testhjälpen hittar ingen engelska med `lang=sv`, i en vald progression och i byggaren
+- [ ] **X-16d7** Svenska, "What chord is this?" och Tonnetz: `ChordFinder`, `FretPicker`, `Tonnetz` och `NegativeHarmony`
+  - Acceptans: testhjälpen hittar ingen engelska i någon av flikarna med `lang=sv`, också med halsen (`neck=1`)
+- [ ] **X-16d8** Svenska, Öva: `Quiz`, `KeyQuiz`, `SpellingQuiz` och `ListeningQuiz`, med frågor, svar och "My mix-ups"
+  - Acceptans: testhjälpen hittar ingen engelska med `lang=sv` i någon av övningarna, före och efter ett svar
 
 ## Senare
 
@@ -169,6 +181,7 @@ Instrument och kvalitet:
 
 ## Klart
 
+- [x] **X-16d1** Svenska, gemensamma delar och testhjälp (2026-12-07): spelknapparna, "Share link" och exporten med sina meddelanden, tonvisningens val (Labels, Show the notes), teckenförklaringen, grundtonsväljarens förval, rutorna med ackordets och skalans toner ("semitones above root", "Often left out", "Degree"), pianots, gitarrhalsens och notsystemets beskrivningar och knappar (Shape 1 of 7, Open position, Previous/Next), markeringen av ett ackords toner och "Recent"/favoriterna går via `t()`. Ackord- och skalvyns teckenförklaring också, eftersom den syns på varje instrument. Testhjälpen `englishIn` i `src/test/english.ts` går igenom varje textbit och `aria-label`, `title` och `placeholder` och letar efter engelska ord som aldrig är svenska. Den tar en lista med text som får vara kvar (teorins namn fram till X-16d2). `SharedSwedish.test.tsx` kollar delarna med `lang=sv` och att hjälpen hittar engelskan med `lang=en`. X-16d är nedbruten i X-16d1–X-16d8. `ChordCompare` har kvar en egen engelsk teckenförklaring för skalor (X-16d3)
 - [x] **X-16b** Nashville-nummer (2026-12-07): progressionsvyn och progressionsbyggaren har valet "Chords as" (Chord names / Nashville numbers) bredvid tonikan. Med nummer visas ackorden som steg i tonarten bredvid de romerska siffrorna, räknade mot durskalan på tonikan som siffrorna: 1 5 6m 4, 1m ♭6 ♭3 ♭7 i moll och 1 ♭7 4 1 i mixolydiskt. Kvaliteten skrivs som i ackordnamnen, men en siffra först lyfts upp (5⁷, ♭7⁷) så att den inte läses som en del av steget, och halvförminskat skrivs ø7. Sekundärdominanter och ledtonsackord skrivs mot ackordet de leder till, som de romerska siffrorna (5⁷/5, 5⁷/2, 7°7/5). Byggarens alla ackordknappar (egna, lånade, sekundära och förslagen) följer valet. Logiken är ren (`nashvilleNumber`, `nashvilleDegree` i `nashville.ts`) och tabelltestad: varje färdig progression ger samma nummer på varje stavning av alla 12 tonikor, numrens förtecken och steg stämmer med de romerska siffrorna, och byggarens ackord ger samma nummer på alla tonikor i dur, moll, doriskt och mixolydiskt. Valet minns (`mtheorizer.chordLabels`) och ligger i delningslänken för progressioner (`nums=1`) men inte i adressfältet (X-23). Obs: i Nashville-systemet betyder snedstreck annars bas (1/3), men här följer det de romerska siffrorna enligt acceptanskriteriet
 - [x] **M8-15** Skalor över 7♯9 och 7♭9 (2026-12-07): 7♯9 föreslår alterad och halv–hel förminskad, 7♭9 halv–hel, frygisk dominant och alterad i den ordningen. Under knapparna står en rad om valet, på engelska och svenska (`scalesFit.advice.*` i `src/i18n`): halv–hel har ren 13 och ren kvint och passar mot dur, frygisk dominant och alterad har ♭13 och drar mot moll. Tabelltestat på alla 12 grundtoner, och komponenttest för ordningen och raden
 - [x] **M8-14** Skalor över förminskade septimackord (2026-12-07): °7 föreslår nu hel–halv förminskad skala (`diminished7` i `CHORD_SCALES`), tabelltestat på alla 12 grundtoner. Reservvägen i `scalesForChord` tar sjutonsskalorna först och sedan de två förminskade skalorna, men bara om de rymmer alla ackordtoner, även de valfria (de saknar ren kvint, så Cm(add9) och Cm6/9 får dem inte). Bebopskalorna är inte med, eftersom de har båda septimorna och skulle passa varje ackord utan septima. Ett fritt byggt ackord som C°7 med nia får hel–halv. C7(♭5,♭9) från ackordbyggaren får halv–hel efter alterad. Komponenttestet som visade att C°7 inte fick några skalor alls bytte till ett ackord som ingen skala rymmer, C11(♭5)

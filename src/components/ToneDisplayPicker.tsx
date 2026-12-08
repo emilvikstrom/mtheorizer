@@ -1,7 +1,8 @@
-import { TONE_DISPLAYS, TONE_DISPLAY_LABELS, type ToneDisplay } from "../toneLabels";
+import { t } from "../i18n";
+import { TONE_DISPLAYS, type ToneDisplay } from "../toneLabels";
 import { OptionPicker } from "./OptionPicker";
 
-const OPTIONS = TONE_DISPLAYS.map((value) => ({ value, label: TONE_DISPLAY_LABELS[value] }));
+const options = () => TONE_DISPLAYS.map((value) => ({ value, label: t(`labels.${value}`) }));
 
 interface ToneDisplayPickerProps {
   /** What the keys and frets say. */
@@ -25,9 +26,9 @@ export function ToneDisplayPicker({
   return (
     <div className="tone-display">
       <OptionPicker
-        legend="Labels"
+        legend={t("labels.legend")}
         name="tone-display"
-        options={OPTIONS}
+        options={options()}
         value={value}
         onChange={onChange}
       />
@@ -38,7 +39,7 @@ export function ToneDisplayPicker({
           aria-pressed={revealed}
           onClick={onToggleReveal}
         >
-          {revealed ? "Hide the notes" : "Show the notes"}
+          {revealed ? t("labels.hide") : t("labels.show")}
         </button>
       )}
     </div>

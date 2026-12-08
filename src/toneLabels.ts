@@ -6,13 +6,6 @@ export type ToneDisplay = (typeof TONE_DISPLAYS)[number];
 
 export const DEFAULT_TONE_DISPLAY: ToneDisplay = "names";
 
-export const TONE_DISPLAY_LABELS: Readonly<Record<ToneDisplay, string>> = {
-  names: "Names",
-  intervals: "Intervals",
-  steps: "Steps",
-  none: "None",
-};
-
 export const isToneDisplay = (value: unknown): value is ToneDisplay =>
   (TONE_DISPLAYS as readonly unknown[]).includes(value);
 

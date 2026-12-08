@@ -1,5 +1,6 @@
 import { audioSupported, planPlayback, playNotes } from "../audio/playback";
 import { SoundSettings } from "./SoundSettings";
+import { t } from "../i18n";
 
 interface PlayButtonsProps {
   /** MIDI numbers of the tones to play. */
@@ -15,34 +16,34 @@ interface PlayButtonsProps {
 export function PlayButtons({ midis, kind, name, dock = false }: PlayButtonsProps) {
   if (!audioSupported()) return null;
   return (
-    <div className={dock ? "play play--dock" : "play"} role="group" aria-label="Listen">
+    <div className={dock ? "play play--dock" : "play"} role="group" aria-label={t("play.group")}>
       {kind === "chord" ? (
         <>
           <button
             type="button"
             className="play__button"
-            aria-label={`Play chord: ${name}, together`}
+            aria-label={t("play.chord.label", { name })}
             onClick={() => playNotes(planPlayback(midis, "together"))}
           >
-            ▶ Play chord
+            {t("play.chord")}
           </button>
           <button
             type="button"
             className="play__button"
-            aria-label={`Play broken: ${name}, one note at a time`}
+            aria-label={t("play.broken.label", { name })}
             onClick={() => playNotes(planPlayback(midis, "broken"))}
           >
-            ▶ Play broken
+            {t("play.broken")}
           </button>
         </>
       ) : (
         <button
           type="button"
           className="play__button"
-          aria-label={`Play scale: ${name}`}
+          aria-label={t("play.scale.label", { name })}
           onClick={() => playNotes(planPlayback(midis, "broken", "scale"))}
         >
-          ▶ Play scale
+          {t("play.scale")}
         </button>
       )}
       <SoundSettings />
