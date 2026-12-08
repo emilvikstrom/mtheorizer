@@ -1,3 +1,4 @@
+import { theoryName } from "./names";
 import {
   AUGMENTED_ELEVENTH,
   AUGMENTED_FIFTH,
@@ -80,14 +81,24 @@ const MAJ13 = spec("thirteenth", MAJOR_THIRTEENTH);
 
 /** Families of chords, in the order the chord picker shows them. */
 export const CHORD_GROUPS = [
-  { id: "triads", name: "Triads" },
-  { id: "sixths", name: "Sixths" },
-  { id: "sevenths", name: "Sevenths" },
-  { id: "ninths", name: "Ninths" },
-  { id: "elevenths", name: "Elevenths" },
-  { id: "thirteenths", name: "Thirteenths" },
-  { id: "added", name: "Added tones" },
+  group("triads", "Triads"),
+  group("sixths", "Sixths"),
+  group("sevenths", "Sevenths"),
+  group("ninths", "Ninths"),
+  group("elevenths", "Elevenths"),
+  group("thirteenths", "Thirteenths"),
+  group("added", "Added tones"),
 ] as const;
+
+/** A chord group whose name follows the language (`chordGroup.<id>`). */
+function group<const Id extends string>(id: Id, english: string) {
+  return {
+    id,
+    get name(): string {
+      return theoryName(`chordGroup.${id}`, english);
+    },
+  };
+}
 
 export type ChordGroupId = (typeof CHORD_GROUPS)[number]["id"];
 
@@ -361,7 +372,15 @@ export const CHORD_QUALITY_IDS = Object.keys(DEFINITIONS) as ChordQualityId[];
 function quality(id: ChordQualityId): ChordQuality {
   const definition: QualityDefinition = DEFINITIONS[id];
   const hasMinorThird = definition.tones.some((t) => t.interval === MINOR_THIRD);
-  return { id, ...definition, keyScale: hasMinorThird ? NATURAL_MINOR_SCALE : MAJOR_SCALE };
+  return {
+    id,
+    ...definition,
+    // The name follows the language (`chord.<id>`); the English one is in the definition.
+    get name(): string {
+      return theoryName(`chord.${id}`, definition.name);
+    },
+    keyScale: hasMinorThird ? NATURAL_MINOR_SCALE : MAJOR_SCALE,
+  };
 }
 
 export const CHORD_QUALITIES = Object.fromEntries(
@@ -376,9 +395,14 @@ export interface ChordTone extends ChordToneSpec {
   readonly note: Note;
 }
 
+/** A chord role in words, in the language set now: "third", "fifth". */
+export function roleName(role: string): string {
+  return theoryName(`role.${role}`, role);
+}
+
 /** How to describe a tone to the reader: "Root", "Minor third", "Major ninth". */
 export function toneLabel(tone: ChordTone): string {
-  return tone.role === "root" ? "Root" : tone.interval.name;
+  return tone.role === "root" ? theoryName("label.root", "Root") : tone.interval.name;
 }
 
 export interface Chord {

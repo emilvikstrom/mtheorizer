@@ -1,3 +1,4 @@
+import { fillName, theoryName } from "./names";
 import {
   AUGMENTED_FIFTH,
   AUGMENTED_FOURTH,
@@ -84,12 +85,17 @@ function scaleOf(
   tieBreaks: Partial<Record<number, Note>> = {},
   alias?: string,
 ): Scale {
+  // The names follow the language (`scale.<id>`, `scaleAlias.<id>`).
   return {
     id,
-    name,
+    get name(): string {
+      return theoryName(`scale.${id}`, name);
+    },
     degrees: [PERFECT_UNISON, ...degrees],
     tieBreaks,
-    ...(alias ? { alias } : {}),
+    get alias(): string | undefined {
+      return alias === undefined ? undefined : theoryName(`scaleAlias.${id}`, alias);
+    },
   };
 }
 
@@ -396,17 +402,23 @@ export interface ScaleGroup {
 export const SCALE_GROUPS: readonly ScaleGroup[] = [
   {
     id: "minor",
-    name: "Major & minor",
+    get name() {
+      return theoryName("scaleGroup.minor", "Major & minor");
+    },
     scales: ["major", "naturalMinor", "harmonicMinor", "melodicMinor"],
   },
   {
     id: "modes",
-    name: "Modes",
+    get name() {
+      return theoryName("scaleGroup.modes", "Modes");
+    },
     scales: ["dorian", "phrygian", "lydian", "mixolydian", "locrian"],
   },
   {
     id: "melodicModes",
-    name: "Modes of melodic minor",
+    get name() {
+      return theoryName("scaleGroup.melodicModes", "Modes of melodic minor");
+    },
     scales: [
       "dorianFlat2",
       "lydianAugmented",
@@ -418,27 +430,37 @@ export const SCALE_GROUPS: readonly ScaleGroup[] = [
   },
   {
     id: "harmonicModes",
-    name: "Harmonic minor & relatives",
+    get name() {
+      return theoryName("scaleGroup.harmonicModes", "Harmonic minor & relatives");
+    },
     scales: ["phrygianDominant", "hungarianMinor", "doubleHarmonic"],
   },
   {
     id: "jazz",
-    name: "Bebop",
+    get name() {
+      return theoryName("scaleGroup.jazz", "Bebop");
+    },
     scales: ["bebopDominant"],
   },
   {
     id: "symmetric",
-    name: "Symmetric",
+    get name() {
+      return theoryName("scaleGroup.symmetric", "Symmetric");
+    },
     scales: ["wholeTone", "diminishedWholeHalf", "diminishedHalfWhole"],
   },
   {
     id: "pentatonic",
-    name: "Pentatonic & blues",
+    get name() {
+      return theoryName("scaleGroup.pentatonic", "Pentatonic & blues");
+    },
     scales: ["majorPentatonic", "minorPentatonic", "minorBlues", "majorBlues"],
   },
   {
     id: "world",
-    name: "Japanese pentatonic",
+    get name() {
+      return theoryName("scaleGroup.world", "Japanese pentatonic");
+    },
     scales: ["hirajoshi", "inSen"],
   },
 ];
@@ -506,7 +528,15 @@ export function spellScale(tonic: Note, scaleId: ScaleId): SpelledScale {
     degree: i + 1,
     interval,
   }));
-  return { tonic, scale, tones, name: `${formatNote(tonic)} ${scale.name.toLowerCase()} scale` };
+  return {
+    tonic,
+    scale,
+    tones,
+    name: fillName("format.scale", "{tonic} {scale} scale", {
+      tonic: formatNote(tonic),
+      scale: scale.name.toLowerCase(),
+    }),
+  };
 }
 
 /** The scale on pitch class `pc` (0 = C … 11 = B), with its tonic spelled the usual way. */
@@ -516,5 +546,5 @@ export function scaleOnPitchClass(pc: number, scaleId: ScaleId): SpelledScale {
 
 /** How to describe a scale tone to the reader: "Tonic", "Major second" … */
 export function scaleToneLabel(tone: ScaleTone): string {
-  return tone.degree === 1 ? "Tonic" : tone.interval.name;
+  return tone.degree === 1 ? theoryName("label.tonic", "Tonic") : tone.interval.name;
 }
