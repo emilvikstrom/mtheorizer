@@ -164,6 +164,22 @@ export const en = {
     "Half–whole diminished has the natural 13 and suits a dominant that resolves to major. Phrygian dominant has the ♭13 and is the sound of a V7♭9 resolving to minor. Altered adds the ♯9 and ♭5 to the ♭13 and drops the perfect fifth the chord has.",
   "scalesFit.advice.dominant7Sharp9":
     "Altered has the ♭13 and no perfect fifth, the most tense choice. Half–whole diminished keeps the perfect fifth and the natural 13, with ♭9, ♯9 and ♯11.",
+
+  "modeMap.title": "Modes on the circle",
+  "modeMap.intro":
+    "Each column is a major key, from the most flats to the most sharps, with its seven modes. They all have the key's notes and signature, but each starts on its own step of the scale: in F major (1♭), G dorian starts on step 2 and D natural minor, the relative minor, on step 6. The selected key's column is outlined and the key itself is filled. A minor key is in its relative major's column, in the natural minor row. Open a cell to see the scale.",
+  "modeMap.region": "Mode map, scrolls sideways on narrow screens",
+  "modeMap.caption":
+    "The seven modes of each major key, with the key's number of sharps (♯) or flats (♭) at the top",
+  "modeMap.mode": "Mode",
+  "modeMap.cell": "{scale}, step {degree} of {key} major, {signature}. Open scale",
+  "modeMap.cell.selected":
+    "{scale}, step {degree} of {key} major, {signature}, the selected key. Open scale",
+  "modeMap.none": "no sharps or flats",
+  "modeMap.sharp": "{count} sharp",
+  "modeMap.sharps": "{count} sharps",
+  "modeMap.flat": "{count} flat",
+  "modeMap.flats": "{count} flats",
 } as const;
 
 /** The key of a text. */

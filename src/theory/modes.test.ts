@@ -18,12 +18,18 @@ import {
   modeParent,
   modesOfKey,
   modesOfMode,
+  modesOfMajor,
+  MODES_BY_DEGREE,
   noteEquals,
   parallelModePositions,
   pitchClass,
 } from ".";
 
 const PITCH_CLASSES = Array.from({ length: 12 }, (_, pc) => pc);
+/** Every major key on the circle with its name, both spellings where a position has two. */
+const CIRCLE_TONICS: [string, Note][] = Array.from({ length: 12 }, (_, p) => keysAt(p, "major"))
+  .flat()
+  .map((k) => [formatNote(k.tonic), k.tonic]);
 
 /** Per pitch class from C: the mode's tonic, the major key it shares notes with, and its signature. */
 const TABLE: Record<ModeId, readonly string[]> = {
@@ -318,6 +324,53 @@ describe("modes of a key", () => {
       }
     },
   );
+});
+
+describe("modes of a major key", () => {
+  const names = (tonic: Note) =>
+    modesOfMajor(tonic).map(({ degree, tonic: t, mode }) => `${degree} ${formatNote(t)} ${mode}`);
+
+  it("starts one mode on each step of F major", () => {
+    expect(names(note("F"))).toEqual([
+      "1 F major",
+      "2 G dorian",
+      "3 A phrygian",
+      "4 B♭ lydian",
+      "5 C mixolydian",
+      "6 D naturalMinor",
+      "7 E locrian",
+    ]);
+  });
+
+  it("spells the tonics as the key does", () => {
+    expect(modesOfMajor(note("F", 1)).map((m) => formatNote(m.tonic))).toEqual([
+      "F♯",
+      "G♯",
+      "A♯",
+      "B",
+      "C♯",
+      "D♯",
+      "E♯",
+    ]);
+    expect(modesOfMajor(note("G", -1)).map((m) => formatNote(m.tonic))).toEqual([
+      "G♭",
+      "A♭",
+      "B♭",
+      "C♭",
+      "D♭",
+      "E♭",
+      "F",
+    ]);
+  });
+
+  it.each(CIRCLE_TONICS)("gives %s major's scale, every mode sharing its notes", (_, tonic) => {
+    const modes = modesOfMajor(tonic);
+    expect(modes.map((m) => m.mode)).toEqual([...MODES_BY_DEGREE]);
+    expect(modes.map((m) => m.tonic)).toEqual(buildScale(tonic, SCALES.major));
+    for (const m of modes) {
+      expect(modeParent(m.tonic, m.mode)).toEqual(key(tonic, "major"));
+    }
+  });
 });
 
 describe("modes of a mode", () => {
