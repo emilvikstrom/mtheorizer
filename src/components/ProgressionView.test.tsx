@@ -81,6 +81,22 @@ describe("ProgressionView", () => {
     expect(chords()).toEqual(["I C", "V G", "vi Am", "IV F"]);
   });
 
+  it("shows Nashville numbers instead of chord names when chosen, and remembers it", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Harness />);
+    await user.click(screen.getByRole("radio", { name: "Nashville numbers" }));
+    expect(chords()).toEqual(["I 1", "V 5", "vi 6m", "IV 4"]);
+    expect(screen.getByRole("button", { name: "vi 6m: open Am in Chords" })).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "G♯/A♭" }));
+    expect(chords()).toEqual(["I 1", "V 5", "vi 6m", "IV 4"]);
+    unmount();
+    render(<Harness startId="mixolydianLoop" />);
+    expect(screen.getByRole("radio", { name: "Nashville numbers" })).toBeChecked();
+    expect(chords()).toEqual(["I 1", "♭VII ♭7", "IV 4", "I 1"]);
+    await user.click(screen.getByRole("radio", { name: "Chord names" }));
+    expect(chords()).toEqual(["I C", "♭VII B♭", "IV F", "I C"]);
+  });
+
   it("spells the chords in the chosen tonic", async () => {
     const user = userEvent.setup();
     render(<Harness />);

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ChordsThatFit, ScalesThatFit } from "./ChordScaleFit";
 import { buildChord, chordFromSpec, formatNote, note, scaleOnPitchClass } from "../theory";
+import { setLanguage } from "../i18n";
 
 describe("ScalesThatFit", () => {
   it("lists the scales over C7, each starting on the root", () => {
@@ -25,6 +26,35 @@ describe("ScalesThatFit", () => {
     render(<ScalesThatFit chord={buildChord(note("G"), "dominant7")} onOpen={onOpen} />);
     await userEvent.click(screen.getByRole("button", { name: "G Altered" }));
     expect(onOpen).toHaveBeenCalledWith("altered");
+  });
+
+  it("lists half–whole first over C7♭9 and says when each scale fits", () => {
+    render(<ScalesThatFit chord={buildChord(note("C"), "dominant7Flat9")} onOpen={() => {}} />);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "C Diminished (half–whole)",
+      "C Phrygian dominant",
+      "C Altered",
+    ]);
+    expect(screen.getByText(/Phrygian dominant has the ♭13/)).toBeInTheDocument();
+  });
+
+  it("offers half–whole as well as altered over C7♯9", () => {
+    render(<ScalesThatFit chord={buildChord(note("C"), "dominant7Sharp9")} onOpen={() => {}} />);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "C Altered",
+      "C Diminished (half–whole)",
+    ]);
+    expect(screen.getByText(/natural 13/)).toBeInTheDocument();
+  });
+
+  it("gives the line on the scales over 7♭9 in Swedish", () => {
+    setLanguage("sv");
+    try {
+      render(<ScalesThatFit chord={buildChord(note("C"), "dominant7Flat9")} onOpen={() => {}} />);
+      expect(screen.getByText(/Frygisk dominant har ♭13/)).toBeInTheDocument();
+    } finally {
+      setLanguage("en");
+    }
   });
 
   it("offers the whole–half diminished scale over C°7", () => {
